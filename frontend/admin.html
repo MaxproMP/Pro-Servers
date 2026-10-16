@@ -301,6 +301,12 @@ pre.log{background:#000;border:1px solid var(--bd);border-radius:8px;padding:8px
     <div class="bento">
       <div class="card span12 only-admin"><div class="chd"><h2>Planes (SQL Server)</h2><span class="sub">Los cambios se aplican al guardar cada fila.</span></div>
         <div class="tw"><table><thead><tr><th>Plan</th><th>Precio USD/mes</th><th>RAM MB</th><th>CPU</th><th>Disco GB</th><th>Visible</th><th class="r"></th></tr></thead><tbody id="plans-body"></tbody></table></div></div>
+      <div class="card span12 only-admin"><div class="chd"><h2>Personalización de Portada</h2><span class="sub" id="vid-sub">Video de fondo del acceso. Sin valor se usa el video local.</span></div>
+        <div class="row" style="align-items:flex-end"><label class="f" style="flex:1;min-width:240px">Enlace o ID de YouTube<input id="vid-in" maxlength="255" autocomplete="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=..."></label>
+          <button class="btn pri" id="vid-save">Guardar video</button><button class="btn ghost" id="vid-local">Usar video local</button></div>
+        <p class="sub" id="vid-msg" role="status" style="margin-top:8px"></p>
+        <div id="vid-box" style="margin-top:12px;max-width:440px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;display:none"><iframe id="vid-prev" title="Vista previa del video de portada" style="width:100%;height:100%;border:0" allow="encrypted-media" loading="lazy"></iframe></div>
+      </div>
       <div class="card span5"><div class="chd"><h2>Staff</h2></div>
         <form class="row only-ceo" id="staff-form" style="margin-bottom:12px"><label class="f" style="flex:1">Correo<input id="staff-email" type="email" required placeholder="persona@correo.com"></label>
           <label class="f">Rol<select id="staff-role"><option value="soporte">Soporte</option><option value="admin">Admin</option></select></label><button class="btn pri" type="submit">Asignar</button></form>
@@ -817,6 +823,36 @@ async function loadPlans() {
     <td><label class="switch"><input type="checkbox" data-f="visible" ${p.visible ? 'checked' : ''}></label></td>
     <td class="r"><button class="btn sm pri" data-act="save-plan">Guardar</button></td></tr>`).join('');
 }
+/* Mismas reglas que el servidor: watch?v=, youtu.be/, embed/, shorts/, live/ o el ID de 11 caracteres. */
+function idYoutube(texto) {
+  const t = String(texto || '').trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(t)) return t;
+  let u; try { u = new URL(/^https?:\/\//i.test(t) ? t : 'https://' + t); } catch { return null; }
+  if (!/^https?:$/.test(u.protocol)) return null;
+  const host = u.hostname.toLowerCase();
+  const id = host === 'youtu.be' ? u.pathname.split('/')[1]
+    : ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'].includes(host)
+      ? (u.searchParams.get('v') || (u.pathname.match(/^\/(embed|shorts|live)\/([A-Za-z0-9_-]{11})/) || [])[2]) : null;
+  return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+}
+function pintarVideo(id) {
+  $('#vid-box').style.display = id ? '' : 'none';
+  $('#vid-prev').src = id ? `https://www.youtube-nocookie.com/embed/${id}?controls=0&mute=1&rel=0&modestbranding=1` : 'about:blank';
+}
+async function loadVideo() {
+  if (!isAdmin()) return;
+  const d = await fetch('/api/settings/video', { headers: { Accept: 'application/json' } }).then(r => r.ok ? r.json() : null).catch(() => null);
+  $('#vid-in').value = d?.video_id ? `https://youtu.be/${d.video_id}` : ''; pintarVideo(d?.video_id || null);
+  $('#vid-msg').textContent = d?.video_id ? 'Activo: video de YouTube.' : 'Activo: video local por defecto.';
+}
+async function guardarVideo(url) {
+  const id = url ? idYoutube(url) : null;
+  if (url && !id) { $('#vid-msg').className = 'sub'; $('#vid-msg').textContent = 'Eso no parece un enlace de YouTube. Probá con watch?v=…, youtu.be/… o el ID de 11 caracteres.'; $('#vid-msg').style.color = '#fca5a5'; return; }
+  const r = await api('PUT', '/settings/video', { url });
+  $('#vid-in').value = r.video_id ? `https://youtu.be/${r.video_id}` : ''; pintarVideo(r.video_id);
+  $('#vid-msg').style.color = ''; $('#vid-msg').textContent = r.video_id ? 'Guardado. La portada ya usa este video.' : 'Guardado. La portada vuelve al video local.';
+  toast('Portada actualizada.', 'ok');
+}
 async function loadStaff() {
   const d = await api('GET', '/staff/list');
   $('#staff-body').innerHTML = `<tr><td>${CEO_EMAIL}</td><td><span class="b ceo">ceo</span></td><td></td></tr>` + d.staff.map(s => `<tr><td>${esc(s.email)}</td><td><span class="b ${ROLE_B[s.role]}">${esc(s.role)}</span></td>
@@ -864,7 +900,7 @@ function go(mod) {
   if (mod === 'm2') safe(loadClients)();
   if (mod === 'm3') safe(async () => { if (!S.clients.length) await loadClients(); await loadAcct(); })();
   if (mod === 'm4') { safe(loadTickets)(); S.timers.tk = setInterval(safe(loadTickets), 15000); }
-  if (mod === 'm5') { safe(loadPlans)(); safe(loadStaff)(); safe(loadAudit)(); S.timers.audit = setInterval(safe(loadAudit), 10000); }
+  if (mod === 'm5') { safe(loadPlans)(); safe(loadVideo)(); safe(loadStaff)(); safe(loadAudit)(); S.timers.audit = setInterval(safe(loadAudit), 10000); }
 }
 function bind() {
   $$('#side button').forEach(b => b.onclick = () => go(b.dataset.mod));
@@ -918,6 +954,9 @@ function bind() {
     $$('[data-f]', tr).forEach(i => data[i.dataset.f] = i.type === 'checkbox' ? i.checked : +i.value);
     await api('PATCH', '/plans/' + tr.dataset.id, data); toast('Plan actualizado.', 'ok'); S.plans = [];
   });
+  $('#vid-save').onclick = safe(() => guardarVideo($('#vid-in').value.trim()));
+  $('#vid-local').onclick = safe(async () => { if (await ask('Video local', 'La portada vuelve al video que trae ProServers.', 'Usar local')) guardarVideo(''); });
+  $('#vid-in').oninput = () => { const id = idYoutube($('#vid-in').value); if ($('#vid-in').value.trim()) pintarVideo(id); };
   $('#staff-form').onsubmit = safe(async (e) => {
     e.preventDefault(); await api('POST', '/staff/add', { emailToStaff: $('#staff-email').value.trim(), role: $('#staff-role').value });
     toast('Rol asignado.', 'ok'); $('#staff-email').value = ''; loadStaff();

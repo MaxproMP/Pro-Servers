@@ -4,11 +4,13 @@ use App\Http\Controllers\Api\Admin\AccountingController;
 use App\Http\Controllers\Api\Admin\ClientController;
 use App\Http\Controllers\Api\Admin\OverviewController;
 use App\Http\Controllers\Api\Admin\PlanAdminController;
+use App\Http\Controllers\Api\Admin\SitioAdminController;
 use App\Http\Controllers\Api\Admin\SystemController;
 use App\Http\Controllers\Api\Admin\TicketAdminController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\NodeProxyController;
 use App\Http\Controllers\Api\StaffController;
+use App\Http\Controllers\Api\SitioController;
 use App\Http\Controllers\Api\SupportController;
 use App\Http\Controllers\Api\TrialController;
 use App\Http\Controllers\Api\TwoFactorController;
@@ -154,6 +156,8 @@ Route::middleware(['firebase.auth', 'admin:ceo,admin'])->prefix('admin')->group(
     Route::get('/plans', [PlanAdminController::class, 'index']);
     Route::patch('/plans/{id}', [PlanAdminController::class, 'update'])->whereNumber('id');
 
+    Route::put('/settings/video', [SitioAdminController::class, 'actualizarVideo']);
+
     Route::post('/system-prune', [SystemController::class, 'prune']);
     Route::post('/global-broadcast', [SystemController::class, 'broadcast']);
 });
@@ -167,6 +171,7 @@ Route::middleware(['firebase.auth', 'admin:ceo'])->prefix('admin')->group(functi
 
 // Catálogo público (solo planes visibles)
 Route::get('/plans', [PlanAdminController::class, 'publico'])->middleware('throttle:ip');
+Route::get('/settings/video', [SitioController::class, 'video'])->middleware('throttle:ip');
 
 // === WEBHOOKS (Abiertos a Internet) ===
 // Firma HMAC obligatoria (WEBHOOK_SECRET). Sin secret: 403 y los pagos se confirman desde el Panel Admin.

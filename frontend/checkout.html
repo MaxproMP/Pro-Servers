@@ -128,6 +128,7 @@ h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;font-weight:800;margin:3
         <h2><i data-feather="gift"></i>Prueba gratis de 15 días</h2>
         <p style="color:var(--mu)">Sin tarjeta y sin cobro. Una prueba por cuenta: se activa al instante sobre este plan y vence sola a los 15 días. Requiere el correo verificado.</p>
         <div class="err" id="trial-err" role="alert"></div>
+        <div style="margin-top:14px"><label class="check" style="margin-top:4px"><input type="checkbox" id="acepto-trial" required><span>He leído y acepto los <a href="/legal.html#terminos">Términos y Condiciones</a> y la <a href="/legal.html#privacidad">Política de Privacidad</a></span></label></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
           <button type="button" class="btn btn-pri" id="btn-trial"><i data-feather="zap"></i>Activar prueba gratis</button>
           <button type="button" class="btn btn-ghost" id="btn-pagar-en-vez">Prefiero pagar ahora</button>
@@ -157,6 +158,7 @@ h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;font-weight:800;margin:3
       </dl>
       <div class="total"><span>Total</span><b id="s-total">—</b></div>
       <div class="ars" id="s-ars"></div>
+<label class="check" style="margin-top:4px"><input type="checkbox" id="acepto-pago" required><span>He leído y acepto los <a href="/legal.html#terminos">Términos y Condiciones</a> y la <a href="/legal.html#privacidad">Política de Privacidad</a></span></label>
       <button type="button" class="btn btn-pri btn-block" id="btn-pay" disabled><i data-feather="lock"></i><span id="pay-label">Elegí un medio de pago</span></button>
       <p class="err" id="pay-err" role="alert"></p>
       <p class="fine" id="fine">ProServers no ve ni guarda los datos de tu tarjeta. La suscripción se activa cuando el cobro queda confirmado.</p>
@@ -252,7 +254,14 @@ function pintarResumen() {
   $('pay-label').textContent = !m ? 'Elegí un medio de pago' : online(m.id) ? `Pagar con ${m.corto || m.nombre}` : m.id === 'transferencia' ? 'Pedir datos de transferencia' : `Pedir link de pago${m.id === 'tarjeta' ? '' : ' · ' + m.nombre}`;
 }
 
+/* Sin la casilla no se cobra ni se activa nada: el aviso queda junto a la acción. */
+function sinAceptar(errId, casilla) {
+  if (casilla.checked) return false;
+  $(errId).textContent = 'Tildá la casilla para aceptar los Términos y la Política de Privacidad.'; casilla.focus();
+  return true;
+}
 async function pagar() {
+  if (sinAceptar('pay-err', $('acepto-pago'))) return;
   const m = METODOS.find(x => x.id === S.metodo);
   $('btn-pay').disabled = true; $('pay-err').textContent = ''; $('pay-label').textContent = online(m.id) ? 'Conectando con la pasarela…' : 'Registrando tu pedido…';
   try {
@@ -272,6 +281,7 @@ async function pagar() {
 }
 
 async function activarPrueba() {
+  if (sinAceptar('trial-err', $('acepto-trial'))) return;
   $('btn-trial').disabled = true; $('trial-err').textContent = '';
   try {
     const d = await api('/api/trial/start', { method: 'POST', body: JSON.stringify({ plan_nombre: S.plan.nombre }) });
