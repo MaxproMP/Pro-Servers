@@ -1,0 +1,26 @@
+/*
+Origen: github.com/nolly-studio/cult-ui, registry/default/ui/border-beam-button.tsx.
+Derivado de cult-ui © Nolly Studio, licencia MIT. Copyright original: Jordan-Gilliam.
+Adaptado a HTML/CSS estático (sin React ni Next.js). Solo se copia la estructura; colores, tipografía y efectos son propios de ProServers.
+*/
+.beam-btn {
+  position: relative; display: inline-flex; border-radius: 12px; padding: 2px; overflow: hidden; isolation: isolate;
+  text-decoration: none; color: var(--ps-text, #e8eaf0);
+  box-shadow: 0 0 28px -6px rgba(16, 185, 129, .45);
+}
+/* Haz que recorre el borde: un degradado cónico girando detrás de la superficie */
+.beam-btn::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 220%; aspect-ratio: 1;
+  translate: -50% -50%; z-index: -1;
+  background: conic-gradient(from 0deg, transparent 0 240deg, var(--ps-accent, #10B981) 300deg, #a7f3d0 330deg, var(--ps-accent, #10B981) 350deg, transparent 360deg);
+  animation: beam-spin 3s linear infinite;
+}
+.beam-btn__inner {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 28px; border-radius: 10px;
+  background: var(--ps-bg, #050609); font: 700 16px/1 var(--ps-font-sans, system-ui, sans-serif); letter-spacing: .01em;
+  transition: background-color 200ms ease;
+}
+.beam-btn:hover .beam-btn__inner { background: rgba(16, 185, 129, .08); }
+.beam-btn:focus-visible { outline: 2px solid var(--ps-accent, #10B981); outline-offset: 3px; }
+@keyframes beam-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .beam-btn::before { animation: none; } }

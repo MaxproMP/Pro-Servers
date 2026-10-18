@@ -1,0 +1,14 @@
+/*
+Origen: github.com/nolly-studio/cult-ui, registry/default/ui/bg-image-texture.tsx.
+Derivado de cult-ui © Nolly Studio, licencia MIT. Copyright original: Jordan-Gilliam.
+Adaptado a HTML/CSS estático (sin React ni Next.js). Solo se copia la estructura; colores, tipografía y efectos son propios de ProServers.
+*/
+.texture { position: relative; }
+/* Textura propia: un patrón de puntos generado en CSS, sin imágenes del proyecto de origen */
+.texture__layer {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px);
+  background-size: 4px 4px;
+  opacity: var(--texture-opacity, .5);
+}
+.texture__content { position: relative; }

@@ -1,0 +1,20 @@
+/*
+Origen: github.com/nolly-studio/cult-ui, registry/default/ui/edge-blur.tsx.
+Derivado de cult-ui © Nolly Studio, licencia MIT. Copyright original: Jordan-Gilliam.
+Adaptado a HTML/CSS estático (sin React ni Next.js). Solo se copia la estructura; colores, tipografía y efectos son propios de ProServers.
+*/
+/* Desenfoque de borde: la máscara va en el contenedor (no en cada capa) para que el borde superior no quede cortado. */
+.edge-blur {
+  position: absolute; left: 0; right: 0; bottom: 0; height: var(--edge-h, 75px);
+  pointer-events: none; isolation: isolate; z-index: 2;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 35%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 0%, #000 35%, transparent 100%);
+}
+.edge-blur[data-pos="top"] { top: 0; bottom: auto; -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 35%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0%, #000 35%, transparent 100%); }
+.edge-blur i { position: absolute; inset: 0; }
+/* Capas de desenfoque crecientes, igual que el original: 1, 2, 3, 6 y 12 px */
+.edge-blur i:nth-child(1) { backdrop-filter: blur(1px); -webkit-backdrop-filter: blur(1px); }
+.edge-blur i:nth-child(2) { backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+.edge-blur i:nth-child(3) { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.edge-blur i:nth-child(4) { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.edge-blur i:nth-child(5) { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }

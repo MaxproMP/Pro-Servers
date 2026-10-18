@@ -55,3 +55,7 @@ Thumbs.db
 ssl/origin.key
 # Grafo local de Graphify (caché generada)
 graphify-out/
+
+# Material de trabajo de la landing (no se publica: fotos de prueba y miniaturas del editor)
+frontend/landing-v2/**/uploads/
+frontend/landing-v2/**/.thumbnail

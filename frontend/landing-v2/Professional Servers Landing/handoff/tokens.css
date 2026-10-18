@@ -1,0 +1,33 @@
+/* ProServers · Obsidian Cyber-Ops — tokens (verbatim del design system) */
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Press+Start+2P&display=swap");
+
+:root {
+  /* Color */
+  --ps-bg: #060807;
+  --ps-bg-elevated: #0c100e;
+  --ps-accent: #10b981;
+  --ps-accent-strong: #34d399;
+  --ps-accent-glow: rgba(16, 185, 129, 0.45);
+  --ps-text: #e6ede9;
+  --ps-text-muted: #9aa8a1;
+  --ps-danger: #f87171;
+  --ps-border: rgba(255, 255, 255, 0.12);
+
+  /* Glass */
+  --ps-glass-bg: rgba(12, 16, 14, 0.55);
+  --ps-glass-blur: 20px;
+  --ps-glass-radius: 16px;
+
+  /* Type */
+  --ps-font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --ps-font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --ps-font-brand: "Press Start 2P", monospace;
+
+  /* Spacing and controls */
+  --ps-space-1: 4px;
+  --ps-space-2: 8px;
+  --ps-space-3: 16px;
+  --ps-space-4: 24px;
+  --ps-space-5: 40px;
+  --ps-control-h: 44px;
+}
