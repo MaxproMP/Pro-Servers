@@ -1,8 +1,0 @@
-/*
-Origen: github.com/nolly-studio/cult-ui, registry/default/ui/svg-bands.tsx.
-Derivado de cult-ui © Nolly Studio, licencia MIT. Copyright original: Jordan-Gilliam.
-Adaptado a HTML/CSS estático (sin React ni Next.js). Solo se copia la estructura; colores, tipografía y efectos son propios de ProServers.
-*/
-.band { display: block; width: 100%; height: 64px; fill: var(--band-fill, var(--ps-bg, #050609)); stroke: var(--band-line, var(--ps-border, rgba(255, 255, 255, .12))); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.band--castle { height: 48px; }
-.band--flip-y { transform: scaleY(-1); }
