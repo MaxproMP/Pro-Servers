@@ -69,3 +69,4 @@ frontend/landing-v2/_recuperado/
 
 # Excepción: video del hero de la landing (aprobado; el resto de videos sigue ignorado)
 !frontend/landing-v2/assets/hero.*
+frontend/prueba-canvas/
