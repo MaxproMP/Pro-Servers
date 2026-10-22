@@ -1,0 +1,233 @@
+/* ProServers · estilo glassmorphism de los paneles (admin.html e index.html del panel de usuario).
+   Solo aspecto: no toca funciones, endpoints, datos ni lógica. Se activa con la clase pg-admin o pg-user en <html>.
+   Colores de marca: fondo #060807, esmeralda #10b981, texto #e8f5ef / #8aa398. El admin conserva su violeta y su cian actuales. */
+:root {
+  --glass-bg: rgba(255, 255, 255, 0.06);
+  --glass-bg-strong: rgba(255, 255, 255, 0.09);
+  --glass-border: 1px solid rgba(255, 255, 255, 0.12);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  --glass-shadow-high: 0 24px 64px rgba(0, 0, 0, 0.55);
+  --glass-blur: blur(20px) saturate(160%);
+  --glass-r: 18px;
+  --glass-r-strong: 20px;
+  --glass-solid: #0e1210;           /* fallback sin backdrop-filter */
+  --pg-ink: #e8f5ef;
+  --pg-fog: #8aa398;
+  --pg-ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+/* ---------- Fondo: marca oscura + halo esmeralda que se mueve despacio ---------- */
+/* Texto de marca (AA sobre glass): principal #e8f5ef, secundario #8aa398. El admin conserva su violeta y su cian. */
+html.pg-admin { --bg: #060807; --tx: #e8f5ef; --mu: #8aa398; }
+html.pg-user { --bg: #060807; --tx: #e8f5ef; --mu: #8aa398; }
+html.pg-admin::before,
+html.pg-user::before {
+  content: ""; position: fixed; inset: -25%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(40% 36% at 28% 30%, rgba(16, 185, 129, .17), transparent 70%),
+    radial-gradient(36% 32% at 78% 74%, rgba(16, 185, 129, .13), transparent 70%);
+  animation: pg-halo 32s ease-in-out infinite alternate; will-change: transform;
+}
+@keyframes pg-halo {
+  from { transform: translate3d(-3%, -2%, 0) scale(1); }
+  to { transform: translate3d(4%, 3%, 0) scale(1.12); }
+}
+/* El panel de usuario traía tintes violeta y retícula: queda solo la retícula tenue */
+html.pg-user body::before {
+  background: linear-gradient(rgba(255, 255, 255, .02) 1px, transparent 1px) 0 0/56px 56px, linear-gradient(90deg, rgba(255, 255, 255, .02) 1px, transparent 1px) 0 0/56px 56px;
+}
+
+/* ---------- Superficies glass (nivel 1: se apoyan sobre el fondo) ---------- */
+html.pg-admin :is(.topbar, .side, .card),
+html.pg-user :is(.top, .hero, .card, .metric, .dock-glass) {
+  background: var(--glass-bg);
+  border: var(--glass-border);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
+html.pg-admin .card, html.pg-user :is(.card, .metric) { border-radius: var(--glass-r); }
+html.pg-user .hero { border-radius: var(--glass-r-strong); background: linear-gradient(135deg, rgba(16, 185, 129, .11), rgba(255, 255, 255, .04) 46%), var(--glass-bg); }
+html.pg-user .dock-glass { background: var(--glass-bg-strong); border-radius: 22px; box-shadow: var(--glass-highlight), var(--glass-shadow-high); }
+/* Barras fijas: solo el borde que toca el contenido, sin sombra suelta */
+html.pg-admin .topbar { border: 0; border-bottom: var(--glass-border); border-radius: 0; box-shadow: var(--glass-highlight); }
+html.pg-user .top { border: 0; border-bottom: var(--glass-border); border-radius: 0; box-shadow: var(--glass-highlight); }
+
+/* ---------- Superficies glass fuertes (nivel 2: modales, paneles laterales, menús) ---------- */
+html.pg-admin :is(#drawer, .dlg, .toast),
+html.pg-user :is(.sheet-body, dialog, .menu-pop, .toast) {
+  background: var(--glass-bg-strong);
+  border: var(--glass-border);
+  box-shadow: var(--glass-highlight), var(--glass-shadow-high);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
+html.pg-admin .dlg, html.pg-user dialog { border-radius: var(--glass-r-strong); }
+html.pg-admin #drawer { border-radius: var(--glass-r-strong) 0 0 var(--glass-r-strong); border-right: 0; }
+html.pg-admin .dh { background: rgba(255, 255, 255, .05); border-bottom: 1px solid rgba(255, 255, 255, .10); }
+html.pg-admin .ov, html.pg-user .sheet, html.pg-user dialog::backdrop { background: rgba(3, 5, 4, .55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+html.pg-admin .chain div { background: rgba(255, 255, 255, .05); }
+
+/* ---------- Texto y controles ---------- */
+html.pg-admin .mh p, html.pg-admin .mu, html.pg-admin .sub, html.pg-admin label.f { color: var(--pg-fog); }
+html.pg-admin :is(input, select, textarea),
+html.pg-user .inp {
+  background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .12);
+}
+html.pg-admin .btn { background: var(--glass-bg); border: var(--glass-border); box-shadow: var(--glass-highlight); }
+html.pg-admin .btn:hover { background: var(--glass-bg-strong); }
+html.pg-admin .btn.pri { background: #7c3aed; border-color: #7c3aed; box-shadow: none; }
+html.pg-admin .btn.pri:hover { background: #6d28d9; }
+html.pg-admin :is(.btn.ok, .btn.danger, .btn.cy, .btn.am) { box-shadow: none; }
+html.pg-admin .btn.ghost { background: none; box-shadow: none; }
+html.pg-user .btn-ghost { background: var(--glass-bg); border: var(--glass-border); box-shadow: var(--glass-highlight); }
+html.pg-user .btn-ghost:hover:not(:disabled) { background: var(--glass-bg-strong); border-color: rgba(255, 255, 255, .22); }
+html.pg-user .btn-danger { background: rgba(239, 68, 68, .07); }
+/* Chips y pastillas: translúcidos, sin blur propio (ya están sobre una superficie glass) */
+html.pg-admin .pill { background: var(--glass-bg); border: var(--glass-border); }
+html.pg-user .chip { background: rgba(255, 255, 255, .05); }
+html.pg-user .chip.ok { background: rgba(16, 185, 129, .10); }
+html.pg-user .chip.rd { background: rgba(239, 68, 68, .10); }
+html.pg-user .chip.am { background: rgba(245, 158, 11, .10); }
+html.pg-user .chip.vi { background: rgba(139, 92, 246, .12); }
+
+html.pg-admin .card:hover { border-color: rgba(139, 92, 246, .4); box-shadow: var(--glass-highlight), var(--glass-shadow), 0 0 0 1px rgba(139, 92, 246, .12); }
+/* ---------- KPI: borde de luz ---------- */
+html.pg-admin .kpi { border-color: rgba(255, 255, 255, .16); }
+html.pg-admin .kpi::before, html.pg-user .metric::before {
+  content: ""; position: absolute; left: 12%; right: 12%; top: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .4), transparent);
+}
+html.pg-user .metric { position: relative; border-color: rgba(255, 255, 255, .15); }
+
+/* ---------- Tablas: un solo contenedor glass; las filas solo con hover ---------- */
+html.pg-admin th, html.pg-user .ftable th {
+  font: 600 11px/1.4 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--pg-fog);
+  border-bottom: 1px solid rgba(255, 255, 255, .10);
+}
+html.pg-admin td, html.pg-user .ftable td { border-bottom: 1px solid rgba(255, 255, 255, .06); }
+html.pg-admin tbody tr:hover, html.pg-user .ftable tbody tr:hover td { background: rgba(255, 255, 255, .04); }
+html.pg-admin tbody tr:last-child td { border-bottom: 0; }
+
+/* ---------- Soporte (admin) ---------- */
+html.pg-admin .tk { background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .10); }
+html.pg-admin .tk.on { background: rgba(139, 92, 246, .10); }
+html.pg-admin .desk .ph { border-bottom-color: rgba(255, 255, 255, .10); }
+html.pg-admin .msg.user { background: rgba(255, 255, 255, .06); }
+html.pg-admin pre.log { background: rgba(0, 0, 0, .35); border-color: rgba(255, 255, 255, .10); }
+
+/* ---------- Auditoría en vivo: panel glass, mono, líneas separadas ---------- */
+html.pg-admin .term {
+  background: rgba(0, 0, 0, .30); border: var(--glass-border); border-radius: 14px; padding: 6px 12px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; line-height: 1.6;
+}
+html.pg-admin .term > div { padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, .07); }
+html.pg-admin .term > div:last-child { border-bottom: 0; }
+
+/* ---------- Panel de usuario: consola, tarjetas internas y hojas ---------- */
+html.pg-user .term { background: rgba(0, 0, 0, .38); border: var(--glass-border); border-radius: 14px; }
+html.pg-user :is(.copy, .player, .tun-row, .ai-block, .share-list li, .srv-card, .toggle, .locked li, .seg) { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .11); }
+html.pg-user .menu-pop { border-radius: 16px; }
+html.pg-user .menu-pop a:hover, html.pg-user .menu-pop button:hover { background: rgba(255, 255, 255, .07); }
+html.pg-user .sheet-h { border-bottom-color: rgba(255, 255, 255, .10); }
+html.pg-user .sup-h { background: linear-gradient(180deg, rgba(16, 185, 129, .10), transparent); }
+html.pg-user .dock-btn { background: rgba(255, 255, 255, .04); }
+html.pg-user .dock-btn:hover { background: rgba(255, 255, 255, .10); }
+html.pg-user .dock-btn[aria-current="page"] { background: rgba(16, 185, 129, .18); border-color: rgba(16, 185, 129, .5); }
+html.pg-user .banner { -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+/* Celular: que la cabecera del servidor no se corte (dirección y botones dentro del recuadro) */
+html.pg-user .hero > * { min-width: 0; }
+html.pg-user .hero .copy { max-width: 100%; }
+@media (max-width: 560px) {
+  html.pg-user .hero .ctrl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html.pg-user .hero .ctrl .btn { padding: 0 6px; gap: 6px; font-size: 13px; }
+}
+/* Botones de 44 px o más en el panel de usuario */
+html.pg-user .copy { min-height: 44px; }
+@media (max-width: 560px) {
+  html.pg-user .dock-glass { height: 56px; padding: 6px 4px; gap: 0; }
+  html.pg-user .dock-glass .ps-dock { --ps-size: 44px; gap: 0; height: 44px; }
+  html.pg-user .dock-sep { margin: 4px 2px; }
+}
+html.pg-user .btn-sm { min-height: 44px; }
+html.pg-user .btn-icon { width: 44px; min-height: 44px; }
+html.pg-user .ftable .acts button { width: 44px; height: 44px; }
+html.pg-user .sup-soc a { width: 44px; height: 44px; }
+
+/* ---------- Admin: barra lateral con secciones desplegables (232 px, vidrio, esmeralda) ---------- */
+html.pg-admin { --em: #10b981; --em-soft: #34d399; --side: 0px; }
+@media (min-width: 901px) { html.pg-admin { --side: 256px; } }
+html.pg-admin .side {
+  position: fixed; top: calc(var(--top) + 12px); bottom: 12px; left: 12px; width: 232px; z-index: 40; padding: 12px 10px;
+  display: flex; flex-direction: column; gap: 8px; overflow: hidden;
+  border: var(--glass-border); border-radius: var(--glass-r);
+}
+html.pg-admin .side .menu { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 4px; padding-right: 2px; }
+html.pg-admin .side [hidden] { display: none !important; }
+html.pg-admin .side .sec-head {
+  width: 100%; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 10px; background: transparent; border: 0; border-radius: 10px;
+  color: var(--mu); font: 600 11px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; text-align: left;
+}
+html.pg-admin .side .sec-head:hover { background: var(--glass-bg); color: var(--tx); }
+html.pg-admin .side .chev { margin-left: auto; flex: none; transition: transform .25s ease; }
+html.pg-admin .side .sec[data-open="false"] .chev { transform: rotate(-90deg); }
+html.pg-admin .side .sec-body { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .3s ease, visibility .3s; }
+html.pg-admin .side .sec[data-open="false"] .sec-body { grid-template-rows: 0fr; visibility: hidden; }
+html.pg-admin .side .sec-body > div { overflow: hidden; display: flex; flex-direction: column; gap: 3px; min-height: 0; }
+html.pg-admin .side .item {
+  width: 100%; display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 7px 12px; border: 1px solid transparent; border-radius: 12px;
+  background: transparent; color: var(--tx); font-size: 13.5px; font-weight: 500; line-height: 1.25; font-family: inherit; text-align: left; cursor: pointer;
+}
+html.pg-admin .side .item:hover { background: var(--glass-bg-strong); }
+html.pg-admin .side .item.on { background: rgba(16, 185, 129, .14); border-color: rgba(16, 185, 129, .45); box-shadow: var(--glass-highlight); }
+html.pg-admin .side .item svg { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; transition: none; }
+html.pg-admin .side .item span { display: grid; gap: 2px; min-width: 0; }
+html.pg-admin .side .item small { color: var(--mu); font-size: 10.5px; letter-spacing: .02em; }
+html.pg-admin .side :is(.sec-head, .item):focus-visible, html.pg-admin #side-toggle:focus-visible { outline: 2px solid var(--em); outline-offset: 2px; }
+html.pg-admin .side .foot { padding: 10px 12px; border: var(--glass-border); border-radius: 14px; background: var(--glass-bg); font-size: 12px; color: var(--mu); }
+html.pg-admin .side .foot .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; }
+html.pg-admin .side .foot b { color: var(--tx); font-weight: 600; text-align: right; }
+html.pg-admin .side .foot .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--mu); }
+html.pg-admin .side .foot .dot.up { background: var(--em); box-shadow: 0 0 10px rgba(16, 185, 129, .7); }
+html.pg-admin .side .foot .dot.down { background: #f87171; box-shadow: 0 0 10px rgba(248, 113, 113, .6); }
+html.pg-admin .side .devrole { display: grid; gap: 4px; font-size: 11px; color: var(--am); }
+html.pg-admin .side .devrole select { min-height: 36px; }
+html.pg-admin .side .me { padding: 2px 4px 0; font-size: 11px; color: var(--mu); word-break: break-all; }
+html.pg-admin #side-toggle { display: none; min-width: 44px; min-height: 44px; padding: 0; align-items: center; justify-content: center; }
+
+/* Resto del panel: aviso de pendientes, rejilla de resumen y filtros de auditoría */
+html.pg-admin .pend { color: var(--am); font-weight: 600; }
+html.pg-admin .vgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+html.pg-admin .afilt { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin-top: 8px; }
+html.pg-admin .afilt input { min-width: 0; }
+html.pg-admin #c-fleet, html.pg-admin #c-plans, html.pg-admin #c-staff, html.pg-admin #c-audit, html.pg-admin #c-maint { scroll-margin-top: calc(var(--top) + 12px); }
+
+/* Celular y tablet: el menú se abre desde la barra superior */
+@media (max-width: 900px) {
+  html.pg-admin #side-toggle { display: inline-flex; }
+  html.pg-admin .side .item { min-height: 44px; }
+  html.pg-admin .side {
+    left: 16px; right: 16px; width: auto; max-width: 360px; background: var(--glass-bg-strong); box-shadow: var(--glass-highlight), var(--glass-shadow-high);
+    visibility: hidden; opacity: 0; transform: translateY(-8px); transition: opacity .2s, transform .2s, visibility .2s;
+  }
+  body.side-open .side { visibility: visible; opacity: 1; transform: none; }
+  html.pg-admin main { padding-left: 16px; padding-right: 16px; }
+  html.pg-admin .topbar { gap: 10px; padding: 0 16px; }
+}
+
+/* ---------- Celular: blur más chico y sin halo animado ---------- */
+@media (max-width: 767px) {
+  :root { --glass-blur: blur(12px) saturate(140%); }
+  html.pg-admin::before, html.pg-user::before { animation: none; }
+}
+
+/* ---------- Sin backdrop-filter: fondo sólido ---------- */
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  html.pg-admin :is(.topbar, .side, .card, #drawer, .dlg, .toast),
+  html.pg-user :is(.top, .hero, .card, .metric, .dock-glass, .sheet-body, dialog, .menu-pop, .toast) { background: var(--glass-solid); }
+}
+
+/* ---------- Movimiento reducido: halo estático ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html.pg-admin::before, html.pg-user::before { animation: none; }
+  html.pg-admin .side, html.pg-admin .side :is(.chev, .sec-body) { transition: none; }
+}
