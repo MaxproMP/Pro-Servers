@@ -58,29 +58,38 @@ PLANES.forEach((p, i) => {
 });
 
 /* ================= Consola: texto real, letra por letra, barra sincronizada ================= */
-const LINEAS = ['> Iniciando Professional Servers...', '> Cargando panel de control', '> Preparando el mundo', '> Conectando con el servidor', '> Listo. Bienvenido.'];
+const LINEAS = ['> Iniciando Professional Servers...', '> Cargando panel de control', '> Creando servidor Minecraft Java...', '> Preparando el mundo', '> Instalando modpack desde CurseForge...', '> Configurando consola y archivos del servidor', '> Abriendo túnel seguro con Playit.gg...', '> Conectando con Pro Server Bot en Discord', '> Activando Mine AI para diagnóstico de logs (Plan Oro)', '> Servidor listo. Compartí la dirección con tus amigos.', '> Listo. Bienvenido a Professional Servers.'];   // flujo de ejemplo: sin estados reales ni datos de sesión
 const term = $('#term'), termBar = $('#termBar');
+const CHAR_MS = 25, LINEA_MS = 400;                  // ritmo del tipeado
+/* Pinta las líneas completas hasta n y, si hay línea activa, su texto parcial; el cursor va al final de la última línea pintada. Texto fijo, sin datos de sesión ni del backend. */
 function pintarTerm(n, parcial, ch) {
   term.replaceChildren();
-  for (let i = 0; i < n; i++) { const l = el('span', i === LINEAS.length - 1 ? 'ok' : null, LINEAS[i]); term.append(l, '\n'); }
-  if (parcial != null) { term.append(el('span', null, LINEAS[n].slice(0, ch) + '▌')); }
+  const hasta = parcial != null ? n + 1 : n;
+  for (let i = 0; i < hasta; i++) {
+    const txt = i < n ? LINEAS[i] : LINEAS[i].slice(0, ch);
+    const l = el('span', i === LINEAS.length - 1 ? 'ok' : null, txt);
+    if (i === hasta - 1) l.append(el('span', 'cur'));
+    term.append(l);
+    if (i < hasta - 1) term.append('\n');
+  }
+  term.scrollTop = term.scrollHeight;                // si no entran, el texto se desplaza solo hacia la última línea
 }
 let termIniciada = false;
 function escribirConsola() {
   if (termIniciada) return; termIniciada = true;
   let l = 0, c = 0;
   const paso = () => {
-    if (l >= LINEAS.length) { pintarTerm(LINEAS.length); termBar.style.width = '100%'; return; }
+    if (l >= LINEAS.length) { pintarTerm(LINEAS.length); termBar.style.width = '100%'; return; }   // al terminar: cursor parpadeando en la última línea
     const txt = LINEAS[l];
     if (c <= txt.length) {
       pintarTerm(l, true, c);
       termBar.style.width = `${((l + c / txt.length) / LINEAS.length) * 100}%`;
-      c++; setTimeout(paso, 22);
-    } else { l++; c = 0; setTimeout(paso, 380); }
+      c++; setTimeout(paso, CHAR_MS);
+    } else { l++; c = 0; setTimeout(paso, LINEA_MS); }
   };
   paso();
 }
-if (reduce) { pintarTerm(LINEAS.length); termBar.style.width = '100%'; }
+if (reduce) { pintarTerm(LINEAS.length); termBar.style.width = '100%'; }   // movimiento reducido: todo visible, cursor fijo
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const suave = (t) => t * t * (3 - 2 * t);
@@ -144,7 +153,7 @@ ubicarLogo(); addEventListener('resize', ubicarLogo);
 /* ================= Aurora: un canvas WebGL por zona (consola y Cómo funciona), por tiempo (ciclo de 20 s), a media resolución y 30 fps ================= */
 const AURORA_VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 const AURORA_FS = `precision mediump float;
-uniform float uPh;uniform vec2 uRes;
+uniform float uPh;uniform vec2 uRes;uniform float uMax;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
   vec2 p=gl_FragCoord.xy/uRes; float px=p.x*uRes.x/uRes.y;
@@ -152,14 +161,14 @@ void main(){
   float acc=0.; vec3 col=vec3(0.);
   for(int i=0;i<3;i++){
     float f=float(i), ph=f*2.1;
-    float c=.30+.20*f+.07*sin(px*1.7+ph+uPh)+.04*sin(px*3.9-ph*1.3-2.*uPh)+.025*sin(px*7.3+ph+3.*uPh);
+    float c=.30+.20*f+.11*sin(px*1.7+ph+uPh)+.06*sin(px*3.9-ph*1.3-2.*uPh)+.03*sin(px*7.3+ph+3.*uPh);
     float d=p.y-c; float w=d>0.?.17:.05;
     float g=exp(-d*d/(w*w));
-    float m=.55+.45*sin(px*3.1+f*1.7+uPh*(1.+f));
+    float m=.4+.6*sin(px*3.1+f*1.7+uPh*(2.+f));
     float I=g*m*(.75-.12*f);
     col+=mix(em,cy,.5+.5*sin(px*1.3+ph+uPh))*I; acc+=I;
   }
-  float a=clamp(acc,0.,1.)*.25;
+  float a=clamp(acc,0.,1.)*uMax;
   gl_FragColor=vec4((col/max(acc,.001))*a+(h(gl_FragCoord.xy)-.5)/255.*a,a);
 }`;
 window.__aurora = [];
@@ -178,6 +187,7 @@ function aurora(cv) {
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pg, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const uPh = gl.getUniformLocation(pg, 'uPh'), uRes = gl.getUniformLocation(pg, 'uRes');
+  gl.uniform1f(gl.getUniformLocation(pg, 'uMax'), parseFloat(cv.dataset.max) || 0.25);   // opacidad máxima de la zona
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
   const tamano = () => {                                                       // media resolución, sin pasar de 1×
     const w = Math.max(2, Math.round(cv.clientWidth * 0.5)), h = Math.max(2, Math.round(cv.clientHeight * 0.5));
@@ -185,7 +195,7 @@ function aurora(cv) {
   };
   const dibujar = (fase) => { tamano(); gl.uniform1f(uPh, fase); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3); est.frames++; };
   if (reduce) { dibujar(1.1); addEventListener('resize', () => dibujar(1.1)); return; }   // un cuadro estático
-  const CICLO = 20000, T0 = performance.now(); let raf = 0, last = 0;
+  const CICLO = 15000, T0 = performance.now(); let raf = 0, last = 0;
   const bucle = (t) => {
     raf = 0; if (!est.running) return;
     raf = requestAnimationFrame(bucle);

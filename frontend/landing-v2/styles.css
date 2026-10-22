@@ -61,6 +61,11 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--em);outline-offset:
 .nav-links a{font:500 14px/1.43 var(--sans);color:var(--fog);padding:12px 0;transition:color .2s}
 .nav-links a:hover{color:var(--ink)}
 .btn-nav{min-height:48px;padding:0 20px}
+.nav-cta{display:flex;align-items:center;gap:8px}
+.nav-cta .btn-ghost{min-height:48px;padding:0 18px;white-space:nowrap}
+.hero-cta{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:8px}
+.btn-ghost-hero{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 28px;border-radius:var(--r-btn);border:1px solid rgba(232,245,239,.4);background:rgba(6,8,7,.55);color:var(--ink);font:600 15px/1 var(--sans);transition:transform .2s,border-color .2s,background .2s}
+.btn-ghost-hero:hover{transform:translateY(-2px);border-color:var(--em);background:rgba(16,185,129,.12)}
 
 /* Hero: video de scroll (excepción aprobada). Sección de 500vh con contenedor sticky de 100vh. */
 .hero{position:relative;height:500vh}
@@ -76,7 +81,6 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--em);outline-offset:
 .hero-copy{position:absolute;left:0;right:0;bottom:12vh;margin:0 auto;max-width:var(--max);padding:0 16px;display:grid;gap:16px;justify-items:center;text-align:center;opacity:0;will-change:transform,opacity}
 .display{max-width:none}
 .hero-services{font:400 14px/1.5 var(--mono);color:var(--fog);max-width:60ch}
-.hero-copy .btn{margin-top:8px}
 /* Sin movimiento (reducido) o sin JS: poster, logo y texto estáticos */
 .hero.estatico{height:auto}
 .hero.estatico .hero-stick{position:relative;height:auto;min-height:100vh;min-height:100svh}
@@ -87,15 +91,19 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--em);outline-offset:
 .hero.estatico .hero-copy{opacity:1;position:absolute}
 
 /* Consola */
-.consola{position:relative;overflow:hidden;padding:var(--gap-seccion) 16px}
-.consola-in{position:relative;z-index:1;max-width:var(--max);margin:0 auto}
-.term{position:relative;max-width:880px;margin:0 auto;background:var(--surface);border:1px solid var(--edge);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--sombra-card)}
-.term-head{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--edge);font:400 12px/1.33 var(--mono);color:var(--fog)}
-.term-head i{width:10px;height:10px;border-radius:50%;background:var(--steel)}
-.term-head span{margin-left:8px}
-.term-body{font:400 16px/1.9 var(--mono);color:var(--ink);padding:24px 24px 16px;min-height:200px;white-space:pre-wrap;overflow-wrap:anywhere}
-.term-body .ok{color:var(--em-soft);font-weight:600}
-.term-bar{height:4px;background:var(--edge)}
+.consola{--h:max(100svh,560px);--w:max(100vw,calc(var(--h) * 1.7913));position:relative;overflow:hidden;height:var(--h);padding:0}
+.consola-in{position:absolute;inset:0;z-index:1}
+/* La consola es la imagen del marco a pantalla completa (cubre la sección); el texto se escribe dentro del marco, en % de la imagen */
+.term{position:absolute;left:50%;top:50%;width:var(--w);height:calc(var(--w) / 1.7913);margin:calc(var(--w) / -3.5826) 0 0 calc(var(--w) / -2);container-type:inline-size;background:var(--black);-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 8%,#000 100%);mask-image:linear-gradient(180deg,transparent 0,#000 8%,#000 100%)}
+.term-img{display:block;width:100%;height:100%;object-fit:cover}
+.term-title,.term-body{position:absolute;left:20%;font:400 1.75cqw/1.32 var(--mono)}
+.term-title{top:15%;color:var(--ink);white-space:nowrap}
+.term-body{top:21%;width:60%;height:62%;overflow-y:auto;scrollbar-width:none;margin:0;color:var(--em-soft);white-space:pre-wrap;overflow-wrap:anywhere}
+.term-body::-webkit-scrollbar{display:none}
+.term-body .ok{font-weight:600}
+.cur{display:inline-block;width:.55em;height:1.05em;margin-left:.15em;vertical-align:text-bottom;background:var(--em);animation:parp 1s steps(1,end) infinite}
+@keyframes parp{0%,50%{opacity:1}50.01%,100%{opacity:0}}
+.term-bar{position:absolute;left:20%;width:60%;bottom:16%;height:3px;background:rgba(16,185,129,.2)}
 .term-bar span{display:block;height:100%;width:0;background:var(--em)}
 
 /* Planes: tres columnas altas de 100svh, cofre de fondo, línea de 1px entre columnas */
@@ -134,9 +142,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--em);outline-offset:
 
 /* Pantallas de funciones y pasos (cada una ocupa al menos 100svh) */
 .pantalla{position:relative;z-index:2;overflow:hidden;background:var(--canvas);min-height:100svh;display:grid;align-items:center;padding:96px 16px;border-top:1px solid var(--edge)}
-.funciones::before{content:'';position:absolute;inset:0;background:url(assets/planes/marco-cian.jpg) center/cover no-repeat;opacity:.6;filter:contrast(1.2) brightness(1.15)}
-.funciones::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,8,7,.6),rgba(6,8,7,.15) 50%,rgba(6,8,7,.6))}
 .pantalla-in{position:relative;z-index:1;width:min(var(--max),100%);margin:0 auto;display:grid;gap:16px}
+.funciones .pantalla-in{width:min(960px,100%)}
 .feat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:32px}
 .feat{position:relative;overflow:hidden;background:var(--canvas);border:1px solid var(--edge);border-radius:var(--r-card);transition:border-color .4s ease-out}
 .feat-body{padding:0 24px 24px}
@@ -168,10 +175,15 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--em);outline-offset:
   .feat-grid,.steps{grid-template-columns:1fr}
   .pantalla{padding:104px 16px 72px}
   .brand span{display:none}
-  .btn-nav{margin-left:auto}
+  .nav-cta{margin-left:auto}
+  .nav-cta .btn-ghost{padding:0 14px}
+  .btn-nav{padding:0 16px}
   .hero-copy{bottom:9vh}
   .hero-services{font-size:13px}
-  .term-body{font-size:14px;padding:16px 16px 8px}
+  .consola{--w:146vw;height:auto;padding:var(--gap-seccion) 0}
+  .consola-in{position:relative;inset:auto;overflow:hidden;height:calc(var(--w) / 1.7913)}
+  .term{left:50%;top:0;margin:0 0 0 -73vw;-webkit-mask-image:none;mask-image:none}
+  .term-title,.term-body{font-size:1.8cqw;line-height:1.35}
   .cols{display:block;height:auto;min-height:0}
   .col{min-height:80vh;min-height:80svh;border-left:0;border-top:1px solid var(--edge)}
   .col:first-child{border-top:0}
@@ -182,6 +194,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--em);outline-offset:
 
 /* Movimiento reducido: todo estático y visible */
 @media (prefers-reduced-motion:reduce){
+  .cur{animation:none}
   .loader{display:none}
   .hero{height:auto}
   .hero-stick{position:relative;height:auto;min-height:100vh;min-height:100svh}
@@ -194,5 +207,5 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--em);outline-offset:
   .btn,.btn-plan{transition:none}
   .col,.col-bg img{transition:none}
   .col:hover .col-bg img{transform:none}
-  .btn:hover,.btn-plan:hover{transform:none}
+  .btn:hover,.btn-plan:hover,.btn-ghost-hero:hover{transform:none}
 }
