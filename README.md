@@ -1,112 +1,172 @@
-<div align="center">
+# ProServers · Automatización de servidores de juego en la nube
 
-# 🚀 ProServers | Cloud & Game Hosting Automation
+![Estado](https://img.shields.io/badge/Estado-v1.0%20en%20curso-success?style=for-the-badge)
+![Auth](https://img.shields.io/badge/Auth-2FA%20%2B%20WebAuthn-8A2BE2?style=for-the-badge)
+![Base de datos](https://img.shields.io/badge/DB-Azure%20SQL%203FN%20%2B%20MongoDB-0078D4?style=for-the-badge)
+![Pruebas](https://img.shields.io/badge/Pest-76%20pruebas%20en%20verde-brightgreen?style=for-the-badge)
 
-![Status](https://img.shields.io/badge/Status-v1.0%20Release%20Active-success?style=for-the-badge)
-![Version](https://img.shields.io/badge/Versión-v1.0_Official-blue?style=for-the-badge)
-![Security](https://img.shields.io/badge/Auth-2FA%20%2B%20WebAuthn-8A2BE2?style=for-the-badge)
-![Database](https://img.shields.io/badge/DB-SQL%20Server%203FN%20%2B%20MongoDB-0078D4?style=for-the-badge)
-![Target](https://img.shields.io/badge/Etapa-Fase%204%20UI%20%26%20Brand%20Overhaul-ff69b4?style=for-the-badge)
+*Plataforma automatizada de despliegue, gestión y auditoría de servidores de Minecraft (Java y Bedrock).*
 
-*Plataforma automatizada de despliegue, gestión y auditoría de servidores de alto rendimiento.*
-
-</div>
+Sitio en producción: <https://www.professional-servers.com.ar>
 
 ---
 
-## 📌 Estado Actual del Proyecto
-El proyecto ha culminado exitosamente la **v0.9.5 Beta (El Punto de Inflexión Híbrido)** y entra oficialmente en la **v1.0**. Esta versión ya cuenta con la arquitectura monorepo consolidada y desplegada en el dominio oficial, con el centro de comando administrativo **Panel Admin**, métricas 100% reales desde SQL Server y Docker, generadores contables de PDF, blindaje de memoria en contenedores y las nuevas interfaces de despliegue (`crear.html`) y catálogo interactivo (`planes.html`). El objetivo actual en esta **v1.0** es completar el rediseño total de la experiencia de cliente, la página principal inmersiva, el checkout y la nueva identidad visual corporativa.
+## Estado actual
 
-### Estado de la versión v1.0
-- **Fase:** lanzamiento v1.0 y remodelación visual de experiencia de usuario y marca.
-- **Entorno:** monorepo híbrido operativo con Nginx (DNS dinámico anti-502), Laravel, Node.js, Docker, Firebase y Playit.gg.
-- **Dominio:** `https://www.professional-servers.com.ar` operativo con HTTPS.
-- **Despliegue:** creación de servidores Java y Bedrock en 3 pasos, contenedores Minecraft/Playit con topes seguros de RAM/CPU según el plan, buscador de modpacks (CurseForge y Modrinth), instalación por URL validada contra SSRF, volúmenes persistentes y acciones de inicio, detención y reinicio implementadas.
-- **Seguridad:** APIs del daemon protegidas con Firebase y reenvío Bearer desde Laravel; comunicación interna Laravel → Node protegida con `x-daemon-secret`; WebSocket con autenticación y control de propiedad.
-- **Autenticación Avanzada (2FA & WebAuthn):** verificación en dos pasos con TOTP y código QR (`google2fa_secret`), soporte de llaves biométricas/Passkeys (`WebAuthn`), login social federado (Google, GitHub, Microsoft), flujo de Recovery de cuentas por Soporte y sincronización de sesión (`authStateReady`) anti-bucles.
-- **Integridad Contable 3FN, Reembolsos y PDFs:** esquema relacional estricto en Tercera Forma Normal (`clientes -> suscripciones -> servidores`), gestión de reembolsos/reparaciones, borrado lógico (`Soft Deletes`), generación de facturas y reportes de tickets en PDF, y base de datos 100% libre de registros falsos o seeders de prueba.
-- **Ecosistema Discord:** integración con **Pro Server Bot** para notificaciones transaccionales, alertas operativas y gestión remota.
-- **Calidad:** suite Pest con 34 pruebas y 114 aserciones ejecutadas en verde (con candado de memoria SQLite para proteger Azure SQL), validaciones de sintaxis para PHP/Node/Python y configuración Docker verificada.
+El proyecto está en la **v1.0**, dedicada al rediseño de la experiencia de cliente, la página principal y el panel de administración. La arquitectura es un monorepo híbrido (Laravel + Node.js) publicado bajo el dominio oficial con HTTPS.
 
----
+| Área | Estado |
+| :--- | :--- |
+| Despliegue de servidores Java y Bedrock en tres pasos | Operativo |
+| Inicio, detención y reinicio; consola en vivo; gestor de archivos | Operativo |
+| Modpacks (CurseForge y Modrinth) e instalación por URL validada contra SSRF | Operativo |
+| Autenticación: Firebase, 2FA (TOTP), Passkeys (WebAuthn), login social | Operativo |
+| Facturación 3FN, reembolsos, facturas y tickets en PDF | Operativo |
+| Mine AI (diagnóstico de logs con Groq) | Operativo, en producción |
+| Landing nueva (`landing-v2`) como página principal | Publicada |
+| Panel de administración con estilo glass, sidebar por roles, resumen y reportes CSV | Publicado |
+| Panel de usuario con estilo glass | Publicado |
+| Acceso compartido: permisos por persona | **Parcial** (ver más abajo) |
 
-## 🛠️ Arquitectura Tecnológica (Monorepo v1.0)
-El sistema está diseñado bajo una arquitectura de microservicios robusta y separada por dominios de responsabilidad:
--   🧠 **El Cerebro (API Core):** Laravel (PHP 8.4) + Nginx. Se encarga del enrutamiento de la API, la autenticación, modelos de negocio, integraciones de APIs externas (Groq, CurseForge, Modrinth), pasarelas de pago, emisión de PDFs y soporte para pruebas automatizadas con Pest v5.
--   ⚙️ **El Demonio (Infraestructura):** Node.js & Express + Socket.io. Un microservicio aislado y protegido que solo obedece a Laravel. Tiene el control absoluto de Dockerode, aplicación de límites físicos de RAM/CPU por contenedor, gestión de archivos masivos (I/O) y WebSockets para las consolas en vivo.
--   🔒 **Seguridad y Bases de Datos:** 
-    *   **Microsoft SQL Server (AWS RDS / Azure SQL):** Base de datos relacional estricta para Facturación, Membresías, Planes y Perfiles de Usuario.
-    *   **MongoDB Atlas:** Almacenamiento rápido y flexible para logs, auditorías y estados de los nodos.
-    *   **Firebase Auth:** Emisión de tokens JWT de identidad verificados en ambas capas.
-    *   **Verificación en Dos Pasos (2FA) y WebAuthn:** Capa adicional de blindaje de identidad con segundo factor TOTP, llaves de seguridad biométricas (Passkeys), proveedores OAuth (Google, GitHub, Microsoft) y sistema de recuperación asistida por Soporte.
-    *   **Normalización 3FN y Auditoría Financiera:** Separación estricta de `pagos` y `reembolsos` vinculados por `id_suscripcion`, `ON DELETE RESTRICT` para historial contable y validaciones de dominio `CHECK`.
--   🌐 **Redes:** Playit.gg (Túneles TCP/UDP dinámicos) acoplados a cada nodo de Docker con reseteo de red automático.
--   🤖 **Inteligencia Artificial:** API de Groq integrada nativamente para "Mine AI" (Análisis de logs y autodiagnóstico técnico en tiempo real).
--   💬 **Pro Server Bot (Discord Integration):** Servicio integrado al monorepo para envío de alertas de estado, avisos de facturación y control administrativo desde Discord.
--   🎨 **Frontend (Obsidian Cyber-Ops / Dark UI / Glassmorphism):** Vistas desacopladas (`index.html`, `crear.html`, `planes.html`, `checkout.html`, `perfil.html`, `admin.html`) con Tailwind CSS, Three.js 3D, tipografía `Plus Jakarta Sans` + `JetBrains Mono`, control de carrera de sesión y conmutación segura de Modo CEO/Usuario.
+### Acceso compartido: qué existe y qué falta
+
+- **Existe:** la pestaña Compartir del panel de usuario. El dueño agrega cuentas por usuario o correo, ve solo el `@username` de cada miembro, puede quitar el acceso con confirmación en dos pasos y apagar el uso compartido. Antes de agregar a alguien acepta una advertencia de responsabilidad.
+- **Falta (backend):** hoy un miembro agregado tiene acceso de administración completo (consola, encendido, red y configuración; no puede eliminar, clonar ni sumar a otros). El servidor **no valida permisos por persona**, así que los 15 interruptores de permisos están deshabilitados y marcados como pendientes. Tampoco se guarda quién aceptó la advertencia ni cuándo.
 
 ---
 
-## 📜 Historia y Evolución (El Origen y el 🚫 de Copilot)
-El nacimiento de ProServers no fue corporativo, sino académico y lleno de anécdotas de trinchera que forjaron su arquitectura actual. Una verdadera historia de resiliencia de código:
+## Arquitectura
 
--   **v0.0 Pre-Alpha (2024) - "El Proyecto de Facultad":** Todo nació a las apuradas en el primer año del terciario. La idea original iba a ser física junto a un compañero, pero fracasó. Para salvar la nota, hubo una fusión obligada con otro grupo. Las primeras pruebas de despliegue fueron un caos de infraestructura: se intentó orquestar en AWS con Jenkins y falló estrepitosamente.
--   **v0.1 a v0.4 Beta (2025/2026) - "El Camino Solo y la Presentación":** Ya en segundo año de la carrera de Técnico Superior Analista de Sistemas, me di de baja del grupo original y empecé a desarrollarlo por mi cuenta. Llegó el día de presentar el proyecto ante **todos los profesores de la carrera**. Para testear y levantar el primer servidor a las apuradas, se usó **Kubernetes**. El backend fue un éxito total (¡el server de Minecraft prendió!), pero la interfaz... era un desastre hermoso. De tantos cambios locos intentando integrar sugerencias de GitHub Copilot a último minuto, lo único que funcionaba era la consola y el gestor de archivos. No podías ni prender ni apagar el servidor desde el panel, porque el botón había quedado literalmente trabado con este ícono: 🚫. 
--   **v0.5 a v0.8 Beta - "La Plataforma":** Dejando atrás K8s, se migró a una integración limpia y oficial con la API de Docker local. Creación del primer panel web interactivo real. Se sumaron el Gestor de Archivos estable, la consola RCON y las métricas.
--   **v0.9 Beta - "El Imperio y la Independencia":** Reestructuración total y desarrollo 100% *in-house*. Se abandonó cualquier código de terceros. Se introdujo el Modo CEO, la *Zona de Hielo*, Mine AI, los permisos granulares de invitados y la clonación de nodos.
--   **v0.9.5 Beta - "El Punto de Inflexión Híbrido":** A un paso de la v1.0, el sistema exigía una profesionalización mayor. Se decidió que Node.js no podía manejar de forma segura la facturación de los clientes y el control de Docker al mismo tiempo. Se migró la plataforma a un Monorepo, introduciendo Laravel y Microsoft SQL Server como el "Cerebro" corporativo, delegando a Node.js la tarea exclusiva de "Demonio" de infraestructura. Sobre esta base se sumó la autenticación con verificación en dos pasos (2FA), soporte WebAuthn (Passkeys), gestión contable de reembolsos en 3FN, integración con Pro Server Bot y la estabilización del flujo de sesiones entre Firebase y Laravel.
--   **v1.0 Oficial (Actual) - "La Era del Panel Admin y Experiencia Inmersiva":** Con el backend híbrido blindado y operando exclusivamente con datos de producción reales, nace el centro de comando **Panel Admin** en 3D con gestión integral de cuentas (IAM Recovery), facturación PDF y el rediseño completo de las interfaces de despliegue y planes escalonados.
+| Capa | Tecnología | Responsabilidad |
+| :--- | :--- | :--- |
+| Cerebro (`core/`) | Laravel 13, PHP 8.4, Pest 5 | API, autenticación, planes, suscripciones, pagos, tickets, PDFs, proxy firmado hacia el demonio |
+| Demonio (`backend/`) | Node.js 20, Express, Socket.io, Dockerode | Contenedores de Minecraft y túneles, límites de RAM y CPU por plan, archivos, consola en vivo, telemetría |
+| Datos relacionales | Azure SQL (Microsoft SQL Server) | Usuarios, planes, suscripciones, servidores y pagos en 3FN |
+| Datos NoSQL | MongoDB Atlas | Auditoría, eventos y telemetría |
+| Identidad | Firebase Auth, TOTP, WebAuthn | Tokens verificados en Laravel y Node |
+| Redes | Playit.gg | Túneles TCP y UDP por servidor |
+| IA | Groq (Llama 3.3) | Mine AI: análisis de logs y diagnóstico |
+| Discord | `proservers-bot/` | Alertas de estado, facturación y control remoto |
+| Entrada | Nginx | Proxy HTTPS, cabeceras de seguridad, DNS dinámico anti-502, WebSockets |
+| Frontend (`frontend/`) | HTML, CSS y JavaScript propios; Three.js en el panel admin | Landing, planes, crear, checkout, panel de usuario y panel admin |
+
+Los servicios corren con Docker Compose (`proxy`, `frontend`, `laravel-api`, `backend`, `discord-bot`).
+
+### Reglas de datos
+
+- Jerarquía `usuarios → suscripciones → servidores`; un servidor pertenece a una suscripción, no a un usuario.
+- `pagos` se vincula solo con `id_suscripcion` (3FN) y distingue pasarela de medio de pago.
+- Borrado lógico en tablas financieras y `ON DELETE RESTRICT` hacia pagos para conservar el historial contable.
+- Validaciones `CHECK` de dominio (memoria, CPU, almacenamiento, precios, montos y puertos).
+
+### Seguridad
+
+- Las APIs del demonio exigen token de Firebase y control de propiedad; la comunicación Laravel → Node usa un secreto interno firmado.
+- WebSocket autenticado; instalación por URL con protección anti-SSRF.
+- Las credenciales viven en archivos `.env` fuera del repositorio. Ver [SECURITY.md](SECURITY.md) para reportar vulnerabilidades.
+
+### Calidad
+
+- La suite Pest contiene 14 archivos de pruebas de funcionalidad. El último registro de ejecución (Fase 1) fue de **76 pruebas en verde**. No se volvió a ejecutar durante el rediseño de la v1.0.
+- Las pruebas usan SQLite en memoria para no tocar la base de producción.
+
+---
+
+## Estructura del repositorio
+
+```text
+core/            Laravel (API, modelos, migraciones, pruebas Pest)
+backend/         Demonio Node.js (contenedores, archivos, consola, telemetría)
+proservers-bot/  Bot de Discord
+frontend/        Sitio y paneles (nginx sirve esta carpeta)
+  landing-v2/    Página principal (scroll con video)
+  assets/        Estilos y scripts compartidos (glass, pie, movimiento)
+nginx.conf       Proxy HTTPS y enrutamiento
+docker-compose.yml
+```
 
 ---
 
-## 🗺️ Roadmap de Desarrollo
+## Historia del proyecto
 
-### FASE 1: Core de Infraestructura (v0.1 - v0.8) ✅
-- [x] Arquitectura base de nodos y contenedores Docker.
-- [x] Daemon de Node.js para despliegue automático e inyección de variables.
-- [x] Gestor de archivos integrado y descarga de Modpacks masivos.
-- [x] Panel de control completo para usuarios finales (Consola RCON, Métricas).
+La historia completa, en orden, con las decisiones y sus motivos.
 
-### FASE 2: Control Avanzado y Experiencia de Usuario (v0.9) ✅
-- [x] **Panel Superadmin (CEO):** Visión global de hardware, ingresos y acceso espía a contenedores.
-- [x] **Sistema de Soporte en Vivo:** WebSockets para chat en tiempo real cliente-admin y roles de staff dedicados.
-- [x] **Seguridad Extrema (Zona de Hielo):** Suspensión total e instantánea de nodos y paneles de clientes morosos o baneados.
-- [x] **Mine AI Blindado:** Analista técnico virtual para revisar logs y diagnosticar crasheos.
-- [x] **Ecosistema de Mods Automático:** Búsqueda e instalación in-panel de CurseForge.
-- [x] **Acceso Compartido 2.0 & Clonación:** Panel de invitados avanzado y duplicación automática de servidores.
+### v0.0 · Pre-alpha (2024): el proyecto de facultad
+Nació en el primer año del terciario. La idea original era un proyecto físico con un compañero, pero no prosperó. Para salvar la nota hubo una fusión obligada con otro grupo. Las primeras pruebas de despliegue fueron un caos: se intentó orquestar en AWS con Jenkins y falló.
 
-### FASE 3: El Punto de Inflexión Híbrido (v0.9.5) ✅
-*Motivo del cambio: Separación de responsabilidades. Aislamiento de la lógica de negocio y facturación (Laravel/SQL) del acceso de bajo nivel a los contenedores y el disco duro (Node/Docker).*
-- [x] **Arquitectura Monorepo:** Consolidación de Nginx, Dockerfile, Laravel y Node.js en un entorno unificado.
-- [x] **Dominio y proxy HTTPS:** Publicación del frontend y APIs bajo `professional-servers.com.ar`, incluyendo health checks, resolver DNS dinámico anti-502 y WebSockets.
-- [x] **Refactorización de Node.js:** El daemon quedó enfocado en Docker, I/O, consola, acciones de servidor, persistencia de volúmenes y aplicación de topes seguros de RAM/CPU.
-- [x] **Persistencia Docker:** Corrección de rutas host para que los archivos de Minecraft se conserven en `./servers/srv-*`.
-- [x] **Seguridad de infraestructura:** Firebase en las APIs del daemon, autorización de propiedad, Socket.io autenticado, protección anti-SSRF en URLs y secreto interno Laravel → Node.
-- [x] **CurseForge, Modrinth y Mine AI:** Proxies seguros de CurseForge y Modrinth, búsqueda de modpacks y endpoint autenticado de diagnóstico de logs con Groq.
-- [x] **Panel Admin (CEO / Admin / Soporte):** Rediseño total de `admin.html` con núcleo 3D, telemetría real del host, directorio de cuentas SQL Server, Recovery de 2FA/contraseña por correo y exportación de facturas y tickets en PDF.
-- [x] **Modelado SQL base y Producción Limpia:** Modelos Eloquent, migraciones, relaciones `clientes -> suscripciones -> servidores`, pagos normalizados, purga total de datos falsos de prueba y restricciones de dominio en Laravel.
-- [x] **Validación técnica:** Suite Pest (34 tests en verde), Pint, validaciones de sintaxis y builds Docker ejecutados correctamente.
-- [x] **Migración controlada de RDS:** Esquema aplicado y verificado sobre Microsoft SQL Server; planes comerciales con límites de jugadores y escala de hardware cargados.
-- [x] **Identidad Firebase en Laravel:** Middleware Bearer, login, perfil, estado y checkout validan directamente tokens Firebase.
-- [x] **Auditoría persistente:** MongoDB Atlas conectado; Laravel persiste eventos y Node exporta deploys y diagnósticos Mine AI mediante endpoint firmado.
-- [x] **Verificación en Dos Pasos (2FA) y Campos Auth:** Implementación completa de TOTP con código QR en `perfil.html` y validación en login.
-- [x] **Autenticación Biométrica y Passkeys (WebAuthn):** Migraciones y soporte para inicio de sesión sin contraseña mediante llaves de seguridad y biometría.
-- [x] **Login Social Federado (OAuth):** Integración de acceso con Google, GitHub y Microsoft conectado al flujo de tokens de Firebase y Laravel.
-- [x] **Sistema de Reembolsos y Reparaciones:** Migraciones y tablas dedicadas para trazabilidad contable de devoluciones, ajustes y compensaciones en 3FN.
-- [x] **Sincronización de Sesión Anti-Bucles y Colisión de Usernames:** Implementación de espera `authStateReady()`, generación de `username` único en SQL Server y nuevo centro de despliegue en `crear.html`.
-- [x] **Integración de Pro Server Bot:** Incorporación del bot de Discord al monorepo para notificaciones transaccionales y monitoreo.
-- [x] **Catálogo en Vivo y Planes (`planes.html`):** Sincronización en tiempo real con `/api/plans`, descuentos por ciclo (Mensual, Trimestral, Semestral, Anual), límites progresivos de jugadores y período de prueba de 15 días.
+### v0.1 a v0.4 · Beta (2025 y 2026): el camino solo y la presentación
+En segundo año de la carrera de Técnico Superior Analista de Sistemas, el autor dejó el grupo original y siguió por su cuenta. Llegó el día de presentar ante todos los profesores. **Decisión: usar Kubernetes** para levantar el primer servidor a las apuradas. El backend funcionó (el servidor de Minecraft prendió), pero la interfaz quedó rota por integrar sugerencias de último minuto: solo andaban la consola y el gestor de archivos, y el botón de encendido quedó trabado con el ícono 🚫.
 
-### FASE 4: Rediseño Total de Interfaz, Experiencia y Marca (v1.0 - En Progreso 🚀)
-- [ ] **Creación de Nuevo Logo Corporativo:** Diseño de una nueva identidad visual moderna, disruptiva y de élite para ProServers.
-- [ ] **Rediseño del Panel de Usuario / Cliente:** Remodelación total de la experiencia de gestión de servidores, estadísticas y control de cuenta.
-- [ ] **Evolución de Mine AI:** Rediseño, blindaje y potenciación de la inteligencia artificial de autodiagnóstico y auditoría de logs.
-- [ ] **Inmersión de la Página Principal (`index.html`):** Implementación de la experiencia de scroll vertical interactivo y visuales de alta gama.
-- [ ] **Reestructuración del Checkout (`checkout.html`):** Sincronización completa con los nuevos planes escalonados (8GB-256GB+), ciclos de facturación y pasarelas de pago.
-- [ ] **Retiro del legado `users` y Rotación de Secretos:** Eliminar migraciones heredadas, rotar credenciales productivas y cerrar textos legales del footer.
-- [ ] **Auditoría Pre-Lanzamiento Web (Checklist 20 Puntos) & Testing E2E (Playwright):** Validar metadatos OpenGraph, `sitemap.xml`, analítica y pruebas automatizadas de extremo a extremo.
-- [ ] **Estrategia de Google Ads, SEO y Redes Sociales:** Campañas de captación y posicionamiento orgánico en comunidades de gaming.
-- [ ] Lanzamiento comercial definitivo **ProServers v1.0** 🚀.
+### v0.5 a v0.8 · Beta: la plataforma
+**Decisión: abandonar Kubernetes** por la complejidad y migrar a una integración directa con la API de Docker local. Nació el primer panel web real, con gestor de archivos estable, consola RCON y métricas.
+
+### v0.9 · Beta: independencia
+Reestructuración total y desarrollo propio, sin código de terceros. Se sumaron el modo CEO, la Zona de Hielo (suspensión inmediata de cuentas), Mine AI, el acceso compartido básico y la clonación de servidores.
+
+### v0.9.5 · Beta: el punto de inflexión híbrido
+**Decisión: separar responsabilidades.** Node.js no debía manejar a la vez la facturación y el control de contenedores. Se migró a un **monorepo** con Laravel y SQL Server como cerebro comercial, y Node.js quedó como demonio de infraestructura. Sobre esa base llegaron:
+
+- **2FA y WebAuthn:** verificación en dos pasos con TOTP, Passkeys y login social (Google, GitHub, Microsoft), con sesión sincronizada entre Firebase y Laravel.
+- Reembolsos y contabilidad en 3FN, integración con el bot de Discord y auditoría en MongoDB.
+
+### v1.0 · En curso: panel admin, paneles glass y landing
+- **Panel Admin:** núcleo 3D, telemetría real, directorio de cuentas, Recovery de 2FA y contraseña, facturas y tickets en PDF.
+- **Rediseño con estilo glass** (octubre de 2026):
+  - Panel admin con sidebar por secciones y roles, resumen ejecutivo, reportes CSV, filtros de auditoría y confirmación en dos pasos para acciones destructivas.
+  - Panel de usuario con el mismo estilo, dirección del servidor basada solo en el túnel real, y la pestaña Compartir con control del dueño.
+- **Landing con scroll de video** (`landing-v2`) publicada como página principal; la entrada anterior quedó archivada.
+- **Limpieza de textos de infraestructura** en las páginas públicas (planes, crear, legal, landing y pie): el cliente compra un servidor de Minecraft y no necesita saber dónde se aloja.
+- **Pie compartido** simplificado, con un único estado del servicio basado en el ping real.
 
 ---
-<p align="center">Desarrollado con 💻, noches sin dormir y mucho café por Maximo Rodas en Misiones, Argentina.</p>
+
+## Roadmap
+
+### Fase 1 · Núcleo de infraestructura (v0.1 a v0.8) ✅
+- Arquitectura base de servidores y contenedores.
+- Demonio Node.js de despliegue con variables inyectadas.
+- Gestor de archivos y descarga de modpacks.
+- Panel de usuario con consola RCON y métricas.
+
+### Fase 2 · Control avanzado (v0.9)
+- ✅ Panel Superadmin (CEO): hardware, ingresos y acceso a servidores.
+- ✅ Soporte en vivo por WebSocket y roles de staff.
+- ✅ Zona de Hielo: suspensión inmediata de cuentas morosas o baneadas.
+- ✅ Mine AI: diagnóstico de logs.
+- ✅ Ecosistema de mods: búsqueda e instalación de CurseForge y Modrinth.
+- ✅ Clonación de servidores.
+- 🟡 **Acceso compartido: parcial.** La interfaz existe; la validación de permisos por persona en el backend está pendiente.
+
+### Fase 3 · Punto de inflexión híbrido (v0.9.5) ✅
+- Monorepo, dominio con HTTPS, demonio enfocado en infraestructura y persistencia de volúmenes.
+- Seguridad de infraestructura (Firebase, propiedad, Socket.io autenticado, anti-SSRF, secreto interno).
+- CurseForge, Modrinth y Mine AI con proxies seguros.
+- Panel Admin, modelado 3FN, auditoría en MongoDB, 2FA, WebAuthn, login social, reembolsos y bot de Discord.
+- Catálogo en vivo (`planes.html`) con descuentos por ciclo y prueba de 15 días.
+
+### Fase 4 · Rediseño de interfaz, experiencia y marca (v1.0, en curso)
+
+| Ítem | Estado |
+| :--- | :--- |
+| Creación de un nuevo logo corporativo | ❌ Descartado (no se hará) |
+| Rediseño del panel de usuario | 🔄 En progreso: estilo glass listo y pestaña Compartir con control del dueño; falta la validación de permisos en el backend |
+| Evolución de Mine AI | ✅ Completado (en producción) |
+| Inmersión de la página principal | ✅ Completado (`landing-v2` publicada como raíz) |
+| Reestructuración del checkout | ❓ Pendiente de confirmar |
+| Retiro del legado `users` y rotación de secretos | ❓ Pendiente de confirmar |
+| Auditoría pre-lanzamiento y pruebas E2E | ❓ Pendiente de confirmar |
+| Estrategia de Google Ads, SEO y redes sociales | ⏳ Pendiente |
+| Lanzamiento comercial de la v1.0 | ⏳ Pendiente |
+
+### Pendientes de backend identificados en el rediseño
+
+- Permisos por persona en servidores compartidos (validación por acción, respuesta 403 y registro de cambios).
+- Estado persistente de "compartir acceso" por servidor y registro de la aceptación de responsabilidad.
+- Aprobaciones pendientes e historial de decisiones (panel de dirección).
+- Notificaciones (nodo caído, cobro fallido, ticket sin respuesta), sesiones activas y estado de 2FA por staff.
+- Backups, plantillas de respuesta de soporte, historial de cambios de precios y filtros de auditoría en el servidor.
+- El endpoint que informa la dirección del servidor aún conserva una IP por defecto escrita en el código; el panel ya no la usa.
+
+---
+
+Desarrollado por Máximo Rodas en Misiones, Argentina.
