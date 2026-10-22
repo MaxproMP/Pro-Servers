@@ -1,6 +1,6 @@
 /* ProServers · pie institucional compartido.
    Uso: <footer data-ps-footer></footer> (+ data-compact para la versión de una línea)
-   Estado de nodos en vivo: /ping (daemon Node) y /api/ping (Laravel), cada 60 s. */
+   Estado del servicio en vivo: /ping y /api/ping, cada 60 s. */
 (() => {
   'use strict';
   // Redes oficiales (las mismas que usa el panel a través de window.PSSocial).
@@ -18,7 +18,6 @@
     <div class="psf-grid">
       <div class="psf-about">
         <a href="/" class="psf-brand"><img src="/img/favicon.ico" alt="" width="26" height="26">ProServers</a>
-        <p>Servidores de Minecraft en contenedores Docker aislados, con consola en vivo, túneles Playit.gg y diagnóstico con Mine AI.</p>
         <div class="psf-socials">${SOC.map(([n, s, u]) => `<a class="psf-soc" href="${u}" target="_blank" rel="noopener noreferrer" aria-label="ProServers en ${n} (abre en una pestaña nueva)" title="${n}"><i style="--ic:url(${ic(s)})"></i></a>`).join('')}</div>
       </div>
       <nav aria-label="Plataforma"><h4>Plataforma</h4><ul>
@@ -39,10 +38,9 @@
         <li><a href="/legal.html#eula">Licencia (EULA)</a></li>
         <li><a class="psf-regret" href="/legal.html#arrepentimiento">Botón de Arrepentimiento</a></li>
       </ul></nav>
-      <div><h4>Estado de nodos</h4>
+      <div><h4>Estado del servicio</h4>
         <div class="psf-status" role="status" aria-live="polite">
-          <div class="psf-node" data-s="" data-ps-node="/ping"><span class="psf-led"></span><b>Daemon</b><span>…</span></div>
-          <div class="psf-node" data-s="" data-ps-node="/api/ping"><span class="psf-led"></span><b>API</b><span>…</span></div>
+          <div class="psf-node" data-s="" data-ps-node="/ping,/api/ping"><span class="psf-led"></span><b>Servicio</b><span>…</span></div>
         </div>
       </div>
     </div>
@@ -54,11 +52,10 @@
   </div>`;
 
   async function ping(el) {
-    const t0 = performance.now();
     let ok = false;
-    try { ok = (await fetch(el.dataset.psNode, { cache: 'no-store', headers: { Accept: 'application/json' } })).ok; } catch { ok = false; }
+    try { ok = (await Promise.all(el.dataset.psNode.split(',').map(u => fetch(u, { cache: 'no-store', headers: { Accept: 'application/json' } })))).every(r => r.ok); } catch { ok = false; }
     el.dataset.s = ok ? 'ok' : 'down';
-    el.lastElementChild.textContent = ok ? `${Math.max(1, Math.round(performance.now() - t0))} ms` : 'Sin respuesta';
+    el.lastElementChild.textContent = ok ? 'Operativo' : 'Sin datos';
   }
 
   function montar() {

@@ -10,9 +10,9 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/feather-icons@4.29.2/dist/feather.min.js"></script>
 <link rel="stylesheet" href="/assets/proservers-motion.css">
-<link rel="stylesheet" href="/assets/proservers-footer.css">
+<link rel="stylesheet" href="/assets/proservers-footer.css?v=2026-10-22-pie">
 <script src="/assets/proservers-motion.js"></script>
-<script src="/assets/proservers-footer.js" defer></script>
+<script src="/assets/proservers-footer.js?v=2026-10-22-pie" defer></script>
 <style>
 :root{
   --bg:#050609; --sf:#0B0D13; --sf2:#10131b; --bd:rgba(255,255,255,.08); --bd2:rgba(255,255,255,.16);
@@ -232,11 +232,11 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
     <div>
       <div class="eyebrow"><span class="dot pulse"></span>Centro de despliegue</div>
       <h1>Levantá tu servidor<br><em>en tres pasos.</em></h1>
-      <p class="lead">Elegí nombre, edición y motor. Opcionalmente sumá un modpack o tu propio ZIP. Los recursos de hardware salen de tu plan.</p>
+      <p class="lead">Elegí nombre, edición y motor. Opcionalmente sumá un modpack o tu propio ZIP. Los recursos los define tu plan.</p>
     </div>
     <div class="steps" aria-label="Progreso">
       <div class="step" id="st-1"><div class="n">01 / IDENTIDAD</div><div class="t">Nombre</div><div class="bar"><i></i></div></div>
-      <div class="step" id="st-2"><div class="n">02 / MOTOR</div><div class="t">Infraestructura</div><div class="bar"><i></i></div></div>
+      <div class="step" id="st-2"><div class="n">02 / MOTOR</div><div class="t">Edición y versión</div><div class="bar"><i></i></div></div>
       <div class="step" id="st-3"><div class="n">03 / CONTENIDO</div><div class="t">Modpack o URL</div><div class="bar"><i></i></div></div>
     </div>
   </section>
@@ -265,7 +265,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
 
       <!-- PASO 2 -->
       <section class="panel">
-        <header class="panel-h"><span class="idx">02</span><div><h2>Motor e infraestructura</h2><p>Edición, software y versión del contenedor.</p></div></header>
+        <header class="panel-h"><span class="idx">02</span><div><h2>Motor del servidor</h2><p>Edición, software y versión.</p></div></header>
         <div class="panel-b">
           <div class="seg" id="edition" data-v="java" role="group" aria-label="Edición">
             <span class="knob"></span>
@@ -279,10 +279,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
               <select class="inp mono" id="f-version"></select>
               <span class="hint" id="ver-hint"></span>
             </label>
-            <label class="f">Imagen del contenedor
-              <input class="inp mono" id="f-image" readonly tabindex="-1">
-              <span class="hint">Asignada automáticamente según la edición.</span>
-            </label>
+            <input type="hidden" id="f-image">
           </div>
         </div>
       </section>
@@ -319,7 +316,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
               </label>
               <ul class="rules">
                 <li><i data-feather="check"></i>Solo HTTPS y archivos .zip de hasta 2 GB.</li>
-                <li><i data-feather="check"></i>El daemon valida el destino (bloquea redes privadas) antes de descargar.</li>
+                <li><i data-feather="check"></i>Se valida el destino (bloquea redes privadas) antes de descargar.</li>
                 <li><i data-feather="check"></i>Se descomprime en el volumen persistente de tu servidor.</li>
               </ul>
             </div>
@@ -339,7 +336,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
             <div><dt>Versión</dt><dd id="s-ver">—</dd></div>
             <div><dt>Contenido</dt><dd id="s-src">Limpio</dd></div>
             <div><dt>Red</dt><dd id="s-net">—</dd></div>
-            <div><dt>Hardware</dt><dd>Según tu plan</dd></div>
+            <div><dt>Recursos</dt><dd>Según plan</dd></div>
           </dl>
           <button type="submit" class="btn pri block" id="btn-deploy" disabled style="margin-top:16px"><i data-feather="send"></i>Desplegar servidor</button>
           <p class="hint" id="deploy-hint" style="margin-top:10px;text-align:center">Completá el nombre para continuar.</p>
@@ -357,7 +354,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
     <div class="panel-b" style="display:grid;gap:18px">
       <div style="display:flex;gap:16px;align-items:center">
         <div id="ov-ring"></div>
-        <div style="min-width:0"><h2 id="ov-title" style="font-size:19px;letter-spacing:-.02em">Desplegando infraestructura</h2><p class="hint mono" id="ov-step">Enviando orden al daemon…</p></div>
+        <div style="min-width:0"><h2 id="ov-title" style="font-size:19px;letter-spacing:-.02em">Preparando tu servidor</h2><p class="hint mono" id="ov-step">Enviando la orden…</p></div>
       </div>
       <div class="prog"><i id="ov-bar"></i></div>
       <div style="display:flex;justify-content:space-between" class="mono hint"><span id="ov-pct">0%</span><span id="ov-time">00:00 / 15:00</span></div>
@@ -369,7 +366,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
 
 <dialog id="confirm-dlg">
   <h3>Eliminar servidor</h3>
-  <p>Se destruye el contenedor y <b>todo el progreso del mundo</b>. Esta acción no se puede deshacer.</p>
+  <p>Se elimina el servidor y <b>todo el progreso del mundo</b>. Esta acción no se puede deshacer.</p>
   <form method="dialog" class="row"><button class="btn" value="no">Cancelar</button><button class="btn danger" value="yes">Eliminar</button></form>
 </dialog>
 
@@ -455,7 +452,7 @@ function renderEngines() {
       <code>${e.id.toUpperCase()}</code><b>${e.name}</b><span>${e.desc}</span>
     </button>`).join('');
   const n = NET[S.edition];
-  $('portline').innerHTML = `<span class="chip ok"><span class="dot"></span>${n.port}</span><span class="chip">Túnel Playit.gg</span><span class="chip">Volumen persistente</span>`;
+  $('portline').innerHTML = `<span class="chip ok"><span class="dot"></span>Puerto ${n.port.split('/')[0]}</span><span class="chip">Túnel playit.gg</span><span class="chip">Volumen persistente</span>`;
   $('f-image').value = n.image + ':latest';
 }
 
@@ -572,7 +569,7 @@ function validateUrl() {
   let u; try { u = new URL(v); } catch { u = null; }
   const err = !u ? 'URL mal formada.' : u.protocol !== 'https:' ? 'Solo se aceptan enlaces HTTPS.' : !/\.zip$/i.test(u.pathname) && !u.search ? 'El enlace debe apuntar a un .zip.' : '';
   if (err) { $('f-url').classList.add('bad'); hint.className = 'hint err'; hint.textContent = err; }
-  else { S.urlOk = true; hint.textContent = 'Formato válido. El daemon verificará el destino al desplegar.'; if (S.source !== 'none') setSource('none'); }
+  else { S.urlOk = true; hint.textContent = 'Formato válido. Se verificará el destino al desplegar.'; if (S.source !== 'none') setSource('none'); }
   sync();
 }
 
@@ -588,7 +585,7 @@ function sync() {
   $('s-eng').textContent = S.pack ? (S.source === 'curseforge' ? 'AUTO_CURSEFORGE' : 'Modrinth') : eng?.name || '—';
   $('s-ver').textContent = S.source !== 'none' && S.pack ? 'Definida por el pack' : ($('f-version').value || 'LATEST');
   $('s-src').textContent = S.pack ? `${S.source === 'curseforge' ? 'CF' : 'MR'} · ${S.pack.title}` : urlVal && S.urlOk ? 'ZIP externo' : 'Limpio';
-  $('s-net').textContent = NET[S.edition].port;
+  $('s-net').textContent = 'Puerto ' + NET[S.edition].port.split('/')[0];
   $('src-chip').textContent = S.pack ? 'Modpack' : urlVal && S.urlOk ? 'URL' : 'Limpio';
   $('src-chip').className = 'chip' + (S.pack || S.urlOk ? ' vi' : '');
   $('st-1').classList.toggle('done', nameOk);
@@ -670,8 +667,8 @@ async function deploy(e) {
   deploying = true; sync();
   $('ov').className = 'ov on'; $('ov-log').innerHTML = ''; $('ov-close').classList.add('hidden');
   ring = PSMotion.ring($('ov-ring'), { size: 64, stroke: 5 });
-  $('ov-title').textContent = 'Desplegando infraestructura';
-  ovProgress(4, payload.modpackUrl ? 'Validando enlace externo y enviando orden…' : 'Enviando orden al daemon…');
+  $('ov-title').textContent = 'Preparando tu servidor';
+  ovProgress(4, payload.modpackUrl ? 'Validando enlace externo y enviando orden…' : 'Enviando la orden…');
 
   const t0 = Date.now();
   const clock = setInterval(() => {
@@ -683,7 +680,7 @@ async function deploy(e) {
   let server;
   try {
     server = (await api('/api/project/create', { method: 'POST', body: JSON.stringify(payload) }))?.server;
-    if (!server?.id) throw new Error('El daemon no devolvió el servidor creado.');
+    if (!server?.id) throw new Error('No se recibió el servidor creado.');
   } catch (err) { stop(); return ovFail(err.message); }
   ovLog(`ID asignado: mc-${server.id}`);
 
@@ -698,14 +695,14 @@ async function deploy(e) {
       if (st.done) {
         stop();
         if (st.error) return ovFail(st.error);
-        $('ov-title').textContent = 'Infraestructura lista'; ring?.done();
+        $('ov-title').textContent = 'Servidor listo'; ring?.done();
         ovLog('Redirigiendo al panel del servidor…');
         server.version = payload.version;
         sessionStorage.setItem('selectedServer', JSON.stringify(server));
         return setTimeout(() => location.href = '/index.html', 1200);
       }
     } catch (err) {
-      if (++fails >= 10) { stop(); return ovFail('Se perdió la conexión con el daemon: ' + err.message); }
+      if (++fails >= 10) { stop(); return ovFail('Se perdió la conexión: ' + err.message); }
     }
   }
 }
