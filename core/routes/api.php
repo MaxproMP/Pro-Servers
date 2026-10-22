@@ -39,6 +39,9 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
         Route::post('/login', [AuthController::class, 'login']);
     });
 
+    // Correo de verificación con la plantilla propia (SMTP de Professional Servers)
+    Route::post('/email/verification', [\App\Http\Controllers\Api\EmailVerificationController::class, 'send'])->middleware('throttle:3,10');
+
     // 2FA (TOTP)
     Route::get('/2fa/status', [TwoFactorController::class, 'status']);
     Route::post('/2fa/setup', [TwoFactorController::class, 'setup'])->middleware('throttle:10,1');
