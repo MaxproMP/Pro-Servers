@@ -227,6 +227,10 @@ html.pg-user :is(button, a, input, select, textarea, summary, [tabindex]):focus-
 html.pg-user .pend-note { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(245, 158, 11, .38); background: rgba(245, 158, 11, .08); color: var(--tx); font-size: 13px; line-height: 1.5; }
 html.pg-user .pend-note svg { width: 18px; height: 18px; flex: none; margin-top: 1px; color: #fbbf24; }
 html.pg-user .pend-note b { color: #fbbf24; }
+html.pg-user .resp-note { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; padding: 14px; border-radius: 14px; border: 1px solid rgba(245, 158, 11, .38); background: rgba(245, 158, 11, .08); font-size: 13.5px; line-height: 1.5; color: var(--tx); cursor: pointer; }
+html.pg-user .resp-note input { flex: none; width: 22px; height: 22px; margin-top: 1px; accent-color: #10b981; }
+html.pg-user .m-who { flex: 1; min-width: 0; }
+html.pg-user .m-who small { display: block; }
 html.pg-user .share-master { margin-top: 14px; }
 html.pg-user .share-master .toggle { min-height: 56px; }
 html.pg-user .share-master .toggle small { margin-top: 2px; }

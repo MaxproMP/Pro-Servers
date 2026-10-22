@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Panel · ProServers</title>
+<meta name="ps-permisos-aplicados" content="false">
 <meta name="description" content="Panel de control de ProServers: consola en vivo, red Playit.gg, configuración, archivos y Mine AI para tu servidor de Minecraft.">
 <link rel="icon" type="image/x-icon" href="/img/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -566,14 +567,18 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
       <section class="ps-pane" id="p-compartir">
         <div class="card" id="share-card">
           <h2><i data-feather="users"></i>Compartir acceso<span class="chip" id="share-count" style="margin-left:auto">—</span></h2>
-          <div class="share-master hidden" id="share-master"><label class="toggle"><span><b>Compartir acceso al servidor</b><small id="share-state">—</small></span><input type="checkbox" role="switch" id="share-on" disabled aria-describedby="share-state"></label></div>
+          <div class="share-master hidden" id="share-master"><label class="toggle"><span><b>Compartir acceso al servidor</b><small id="share-state">—</small></span><input type="checkbox" role="switch" id="share-on" aria-describedby="share-state"></label></div>
+          <p class="pend-note hidden" id="share-owner-only" role="note"><i data-feather="lock"></i><span>Solo el dueño del servidor administra el acceso compartido.</span></p>
           <p class="desc" id="share-desc">Agregá cuentas de ProServers para que te ayuden con este servidor.</p>
-          <div class="pend-note hidden" id="share-pend" role="note"><i data-feather="alert-triangle"></i><span><b>Pendiente (backend):</b> los permisos aún no se aplican en el servidor. Hasta que se implemente, no se pueden agregar miembros.<span id="share-pend-extra"></span></span></div>
-          <form class="share-form" id="share-form" novalidate>
-            <input class="inp" id="share-in" maxlength="255" autocomplete="off" spellcheck="false" placeholder="Usuario o correo" aria-label="Usuario o correo de la cuenta a agregar">
-            <button class="btn btn-pri" id="share-add" disabled><i data-feather="user-plus"></i>Agregar</button>
-          </form>
-          <p class="auth-msg err" id="share-msg" role="status" aria-live="polite"></p>
+          <div class="pend-note hidden" id="share-pend" role="note"><i data-feather="alert-triangle"></i><span><b>Pendiente (backend):</b> los permisos por persona aún no se aplican en el servidor. Los interruptores de permisos están deshabilitados.</span></div>
+          <div id="share-add-box" class="hidden">
+            <label class="check resp-note"><input type="checkbox" id="share-ack"><span>Hasta que se implementen los permisos por persona, quien agregues tendrá control total de este servidor (iniciar, detener, consola, archivos y configuración). Como dueño, sos responsable de quién agregás y de lo que hagan. Entiendo y acepto.</span></label>
+            <form class="share-form" id="share-form" novalidate>
+              <input class="inp" id="share-in" maxlength="255" autocomplete="off" spellcheck="false" placeholder="Usuario o correo" aria-label="Usuario o correo de la cuenta a agregar">
+              <button class="btn btn-pri" id="share-add" disabled><i data-feather="user-plus"></i>Agregar</button>
+            </form>
+            <p class="auth-msg err" id="share-msg" role="status" aria-live="polite"></p>
+          </div>
           <ul class="share-list ps-focus-group" id="share-list" aria-live="polite"></ul>
         </div>
       </section>
@@ -1280,26 +1285,32 @@ const TOTAL_PERMISOS = PERMISOS.reduce((n, [, l]) => n + l.length, 0);
 const permisosHtml = (uid) => PERMISOS.map(([g, lista]) => `<fieldset class="perm-grp"><legend>${g}</legend>
     <div class="perm-all"><button type="button" class="btn btn-ghost btn-sm" disabled title="Pendiente (backend)">Denegar todo</button><button type="button" class="btn btn-ghost btn-sm" disabled title="Pendiente (backend)">Permitir todo</button></div>
     ${lista.map(([k, n]) => `<label class="toggle perm"><span>${n}</span><input type="checkbox" role="switch" disabled aria-checked="false" aria-label="${n}: sin datos (pendiente en el servidor)" data-perm="${k}" data-uid="${esc(uid)}"></label>`).join('')}</fieldset>`).join('');
-/* Compartir acceso: el interruptor y "Agregar" se habilitan solo si el servidor informa que ya aplica permisos (permisosAplicados). */
+/* Compartir acceso: solo el dueño decide. El flag de permisos por persona sale de la respuesta del servidor o de la configuración de la página (meta ps-permisos-aplicados). */
+const flagPermisos = (d) => typeof d.permisosAplicados === 'boolean' ? d.permisosAplicados : document.querySelector('meta[name="ps-permisos-aplicados"]')?.content === 'true';
+const esDuenoReal = (d) => d.esDueno === true && ST.servers.some(x => x.id === ST.srv.id && !x.shared);
+const actualizarAgregar = () => { $('share-add').disabled = !(ST.canAdd && $('share-ack').checked); };
 function pintarMaestro(d) {
-  const flag = d.permisosAplicados === true, on = flag && d.compartirActivo === true, n = d.members.length;
-  ST.canAdd = !!d.esDueno && on;
-  $('share-master').classList.toggle('hidden', !d.esDueno);
-  const sw = $('share-on'); sw.checked = on; sw.disabled = !flag;
-  $('share-state').textContent = on ? `Activo: ${n} ${n === 1 ? 'miembro' : 'miembros'} con acceso`
-    : n && !flag ? `Sin control de permisos: ${n} ${n === 1 ? 'miembro tiene' : 'miembros tienen'} acceso completo hoy`
-    : 'Apagado: solo vos podés usar este servidor';
-  $('share-pend').classList.toggle('hidden', flag || !d.esDueno);
-  $('share-pend-extra').textContent = n && !flag ? ' Los miembros actuales conservan el acceso de administración y la lista es de solo lectura.' : '';
-  $('share-add').disabled = !ST.canAdd;
-  $('share-in').disabled = !ST.canAdd;
-  $('share-in').placeholder = ST.canAdd ? 'Usuario o correo' : 'Agregar miembros no disponible todavía';
+  const dueno = esDuenoReal(d), n = d.members.length, conFlag = typeof d.compartirActivo === 'boolean';
+  const abierto = dueno && (conFlag ? d.compartirActivo : n > 0 || ST.shareOpen?.[ST.srv.id] === true);
+  ST.canAdd = abierto; ST.members = d.members; ST.conFlagCompartir = conFlag;
+  $('share-master').classList.toggle('hidden', !dueno);
+  $('share-owner-only').classList.toggle('hidden', dueno);
+  $('share-desc').classList.toggle('hidden', !dueno);
+  $('share-add-box').classList.toggle('hidden', !abierto);
+  $('share-pend').classList.toggle('hidden', !dueno || flagPermisos(d));
+  $('share-on').checked = abierto;
+  $('share-state').textContent = abierto ? `Activo: ${n} ${n === 1 ? 'miembro' : 'miembros'} con acceso` : 'Apagado: solo vos podés usar este servidor';
+  $('share-ack').checked = false; actualizarAgregar();
 }
 async function cambiarCompartir(on) {
-  const sw = $('share-on');
+  const sw = $('share-on'), id = ST.srv.id;
   if (!on && !await confirmar2('Compartir acceso', 'Esto quita el acceso a todos los miembros.', 'Apagar')) { sw.checked = true; return; }
-  try { await api('/api/server/members/sharing', { method: 'POST', body: JSON.stringify({ serverId: ST.srv.id, enabled: on }) }); toast(on ? 'Compartir acceso activado.' : 'Compartir acceso apagado.'); }
-  catch (e) { sw.checked = !on; toast(e.message, true); }
+  try {
+    if (ST.conFlagCompartir) await api('/api/server/members/sharing', { method: 'POST', body: JSON.stringify({ serverId: id, enabled: on }) });
+    else if (!on) for (const m of ST.members || []) await api('/api/server/members/remove', { method: 'POST', body: JSON.stringify({ serverId: id, memberUid: m.uid }) });
+    (ST.shareOpen ||= {})[id] = on;
+    toast(on ? 'Compartir acceso activado.' : 'Compartir acceso apagado.');
+  } catch (e) { sw.checked = !on; toast(e.message, true); }
   cargarMiembros();
 }
 async function cargarMiembros() {
@@ -1309,15 +1320,18 @@ async function cargarMiembros() {
     const yo = auth.currentUser?.uid;
     $('share-count').textContent = `${d.members.length} / 10`;
     pintarMaestro(d);
-    $('share-desc').textContent = d.esDueno
-      ? 'Agregá cuentas de ProServers para que te ayuden con este servidor. Se busca por usuario o correo; solo se muestra el usuario.'
-      : `Administrás este servidor como invitado${d.owner ? ` de @${d.owner}` : ''}. Solo el dueño puede agregar o quitar miembros.`;
+    $('share-desc').textContent = 'Agregá cuentas de ProServers para que te ayuden con este servidor. Se busca por usuario o correo; solo se muestra el usuario.';
+    if (!esDuenoReal(d)) {
+      const mio = d.members.find(m => m.uid === yo);
+      list.innerHTML = mio ? `<li class="member"><div class="m-head"><span class="av" aria-hidden="true">${esc((mio.username || '?').slice(0, 2).toUpperCase())}</span><span class="m-who"><b>@${esc(mio.username)} (vos)</b><small>Sos miembro de este servidor</small></span><button type="button" class="btn btn-ghost btn-sm" data-member="${esc(mio.uid)}" data-name="${esc(mio.username)}">Salir del servidor</button></div></li>` : '';
+      $('share-count').textContent = '—'; return;
+    }
     list.innerHTML = d.members.length ? d.members.map((m, i) => `<li class="member" data-uid="${esc(m.uid)}">
         <div class="m-head"><span class="av" aria-hidden="true">${esc((m.username || '?').slice(0, 2).toUpperCase())}</span>
           <button type="button" class="m-toggle" data-toggle aria-expanded="false" aria-controls="perm-${i}"><b>@${esc(m.username)}${m.uid === yo ? ' (vos)' : ''}</b><small>Agregado el ${new Date(m.addedAt).toLocaleDateString('es-AR')}</small><i data-feather="chevron-down"></i></button>
           <span class="chip" title="Sin datos: el servidor aún no guarda permisos por miembro">—/${TOTAL_PERMISOS}</span>
           ${d.esDueno || m.uid === yo ? `<button type="button" class="btn btn-ghost btn-icon" data-member="${esc(m.uid)}" data-name="${esc(m.username)}" aria-label="${m.uid === yo ? 'Salir del servidor' : 'Quitar acceso a @' + esc(m.username)}" title="${m.uid === yo ? 'Salir del servidor' : 'Quitar acceso'}"><i data-feather="trash-2"></i></button>` : ''}</div>
-        <div class="m-perms hidden" id="perm-${i}">${permisosHtml(m.uid)}
+        <div class="m-perms hidden" id="perm-${i}"><p class="desc">Permisos por persona: <b>Pendiente (backend)</b></p>${permisosHtml(m.uid)}
           <div class="m-act"><button type="button" class="btn btn-ghost btn-sm" data-cancel>Cancelar</button><button type="button" class="btn btn-pri btn-sm" disabled title="Pendiente (backend)">Guardar</button></div></div></li>`).join('')
       : `<li class="desc" style="justify-content:center">Todavía no agregaste a nadie.</li>`;
     icons();
@@ -1327,13 +1341,13 @@ async function invitar(e) {
   e.preventDefault();
   const v = $('share-in').value.trim(), msg = $('share-msg'); msg.textContent = '';
   if (!v) { msg.textContent = 'Escribí un usuario o correo.'; return; }
-  if (!ST.canAdd) return;
+  if (!ST.canAdd || !$('share-ack').checked) return;
   const b = $('share-add'); b.disabled = true;
   try {
     const r = await api('/api/server/members/add', { method: 'POST', body: JSON.stringify({ serverId: ST.srv.id, usuario: v }) });
-    $('share-in').value = ''; toast(`@${r.member.username} se agregó al servidor.`); cargarMiembros();
+    $('share-in').value = ''; $('share-ack').checked = false; toast(`@${r.member.username} se agregó al servidor.`); cargarMiembros();
   } catch (err) { msg.textContent = err.status === 404 && /cuenta/i.test(err.message) ? 'No hay una cuenta con ese usuario o correo.' : err.message; }
-  b.disabled = !ST.canAdd;
+  actualizarAgregar();
 }
 async function quitarMiembro(btn) {
   const propio = btn.dataset.member === auth.currentUser?.uid;
@@ -1728,6 +1742,7 @@ $('cfg-form').addEventListener('submit', guardarAjustes);
 $('cfg-form').addEventListener('input', salidas);
 $('share-form').addEventListener('submit', invitar);
 $('share-on').addEventListener('change', e => cambiarCompartir(e.target.checked));
+$('share-ack').addEventListener('change', actualizarAgregar);
 $('btn-pf-edit').onclick = () => editarPerfil($('pf-form').classList.contains('hidden'));
 $('pf-cancel').onclick = () => editarPerfil(false);
 $('pf-form').addEventListener('submit', guardarPerfil);
