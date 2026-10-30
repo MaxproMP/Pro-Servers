@@ -55,3 +55,18 @@ Thumbs.db
 ssl/origin.key
 # Grafo local de Graphify (caché generada)
 graphify-out/
+
+# Material de trabajo de la landing (no se publica: fotos de prueba y miniaturas del editor)
+frontend/landing-v2/**/uploads/
+frontend/landing-v2/**/.thumbnail
+
+# Videos de la landing (pesados, no van al repo)
+frontend/landing-v2/Videos/
+frontend/landing-v2/videos/
+
+# Referencia local de la landing (copias recuperadas; no se versionan)
+frontend/landing-v2/_recuperado/
+
+# Excepción: video del hero de la landing (aprobado; el resto de videos sigue ignorado)
+!frontend/landing-v2/assets/hero.*
+frontend/prueba-canvas/

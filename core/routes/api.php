@@ -4,11 +4,13 @@ use App\Http\Controllers\Api\Admin\AccountingController;
 use App\Http\Controllers\Api\Admin\ClientController;
 use App\Http\Controllers\Api\Admin\OverviewController;
 use App\Http\Controllers\Api\Admin\PlanAdminController;
+use App\Http\Controllers\Api\Admin\SitioAdminController;
 use App\Http\Controllers\Api\Admin\SystemController;
 use App\Http\Controllers\Api\Admin\TicketAdminController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\NodeProxyController;
 use App\Http\Controllers\Api\StaffController;
+use App\Http\Controllers\Api\SitioController;
 use App\Http\Controllers\Api\SupportController;
 use App\Http\Controllers\Api\TrialController;
 use App\Http\Controllers\Api\TwoFactorController;
@@ -37,6 +39,9 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
         Route::post('/login', [AuthController::class, 'login']);
     });
 
+    // Correo de verificación con la plantilla propia (SMTP de Professional Servers)
+    Route::post('/email/verification', [\App\Http\Controllers\Api\EmailVerificationController::class, 'send'])->middleware('throttle:3,10');
+
     // 2FA (TOTP)
     Route::get('/2fa/status', [TwoFactorController::class, 'status']);
     Route::post('/2fa/setup', [TwoFactorController::class, 'setup'])->middleware('throttle:10,1');
@@ -47,6 +52,7 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
     // Soporte (lado cliente)
     Route::post('/support/chat', [SupportController::class, 'chat'])->middleware('throttle:sensible');
     Route::get('/support/messages', [SupportController::class, 'messages']);
+    Route::post('/tickets/{id}/calificacion', [SupportController::class, 'calificar'])->whereNumber('id')->middleware('throttle:sensible');
 
     // Perfil y status
     Route::get('/user/status', function (Request $request) {
@@ -65,6 +71,7 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
 
         return response()->json([
             'success' => true,
+            'id_cuenta' => (int) $u->id, // solo el propio: el usuario sale del token, nunca de un parámetro
             'username' => $u->username,
             'email' => $u->email,
             'email_verified' => $request->attributes->get('email_verified') === true,
@@ -154,6 +161,8 @@ Route::middleware(['firebase.auth', 'admin:ceo,admin'])->prefix('admin')->group(
     Route::get('/plans', [PlanAdminController::class, 'index']);
     Route::patch('/plans/{id}', [PlanAdminController::class, 'update'])->whereNumber('id');
 
+    Route::put('/settings/video', [SitioAdminController::class, 'actualizarVideo']);
+
     Route::post('/system-prune', [SystemController::class, 'prune']);
     Route::post('/global-broadcast', [SystemController::class, 'broadcast']);
 });
@@ -167,6 +176,7 @@ Route::middleware(['firebase.auth', 'admin:ceo'])->prefix('admin')->group(functi
 
 // Catálogo público (solo planes visibles)
 Route::get('/plans', [PlanAdminController::class, 'publico'])->middleware('throttle:ip');
+Route::get('/settings/video', [SitioController::class, 'video'])->middleware('throttle:ip');
 
 // === WEBHOOKS (Abiertos a Internet) ===
 // Firma HMAC obligatoria (WEBHOOK_SECRET). Sin secret: 403 y los pagos se confirman desde el Panel Admin.
@@ -178,3 +188,5 @@ Route::middleware([VerifyWebhookSignature::class, 'throttle:60,1'])->group(funct
 // Mercado Pago firma con su propio esquema (x-signature) y el pago se confirma contra su API.
 Route::post('/webhooks/mercadopago', [MercadoPagoWebhookController::class, 'handle'])->middleware('throttle:120,1');
 Route::post('/internal/audit', [AuditController::class, 'store']);
+Route::post('/internal/bot/codigo-vinculacion', [\App\Http\Controllers\Api\BotVinculacionController::class, 'enviarCodigo'])->middleware('throttle:30,1');
+Route::post('/internal/bot/resolver-dueno', [\App\Http\Controllers\Api\BotVinculacionController::class, 'resolverDueno'])->middleware('throttle:60,1');

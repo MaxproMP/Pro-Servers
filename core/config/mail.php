@@ -115,4 +115,9 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    'reply_to' => [
+        'address' => env('MAIL_REPLY_TO_ADDRESS', 'proservers.soporte@outlook.com'),
+        'name' => env('MAIL_REPLY_TO_NAME', 'Soporte Professional Servers'),
+    ],
+
 ];

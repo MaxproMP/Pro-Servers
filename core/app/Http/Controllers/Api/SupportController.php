@@ -11,6 +11,9 @@ use App\Models\TicketSoporte;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 
 class SupportController extends Controller
 {
@@ -74,6 +77,34 @@ class SupportController extends Controller
         ]);
     }
 
+    /** La columna nueva puede faltar hasta correr la migración al desplegar: sin ella el soporte sigue andando. */
+    private static function calificacionDisponible(): bool
+    {
+        return Cache::remember('tickets_soporte.calificacion', 300, fn () => Schema::hasColumn('tickets_soporte', 'calificacion'));
+    }
+
+    /** POST /api/tickets/{id}/calificacion: el cliente califica (1 a 5) su ticket ya cerrado, una sola vez. */
+    public function calificar(Request $request, int $id): JsonResponse
+    {
+        $data = $request->validate(['calificacion' => ['required', 'integer', Rule::in([1, 2, 3, 4, 5])]]);
+        if (! self::calificacionDisponible()) {
+            return response()->json(['success' => false, 'error' => 'La calificación todavía no está disponible.'], 503);
+        }
+        $ticket = TicketSoporte::where('id', $id)->where('cliente_id', Auth::id())->first();
+        if (! $ticket) {
+            return response()->json(['success' => false, 'error' => 'Ticket no encontrado.'], 404);
+        }
+        if ($ticket->estado !== 'cerrado') {
+            return response()->json(['success' => false, 'error' => 'Solo se puede calificar un ticket cerrado.'], 422);
+        }
+        if ($ticket->calificacion !== null) {
+            return response()->json(['success' => false, 'error' => 'Este ticket ya fue calificado.'], 409);
+        }
+        $ticket->update(['calificacion' => (int) $data['calificacion'], 'calificado_at' => now()]);
+
+        return response()->json(['success' => true]);
+    }
+
     /** Minutos sin actividad en el Panel Admin tras los que el equipo deja de figurar "En línea". */
     private const EN_LINEA_MIN = 5;
 
@@ -103,9 +134,15 @@ class SupportController extends Controller
         $operador = $ticket?->mensajes()->where('remitente', 'admin')->whereNotNull('autor_id')->latest('id')->with('autor:id,nombre')->first()?->autor;
         $ultima = Cliente::whereIn('role', ['ceo', 'admin', 'soporte'])->max('ultima_actividad');
 
+        // Último ticket cerrado sin calificar: el cliente ve el botón de calificar solo cuando el soporte lo cerró.
+        $porCalificar = ! $ticket && self::calificacionDisponible()
+            ? TicketSoporte::where('cliente_id', Auth::id())->where('estado', 'cerrado')->whereNull('calificacion')->latest('id')->value('id')
+            : null;
+
         return response()->json([
             'success' => true,
             'messages' => $mensajes,
+            'por_calificar' => $porCalificar,
             'equipo' => [
                 'operador' => $operador ? self::nombreDePila($operador->nombre) : null,
                 'en_linea' => $ultima !== null && \Illuminate\Support\Carbon::parse($ultima)->gte(now()->subMinutes(self::EN_LINEA_MIN)),

@@ -119,14 +119,15 @@ textarea.inp{width:100%;min-height:110px;resize:vertical;background:var(--sf2);b
 textarea.inp:focus{border-color:rgba(245,158,11,.55);box-shadow:0 0 0 3px rgba(245,158,11,.12)}
 .fine{font-size:11.5px;color:var(--mu)}
 .disclaimer{font-size:12px;color:var(--mu);max-width:80ch;margin:-40px 0 56px}
+.disclaimer:empty{display:none}
 
 /* Toast / Footer */
 .toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);z-index:80;opacity:0;transition:.3s;max-width:calc(100% - 32px);display:flex;gap:10px;align-items:center;padding:12px 16px;border-radius:12px;background:#11141c;border:1px solid var(--bd2);font-size:13px}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="/assets/proservers-footer.css">
-<script src="/assets/proservers-footer.js" defer></script>
+<link rel="stylesheet" href="/assets/proservers-footer.css?v=2026-10-22-pie">
+<script src="/assets/proservers-footer.js?v=2026-10-22-pie" defer></script>
 </head>
 <body>
 
@@ -147,7 +148,7 @@ textarea.inp:focus{border-color:rgba(245,158,11,.55);box-shadow:0 0 0 3px rgba(2
     <div>
       <div class="eyebrow"><span class="dot pulse"></span>Escala de rendimiento</div>
       <h1>Un plan para cada mundo.<br><em>Escalá cuando quieras.</em></h1>
-      <p class="lead">Contenedores Docker aislados con RAM, CPU y almacenamiento dedicados, y un límite de jugadores claro en cada plan.</p>
+      <p class="lead">Servidores aislados con RAM, CPU y almacenamiento dedicados, y un límite de jugadores claro en cada plan.</p>
       <div class="trial-banner" id="trial-banner"><i data-feather="gift"></i><span>15 días de prueba gratis en planes de entrada · sin tarjeta</span></div>
     </div>
     <div>
@@ -222,14 +223,14 @@ function card(p, i) {
   const wide = i >= 3 ? ' w3' : '';
   return `<article class="pc${wide}" style="--c:${L.c}">
     <div class="pc-h"><span class="led"></span><h2>${esc(L.title)}</h2>
-      ${p.prueba ? (TRIAL === false ? '<span class="badge badge-used">Prueba usada</span>' : `<span class="badge badge-trial">${TRIAL_DIAS} días gratis</span>`) : ''}
+      ${p.prueba ? (TRIAL === false ? '<span class="badge badge-used">Prueba ya usada</span>' : `<span class="badge badge-trial">${TRIAL_DIAS} días gratis</span>`) : ''}
     </div>
     <p class="tag">${esc(L.tag)}</p>
     <div class="price"><b data-price>${money(q.perMonth)}</b><span>USD / mes</span><i>${months > 1 ? `${money(q.total)} cada ${months} meses` : ''}</i></div>
     <dl class="specs">
       <div class="spec players"><dt><i data-feather="users"></i>Jugadores</dt><dd>${p.players === null ? 'Ilimitados' : `hasta ${players}`}</dd></div>
-      <div class="spec"><dt><i data-feather="cpu"></i>RAM</dt><dd>${gb(p.ram)} <small>GB</small></dd>${ramCapped ? `<span class="node">nodo actual: hasta ${gb(CAP_MB)} GB</span>` : ''}</div>
-      <div class="spec"><dt><i data-feather="zap"></i>vCPU</dt><dd>${p.cpu}</dd>${cpuCapped ? `<span class="node">nodo actual: hasta ${CPU_CAP}</span>` : ''}</div>
+      <div class="spec"><dt><i data-feather="cpu"></i>RAM</dt><dd>${gb(p.ram)} <small>GB</small></dd></div>
+      <div class="spec"><dt><i data-feather="zap"></i>vCPU</dt><dd>${p.cpu}</dd></div>
       <div class="spec"><dt><i data-feather="hard-drive"></i>Disco</dt><dd>${p.disk} <small>GB</small></dd></div>
     </dl>
     <div class="meta"><span class="chip">Playit.gg</span><span class="chip">Java + Bedrock</span></div>
@@ -248,7 +249,7 @@ const ENTERPRISE = `<article class="pc full ent">
       <div class="ent-big">Presupuesto a medida</div>
       <ul class="ent-list">
         <li><i data-feather="sliders"></i>Configuraciones desde 256 GB de RAM y jugadores ilimitados, a cotizar.</li>
-        <li><i data-feather="server"></i>Nodo dedicado exclusivo bajo pedido.</li>
+        <li><i data-feather="server"></i>Servidor dedicado exclusivo bajo pedido.</li>
         <li><i data-feather="file-text"></i>Presupuesto personalizado antes de contratar.</li>
         <li><i data-feather="life-buoy"></i>Seguimiento directo del equipo de soporte por ticket.</li>
       </ul>
@@ -271,10 +272,7 @@ function render() {
     $('ent-msg').value = draft;
     if (typing) $('ent-msg').focus();
   }
-  const capped = PLANS.some(p => p.ram > CAP_MB || p.cpu > CPU_CAP);
-  $('disclaimer').textContent = capped
-    ? `Transparencia: el nodo actual entrega hasta ${gb(CAP_MB)} GB de RAM y ${CPU_CAP} vCPU por servidor. Los planes que figuran por encima de ese valor reciben el máximo del nodo hasta que se amplíe la infraestructura.`
-    : '';
+  $('disclaimer').textContent = '';
   $('trial-banner').classList.toggle('hidden', TRIAL === false || !PLANS.some(p => p.prueba));
   feather.replace();
 }

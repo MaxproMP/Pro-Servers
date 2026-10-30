@@ -1,21 +1,23 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="pg-user">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Panel · ProServers</title>
+<meta name="ps-permisos-aplicados" content="false">
 <meta name="description" content="Panel de control de ProServers: consola en vivo, red Playit.gg, configuración, archivos y Mine AI para tu servidor de Minecraft.">
 <link rel="icon" type="image/x-icon" href="/img/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/proservers-motion.css">
-<link rel="stylesheet" href="/assets/proservers-footer.css">
+<link rel="stylesheet" href="/assets/proservers-footer.css?v=2026-10-22-pie">
+<link rel="stylesheet" href="/assets/proservers-glass.css?v=2026-10-22-usuario">
 <script src="https://cdn.jsdelivr.net/npm/feather-icons@4.29.2/dist/feather.min.js"></script>
 <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="/assets/proservers-motion.js"></script>
-<script src="/assets/proservers-footer.js" defer></script>
+<script src="/assets/proservers-footer.js?v=2026-10-22-pie" defer></script>
 <style>
 :root{
   --bg:#050609; --sf:#0B0D13; --sf2:#10131b; --sf3:#161a24; --bd:rgba(255,255,255,.08); --bd2:rgba(255,255,255,.16);
@@ -87,6 +89,12 @@ input[type=range]{width:100%;accent-color:var(--ok)}
 #auth{min-height:100vh;display:grid}
 @media(min-width:1000px){#auth{grid-template-columns:1.15fr 1fr}}
 .auth-art{position:relative;overflow:hidden;display:none;border-right:1px solid var(--bd)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--mu);cursor:pointer;line-height:1.45}
+.check input{width:18px;height:18px;flex:none;margin-top:2px;accent-color:#10B981;cursor:pointer}
+.check a{color:var(--tx);text-decoration:underline;text-underline-offset:3px}
+/* Fondo de portada: video local por defecto o YouTube (Panel Admin → Personalización de Portada) */
+#art-bg{position:absolute;inset:0;overflow:hidden}
+.yt-art{position:absolute;left:50%;top:50%;width:max(100%,177.78vh);height:max(100%,56.25vw);transform:translate(-50%,-50%);border:0;opacity:.5;pointer-events:none}
 @media(min-width:1000px){.auth-art{display:block}}
 .auth-art video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5}
 .auth-art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,6,9,.15),rgba(5,6,9,.92) 78%)}
@@ -96,6 +104,7 @@ input[type=range]{width:100%;accent-color:var(--ok)}
 .auth-art p{color:#c3c8d4;margin-top:14px;max-width:48ch;font-size:16px}
 .feat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:28px}
 .feat div{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:14px;background:rgba(11,13,19,.72);border:1px solid var(--bd);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.feat .feat-hot{grid-column:1/-1;border-color:rgba(16,185,129,.45);background:linear-gradient(90deg,rgba(16,185,129,.16),rgba(11,13,19,.72))}
 .feat .fi{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;background:rgba(16,185,129,.12);color:#6ee7b7}
 .feat b{display:block;font-size:14px}
 .feat span{font-size:12.5px;color:var(--mu);line-height:1.4}
@@ -348,15 +357,16 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
 <div id="auth-view" class="hidden">
 <div id="auth">
   <aside class="auth-art" aria-hidden="true">
-    <video autoplay loop muted playsinline><source src="/videos/login-animation.mp4" type="video/mp4"></video>
+    <div id="art-bg"><video autoplay loop muted playsinline><source src="/videos/login-animation.mp4" type="video/mp4"></video></div>
     <div class="copy-art">
-      <h2>Tu servidor de Minecraft, <em>en su propio contenedor.</em></h2>
-      <p>Desplegás en minutos, lo controlás desde el navegador y lo compartís sin abrir puertos. Java y Bedrock, vanilla o con modpacks.</p>
+      <h2>Tu servidor de Minecraft, <em>aislado y solo tuyo.</em></h2>
+      <p>Desplegás en minutos, lo controlás desde el navegador y lo compartís sin abrir puertos. Java y Bedrock, vanilla o con modpacks de CurseForge y Modrinth.</p>
       <div class="feat">
         <div><span class="fi"><i data-feather="terminal"></i></span><span><b>Consola en vivo</b>Registros en tiempo real y comandos al instante.</span></div>
         <div><span class="fi"><i data-feather="share-2"></i></span><span><b>Red Playit.gg</b>Una dirección pública sin tocar el router.</span></div>
         <div><span class="fi"><i data-feather="cpu"></i></span><span><b>Mine AI</b>Lee el log, explica el error y propone la solución.</span></div>
-        <div><span class="fi"><i data-feather="box"></i></span><span><b>Docker aislado</b>RAM y CPU propias, con límites del plan.</span></div>
+        <div><span class="fi"><i data-feather="box"></i></span><span><b>Servidor aislado</b>RAM y CPU propias, con límites del plan.</span></div>
+        <div class="feat-hot"><span class="fi"><i data-feather="package"></i></span><span><b>CurseForge &amp; Modrinth</b>Instalá mods y modpacks oficiales directos en tu servidor.</span></div>
       </div>
     </div>
   </aside>
@@ -400,7 +410,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
           <button class="btn btn-ghost btn-sm" type="button" id="btn-forgot">Olvidé mi contraseña</button>
         </form>
 
-        <form id="register-form" class="form hidden" autocomplete="on">
+        <form id="register-form" class="form hidden" autocomplete="on" novalidate>
           <div class="row2">
             <label class="f">Nombre<input class="inp" name="nombre" required maxlength="40" autocomplete="given-name"></label>
             <label class="f">Apellido<input class="inp" name="apellido" required maxlength="40" autocomplete="family-name"></label>
@@ -414,7 +424,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
           <label class="f">Contraseña<input class="inp" name="password" type="password" required minlength="8" autocomplete="new-password">
             <span class="hint">Mínimo 8 caracteres. Te enviamos un correo para verificar la cuenta.</span>
           </label>
-          <p class="hint">Al crear la cuenta aceptás los <a href="/legal.html#terminos" style="text-decoration:underline">términos</a> y la <a href="/legal.html#privacidad" style="text-decoration:underline">política de privacidad</a>.</p>
+          <label class="check"><input type="checkbox" name="acepto" id="acepto" required><span>He leído y acepto los <a href="/legal.html#terminos">Términos y Condiciones</a> y la <a href="/legal.html#privacidad">Política de Privacidad</a></span></label>
           <p class="auth-msg" id="register-msg" role="alert"></p>
           <button class="btn btn-pri" type="submit">Crear cuenta</button>
         </form>
@@ -465,7 +475,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
         <div class="eyebrowless"><span class="chip" id="srv-badge"><span class="dot"></span>Consultando…</span><span class="chip" id="srv-ed">—</span><span class="chip" id="srv-ver">—</span><span class="chip vi hidden" id="srv-shared"><i data-feather="users"></i><span></span></span></div>
         <h1 id="srv-title">—</h1>
         <div class="addr">
-          <button type="button" class="copy" id="addr-direct" data-copy="" title="Copiar dirección directa"><i data-feather="globe"></i><span>—</span><i data-feather="copy"></i></button>
+          <span class="addr-note" id="addr-direct"><i data-feather="globe"></i>Dirección disponible al iniciar el servidor</span>
           <button type="button" class="copy hidden" id="addr-tunnel" data-copy="" title="Copiar dirección Playit.gg"><i data-feather="share-2"></i><span>—</span><i data-feather="copy"></i></button>
         </div>
       </div>
@@ -489,7 +499,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
         <div class="grid main">
           <div class="card">
             <h2><i data-feather="activity"></i>Rendimiento en vivo <span class="chip" id="live-chip">cada 5 s</span></h2>
-            <p class="desc">Muestras reales del contenedor: uso de CPU respecto del host y RAM respecto del límite del plan.</p>
+            <p class="desc">Muestras en vivo del servidor: uso de CPU y RAM respecto del plan.</p>
             <canvas class="chart" id="chart" aria-label="Gráfico de CPU y RAM"></canvas>
             <div class="legend"><span><i style="background:var(--ok)"></i>CPU %</span><span><i style="background:var(--vi)"></i>RAM %</span></div>
           </div>
@@ -553,12 +563,32 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
       <!-- ARCHIVOS -->
       <section class="ps-pane" id="p-archivos"><div class="card" id="files-card"></div></section>
 
+      <!-- COMPARTIR -->
+      <section class="ps-pane" id="p-compartir">
+        <div class="card" id="share-card">
+          <h2><i data-feather="users"></i>Compartir acceso<span class="chip" id="share-count" style="margin-left:auto">—</span></h2>
+          <div class="share-master hidden" id="share-master"><label class="toggle"><span><b>Compartir acceso al servidor</b><small id="share-state">—</small></span><input type="checkbox" role="switch" id="share-on" aria-describedby="share-state"></label></div>
+          <p class="pend-note hidden" id="share-owner-only" role="note"><i data-feather="lock"></i><span>Solo el dueño del servidor administra el acceso compartido.</span></p>
+          <p class="desc" id="share-desc">Agregá cuentas de ProServers para que te ayuden con este servidor.</p>
+          <div class="pend-note hidden" id="share-pend" role="note"><i data-feather="alert-triangle"></i><span><b>Pendiente (backend):</b> los permisos por persona aún no se aplican en el servidor. Los interruptores de permisos están deshabilitados.</span></div>
+          <div id="share-add-box" class="hidden">
+            <label class="check resp-note"><input type="checkbox" id="share-ack"><span>Hasta que se implementen los permisos por persona, quien agregues tendrá control total de este servidor (iniciar, detener, consola, archivos y configuración). Como dueño, sos responsable de quién agregás y de lo que hagan. Entiendo y acepto.</span></label>
+            <form class="share-form" id="share-form" novalidate>
+              <input class="inp" id="share-in" maxlength="255" autocomplete="off" spellcheck="false" placeholder="Usuario o correo" aria-label="Usuario o correo de la cuenta a agregar">
+              <button class="btn btn-pri" id="share-add" disabled><i data-feather="user-plus"></i>Agregar</button>
+            </form>
+            <p class="auth-msg err" id="share-msg" role="status" aria-live="polite"></p>
+          </div>
+          <ul class="share-list ps-focus-group" id="share-list" aria-live="polite"></ul>
+        </div>
+      </section>
+
       <!-- CONFIGURACIÓN -->
       <section class="ps-pane" id="p-config">
         <form class="cfg" id="cfg-form" novalidate>
           <div class="card">
             <h2><i data-feather="sliders"></i>Servidor</h2>
-            <p class="desc">Guardar aplica los cambios recreando el contenedor. Tu mundo y tus archivos no se tocan.</p>
+            <p class="desc">Guardar aplica los cambios recreando el servidor. Tu mundo y tus archivos no se tocan.</p>
             <div class="grid" style="margin-top:16px">
               <label class="f">MOTD / nombre visible<input class="inp" id="c-motd" maxlength="59" required></label>
               <label class="f">Versión de Minecraft<select class="inp mono" id="c-version"></select><span class="hint" id="c-version-hint"></span></label>
@@ -587,21 +617,12 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
         </form>
         <div class="grid two" style="margin-top:16px">
           <div class="card">
-            <h2><i data-feather="info"></i>Datos del contenedor</h2>
+            <h2><i data-feather="info"></i>Datos del servidor</h2>
             <dl class="kv ps-focus-group" id="info-kv"></dl>
-          </div>
-          <div class="card" id="share-card" style="grid-column:1/-1">
-            <h2><i data-feather="users"></i>Acceso compartido<span class="chip" id="share-count" style="margin-left:auto">—</span></h2>
-            <p class="desc" id="share-desc">Invitá a otras cuentas de ProServers a administrar este servidor: consola, encendido, red Playit y configuración. Los invitados no pueden eliminarlo, clonarlo ni sumar a otros. Archivos y Mine AI dependen del plan de cada invitado.</p>
-            <form class="share-form" id="share-form" novalidate>
-              <input class="inp" id="share-in" maxlength="255" autocomplete="off" spellcheck="false" placeholder="Nombre de usuario o correo" aria-label="Usuario o correo de la cuenta a invitar">
-              <button class="btn btn-pri" id="share-add"><i data-feather="user-plus"></i>Invitar</button>
-            </form>
-            <ul class="share-list ps-focus-group" id="share-list" aria-live="polite"></ul>
           </div>
           <div class="card danger" id="danger-card">
             <h2><i data-feather="alert-triangle"></i>Acciones avanzadas</h2>
-            <p class="desc">Clonar crea un servidor nuevo con la misma edición, motor y versión, sin el mundo. Eliminar borra el contenedor y todos sus datos.</p>
+            <p class="desc">Clonar crea un servidor nuevo con la misma edición, motor y versión, sin el mundo. Eliminar borra el servidor y todos sus datos.</p>
             <div class="controls">
               <button type="button" class="btn btn-ghost" id="btn-clone"><i data-feather="copy"></i>Clonar servidor</button>
               <button type="button" class="btn btn-danger" id="btn-delete"><i data-feather="trash-2"></i>Eliminar servidor</button>
@@ -758,6 +779,14 @@ function confirmar(titulo, texto, accion = 'Confirmar') {
   d.returnValue = ''; d.showModal();
   return new Promise(r => d.addEventListener('close', () => r(d.returnValue === 'yes'), { once: true }));
 }
+/* Acciones delicadas: aviso y luego escribir CONFIRMAR (dos pasos) */
+async function confirmar2(titulo, texto, accion = 'Confirmar') {
+  if (!await confirmar(titulo, texto, 'Continuar')) return false;
+  const v = await pedirTexto(titulo + ' · paso 2 de 2: escribí CONFIRMAR');
+  if (v === null) return false;
+  if (v.toUpperCase() !== 'CONFIRMAR') { toast('No se escribió CONFIRMAR. No se hizo ningún cambio.', true); return false; }
+  return true;
+}
 function pedirTexto(titulo, valor = '') {
   const d = $('prompt-dlg');
   $('pr-title').textContent = titulo; $('pr-in').value = valor; d.returnValue = ''; d.showModal(); $('pr-in').select();
@@ -770,6 +799,17 @@ const tam = (b) => b == null ? '' : b < 1024 ? b + ' B' : b < 1048576 ? (b / 102
 const dur = (ms) => { const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m ${s % 60}s`; };
 
 /* ===== ACCESO ===== */
+// Fondo de portada: si el Panel Admin configuró un video de YouTube, reemplaza el local. Sin conexión queda el local.
+(async () => {
+  try {
+    const d = await fetch('/api/settings/video', { headers: { Accept: 'application/json' } }).then(r => r.ok ? r.json() : null);
+    if (!d?.embed) return;
+    const f = document.createElement('iframe');
+    f.className = 'yt-art'; f.src = d.embed; f.title = 'Video de fondo'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
+    f.allow = 'autoplay; encrypted-media; picture-in-picture';
+    document.getElementById('art-bg').replaceChildren(f);
+  } catch { /* sin conexión: queda el video local */ }
+})();
 function setAuthTab(v) {
   $('auth-seg').dataset.v = v;
   document.querySelectorAll('#auth-seg button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
@@ -809,7 +849,15 @@ function verificar2FA(user) {
   });
 }
 
+/* Alta con tilde obligatoria: sin la casilla no se crea ninguna cuenta nueva (ni por correo ni por proveedor). */
+function avisoLegal(id, casilla) {
+  $(id).className = 'auth-msg err';
+  $(id).textContent = 'Para crear tu cuenta tenés que tildar la casilla y aceptar los Términos y la Política de Privacidad.';
+  casilla.focus();
+  return false;
+}
 async function loginSocial(provider) {
+  if ($('auth-seg').dataset.v === 'registro' && !$('acepto').checked) return avisoLegal('login-msg', $('acepto'));
   sessionStorage.removeItem('forceUserMode'); sessionStorage.removeItem('selectedServer');
   checking(true);
   try {
@@ -826,6 +874,7 @@ const TABS = [
   { id: 'red', label: 'Red Playit', icon: 'share-2' },
   { id: 'ai', label: 'Mine AI', icon: 'cpu', premium: true },
   { id: 'archivos', label: 'Archivos', icon: 'folder', premium: true },
+  { id: 'compartir', label: 'Compartir', icon: 'users' },
   { id: 'config', label: 'Configuración', icon: 'sliders' },
   { id: 'perfil', label: 'Mi cuenta', icon: 'user' },
 ];
@@ -848,7 +897,8 @@ function irA(tab) {
   PSMotion.crossfade($('panes'), $('p-' + tab));
   $('menu-pop').classList.add('hidden');
   if (tab === 'red') cargarRed();
-  if (tab === 'config') { cargarAjustes(); cargarMiembros(); }
+  if (tab === 'config') cargarAjustes();
+  if (tab === 'compartir') cargarMiembros();
   if (tab === 'archivos' && ST.me.premium) listarArchivos(ST.dir);
   if (tab === 'perfil') cargarPerfil();
   if (tab === 'consola') setTimeout(() => { const t = $('term'); t.scrollTop = t.scrollHeight; $('cmd-in').focus({ preventScroll: true }); }, 60);
@@ -857,7 +907,7 @@ function irA(tab) {
 
 function badge(estado) {
   const b = $('srv-badge');
-  const map = { online: ['ok', 'En línea'], offline: ['rd', 'Detenido'], frozen: ['vi', 'Congelado'], missing: ['am', 'Sin contenedor'], restarting: ['am', 'Reiniciando'], unknown: ['', 'Consultando…'] };
+  const map = { online: ['ok', 'En línea'], offline: ['rd', 'Detenido'], frozen: ['vi', 'Congelado'], missing: ['am', 'No disponible'], restarting: ['am', 'Reiniciando'], unknown: ['', 'Consultando…'] };
   const [c, t] = map[estado] || map.unknown;
   b.className = 'chip ' + c; b.innerHTML = `<span class="dot"></span>${t}`;
   $('live-chip').className = 'chip ' + (estado === 'online' ? 'ok' : '');
@@ -871,8 +921,8 @@ function pintarServidor() {
   $('srv-ed').textContent = (java ? 'JAVA' : 'BEDROCK') + ' · ' + (s.software || 'vanilla');
   $('srv-ver').textContent = s.version || 'LATEST';
   $('info-kv').innerHTML = [
-    ['Contenedor', 'mc-' + s.id], ['Edición', java ? 'Java' : 'Bedrock'], ['Motor', s.software || 'vanilla'], ['Versión', s.version || 'LATEST'],
-    ['Puerto del host', `${s.port} / ${java ? 'tcp' : 'udp'}`], ['Creado', s.createdAt ? new Date(s.createdAt).toLocaleString('es-AR') : '—'],
+    ['Edición', java ? 'Java' : 'Bedrock'], ['Motor', s.software || 'vanilla'], ['Versión', s.version || 'LATEST'],
+    ['Creado', s.createdAt ? new Date(s.createdAt).toLocaleString('es-AR') : '—'],
   ].map(([k, v]) => `<div class="ps-focus-item"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
   document.querySelectorAll('.java-only').forEach(e => e.classList.toggle('hidden', !java));
   document.querySelectorAll('.bedrock-only').forEach(e => e.classList.toggle('hidden', java));
@@ -884,14 +934,10 @@ function pintarPlan() {
   const p = ST.me.plan;
   const etiqueta = p ? (ST.me.en_prueba ? 'Prueba · ' + NOMBRE(p.nombre) : NOMBRE(p.nombre)) : 'Sin plan';
   for (const id of ['plan-chip', 'plan-top', 'pf-plan-chip']) { $(id).textContent = etiqueta; $(id).className = 'chip ' + (p ? (ST.me.en_prueba ? 'am' : 'ok') : 'rd'); }
-  // Lo contratado se muestra tal cual; si el nodo actual entrega menos, se aclara aparte (nunca se maquilla).
-  const lim = (!ST.srv?.shared && ST.srv?.limits) || {}; // en un servidor compartido rigen los topes del dueño, no los tuyos
-  const ramNodo = Number(lim.memoryMb) > 0 && Number(lim.memoryMb) < p?.memoria_mb ? Number(lim.memoryMb) : null;
-  const cpuNodo = Number(lim.cpuCores) > 0 && Number(lim.cpuCores) < p?.cpu_cores ? Number(lim.cpuCores) : null;
+  // Se muestra solo lo que incluye el plan.
   const filas = p ? [
     ['Plan', NOMBRE(p.nombre)], ['RAM del plan', GB(p.memoria_mb)], ['vCPU del plan', p.cpu_cores], ['Disco', p.almacenamiento_gb + ' GB'],
     ['Jugadores', p.max_jugadores ?? 'Ilimitados'],
-    ...(ramNodo || cpuNodo ? [['Tope de este nodo', [ramNodo && GB(ramNodo) + ' RAM', cpuNodo && cpuNodo + ' vCPU'].filter(Boolean).join(' · ')]] : []),
     [ST.me.en_prueba ? 'La prueba vence' : 'Vence', ST.me.vence ? new Date(ST.me.vence).toLocaleDateString('es-AR') : '—'],
   ] : [['Estado', 'Sin suscripción activa']];
   $('plan-kv').innerHTML = $('pf-plan').innerHTML = filas.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
@@ -909,6 +955,7 @@ function mejora(cont, { titulo, texto, items, icono }) {
       <div class="controls" style="margin-top:0"><a class="btn btn-pri" href="${oro ? '/checkout.html?plan=oro' : '/planes.html'}"><i data-feather="arrow-up-circle"></i>Mejorar a Oro</a><a class="btn btn-ghost" href="/planes.html">Comparar planes</a></div></div>
     <ul>${items.map(i => `<li><i data-feather="check"></i><span>${i}</span></li>`).join('')}</ul></div>`;
 }
+const MINE_AI_ACTIVA = false;
 function pintarPremium() {
   if (!ST.me.premium) {
     mejora($('ai-card'), { icono: 'cpu', titulo: 'Mine AI resuelve los crasheos por vos', texto: 'Disponible desde el Plan Oro. El acceso se valida en el servidor según tu suscripción.',
@@ -929,6 +976,9 @@ function pintarPremium() {
     $('btn-ai').onclick = analizar;
     bindArchivos();
   }
+  // Mine AI queda en "Próximamente" hasta cargar una clave válida del proveedor (poner MINE_AI_ACTIVA = true).
+  if (!MINE_AI_ACTIVA) $('ai-card').innerHTML = `<h2><i data-feather="cpu"></i>Mine AI <span class="chip am">Próximamente</span></h2>
+    <p class="desc">Estamos terminando Mine AI: leerá el registro de tu servidor, explicará el error y propondrá la solución. Pronto estará disponible.</p>`;
   icons();
 }
 
@@ -1093,12 +1143,11 @@ async function cargarRed() {
     $('net-claim').innerHTML = n.claimUrl ? `<a class="btn btn-pri" href="${esc(n.claimUrl)}" target="_blank" rel="noopener noreferrer"><i data-feather="external-link"></i>Reclamar agente en Playit.gg</a>` : '';
     const filas = [];
     for (const a of n.direcciones || []) filas.push(['Túnel Playit.gg', a]);
-    if (n.directa) filas.push(['Directa (IP del nodo)', n.directa]);
     $('net-addrs').innerHTML = filas.length
       ? filas.map(([k, v]) => `<div class="tun-row"><span>${k}</span><button type="button" class="copy" data-copy="${esc(v)}"><span>${esc(v)}</span><i data-feather="copy"></i></button></div>`).join('')
       : '<p class="desc">Todavía no hay una dirección pública detectada. Aparece acá cuando el túnel esté creado.</p>';
     const tun = (n.direcciones || [])[0];
-    $('addr-tunnel').classList.toggle('hidden', !tun);
+    $('addr-tunnel').classList.toggle('hidden', !tun); $('addr-direct').classList.toggle('hidden', !!tun);
     if (tun) { $('addr-tunnel').dataset.copy = tun; $('addr-tunnel').querySelector('span').textContent = tun; }
     const tipo = n.destino.protocolo === 'UDP' ? 'Minecraft Bedrock (UDP)' : 'Minecraft Java (TCP)';
     $('net-steps').innerHTML = `
@@ -1163,9 +1212,7 @@ async function pintarAjustes(s) {
   }
   sel.value = s.version; sel.disabled = !bedrock && !s.versionEditable;
   const ram = $('c-ram'); ram.min = s.topes.memoryMinMb; ram.max = s.topes.memoryMb; ram.value = Math.min(s.memoryMb, s.topes.memoryMb);
-  $('c-ram-hint').textContent = s.topes.memoryPlanMb && s.topes.memoryPlanMb > s.topes.memoryMb
-    ? `Tu plan incluye ${GB(s.topes.memoryPlanMb)}; este nodo entrega hasta ${GB(s.topes.memoryMb)} por servidor.`
-    : `Tu plan permite hasta ${GB(s.topes.memoryMb)}.`;
+  $('c-ram-hint').textContent = `Tu plan permite hasta ${GB(s.topes.memoryMb)}.`;
   const pl = $('c-players'); pl.max = s.topes.maxPlayers; pl.value = Math.min(s.maxPlayers, s.topes.maxPlayers);
   $('c-players-hint').textContent = `Hasta ${s.topes.maxPlayers} con tu plan.`;
   $('c-diff').value = s.difficulty; $('c-mode').value = s.gamemode; $('c-view').value = s.viewDistance;
@@ -1231,6 +1278,44 @@ function pintarCompartido() {
   $('srv-shared').lastElementChild.textContent = ST.srv?.owner ? `Compartido por @${ST.srv.owner}` : 'Compartido con vos';
   $('danger-card').classList.toggle('hidden', c);
   $('share-form').classList.toggle('hidden', c);
+  if (c) $('share-master').classList.add('hidden');
+}
+const PERMISOS = [
+  ['Control', [['iniciar', 'Iniciar'], ['detener', 'Detener y reiniciar'], ['consola', 'Consola'], ['registro', 'Registro'], ['jugadores', 'Jugadores']]],
+  ['Opciones', [['opciones', 'Opciones del servidor'], ['tunel', 'Túnel y dirección'], ['reinstalar', 'Reinstalar'], ['duplicar', 'Duplicar'], ['compartir', 'Compartir acceso (solo el dueño)']]],
+  ['Archivos', [['archivos', 'Archivos'], ['mundos', 'Mundos'], ['plugins', 'Plugins y mods'], ['respaldos', 'Respaldos'], ['software', 'Software']]],
+];
+const TOTAL_PERMISOS = PERMISOS.reduce((n, [, l]) => n + l.length, 0);
+const permisosHtml = (uid) => PERMISOS.map(([g, lista]) => `<fieldset class="perm-grp"><legend>${g}</legend>
+    <div class="perm-all"><button type="button" class="btn btn-ghost btn-sm" disabled title="Pendiente (backend)">Denegar todo</button><button type="button" class="btn btn-ghost btn-sm" disabled title="Pendiente (backend)">Permitir todo</button></div>
+    ${lista.map(([k, n]) => `<label class="toggle perm"><span>${n}</span><input type="checkbox" role="switch" disabled aria-checked="false" aria-label="${n}: sin datos (pendiente en el servidor)" data-perm="${k}" data-uid="${esc(uid)}"></label>`).join('')}</fieldset>`).join('');
+/* Compartir acceso: solo el dueño decide. El flag de permisos por persona sale de la respuesta del servidor o de la configuración de la página (meta ps-permisos-aplicados). */
+const flagPermisos = (d) => typeof d.permisosAplicados === 'boolean' ? d.permisosAplicados : document.querySelector('meta[name="ps-permisos-aplicados"]')?.content === 'true';
+const esDuenoReal = (d) => d.esDueno === true && ST.servers.some(x => x.id === ST.srv.id && !x.shared);
+const actualizarAgregar = () => { $('share-add').disabled = !(ST.canAdd && $('share-ack').checked); };
+function pintarMaestro(d) {
+  const dueno = esDuenoReal(d), n = d.members.length, conFlag = typeof d.compartirActivo === 'boolean';
+  const abierto = dueno && (conFlag ? d.compartirActivo : n > 0 || ST.shareOpen?.[ST.srv.id] === true);
+  ST.canAdd = abierto; ST.members = d.members; ST.conFlagCompartir = conFlag;
+  $('share-master').classList.toggle('hidden', !dueno);
+  $('share-owner-only').classList.toggle('hidden', dueno);
+  $('share-desc').classList.toggle('hidden', !dueno);
+  $('share-add-box').classList.toggle('hidden', !abierto);
+  $('share-pend').classList.toggle('hidden', !dueno || flagPermisos(d));
+  $('share-on').checked = abierto;
+  $('share-state').textContent = abierto ? `Activo: ${n} ${n === 1 ? 'miembro' : 'miembros'} con acceso` : 'Apagado: solo vos podés usar este servidor';
+  $('share-ack').checked = false; actualizarAgregar();
+}
+async function cambiarCompartir(on) {
+  const sw = $('share-on'), id = ST.srv.id;
+  if (!on && !await confirmar2('Compartir acceso', 'Esto quita el acceso a todos los miembros.', 'Apagar')) { sw.checked = true; return; }
+  try {
+    if (ST.conFlagCompartir) await api('/api/server/members/sharing', { method: 'POST', body: JSON.stringify({ serverId: id, enabled: on }) });
+    else if (!on) for (const m of ST.members || []) await api('/api/server/members/remove', { method: 'POST', body: JSON.stringify({ serverId: id, memberUid: m.uid }) });
+    (ST.shareOpen ||= {})[id] = on;
+    toast(on ? 'Compartir acceso activado.' : 'Compartir acceso apagado.');
+  } catch (e) { sw.checked = !on; toast(e.message, true); }
+  cargarMiembros();
 }
 async function cargarMiembros() {
   const list = $('share-list'); if (!ST.srv) return;
@@ -1238,28 +1323,39 @@ async function cargarMiembros() {
     const d = await api(`/api/server/members?serverId=${encodeURIComponent(ST.srv.id)}`);
     const yo = auth.currentUser?.uid;
     $('share-count').textContent = `${d.members.length} / 10`;
-    $('share-desc').textContent = d.esDueno
-      ? 'Invitá a otras cuentas de ProServers a administrar este servidor: consola, encendido, red Playit y configuración. Los invitados no pueden eliminarlo, clonarlo ni sumar a otros. Archivos y Mine AI dependen del plan de cada invitado.'
-      : `Administrás este servidor como invitado${d.owner ? ` de @${d.owner}` : ''}. Solo el dueño puede invitar, eliminar o clonar.`;
-    list.innerHTML = d.members.length ? d.members.map(m => `<li class="ps-focus-item"><span class="av" aria-hidden="true">${esc((m.username || '?').slice(0, 2).toUpperCase())}</span>
-        <span><b>@${esc(m.username)}${m.uid === yo ? ' (vos)' : ''}</b><small>Invitado el ${new Date(m.addedAt).toLocaleDateString('es-AR')}</small></span>
-        ${d.esDueno || m.uid === yo ? `<button type="button" class="btn btn-ghost btn-sm" data-member="${esc(m.uid)}" data-name="${esc(m.username)}">${m.uid === yo ? 'Salir del servidor' : 'Quitar acceso'}</button>` : ''}</li>`).join('')
-      : `<li class="desc" style="justify-content:center">Todavía no invitaste a nadie.</li>`;
+    pintarMaestro(d);
+    $('share-desc').textContent = 'Agregá cuentas de ProServers para que te ayuden con este servidor. Se busca por usuario o correo; solo se muestra el usuario.';
+    if (!esDuenoReal(d)) {
+      const mio = d.members.find(m => m.uid === yo);
+      list.innerHTML = mio ? `<li class="member"><div class="m-head"><span class="av" aria-hidden="true">${esc((mio.username || '?').slice(0, 2).toUpperCase())}</span><span class="m-who"><b>@${esc(mio.username)} (vos)</b><small>Sos miembro de este servidor</small></span><button type="button" class="btn btn-ghost btn-sm" data-member="${esc(mio.uid)}" data-name="${esc(mio.username)}">Salir del servidor</button></div></li>` : '';
+      $('share-count').textContent = '—'; return;
+    }
+    list.innerHTML = d.members.length ? d.members.map((m, i) => `<li class="member" data-uid="${esc(m.uid)}">
+        <div class="m-head"><span class="av" aria-hidden="true">${esc((m.username || '?').slice(0, 2).toUpperCase())}</span>
+          <button type="button" class="m-toggle" data-toggle aria-expanded="false" aria-controls="perm-${i}"><b>@${esc(m.username)}${m.uid === yo ? ' (vos)' : ''}</b><small>Agregado el ${new Date(m.addedAt).toLocaleDateString('es-AR')}</small><i data-feather="chevron-down"></i></button>
+          <span class="chip" title="Sin datos: el servidor aún no guarda permisos por miembro">—/${TOTAL_PERMISOS}</span>
+          ${d.esDueno || m.uid === yo ? `<button type="button" class="btn btn-ghost btn-icon" data-member="${esc(m.uid)}" data-name="${esc(m.username)}" aria-label="${m.uid === yo ? 'Salir del servidor' : 'Quitar acceso a @' + esc(m.username)}" title="${m.uid === yo ? 'Salir del servidor' : 'Quitar acceso'}"><i data-feather="trash-2"></i></button>` : ''}</div>
+        <div class="m-perms hidden" id="perm-${i}"><p class="desc">Permisos por persona: <b>Pendiente (backend)</b></p>${permisosHtml(m.uid)}
+          <div class="m-act"><button type="button" class="btn btn-ghost btn-sm" data-cancel>Cancelar</button><button type="button" class="btn btn-pri btn-sm" disabled title="Pendiente (backend)">Guardar</button></div></div></li>`).join('')
+      : `<li class="desc" style="justify-content:center">Todavía no agregaste a nadie.</li>`;
+    icons();
   } catch (e) { list.innerHTML = `<li class="desc msg-err">${esc(e.message)}</li>`; }
 }
 async function invitar(e) {
   e.preventDefault();
-  const v = $('share-in').value.trim(); if (!v) return toast('Escribí un usuario o correo.', true);
+  const v = $('share-in').value.trim(), msg = $('share-msg'); msg.textContent = '';
+  if (!v) { msg.textContent = 'Escribí un usuario o correo.'; return; }
+  if (!ST.canAdd || !$('share-ack').checked) return;
   const b = $('share-add'); b.disabled = true;
   try {
     const r = await api('/api/server/members/add', { method: 'POST', body: JSON.stringify({ serverId: ST.srv.id, usuario: v }) });
-    $('share-in').value = ''; toast(`@${r.member.username} ya puede administrar este servidor.`); cargarMiembros();
-  } catch (err) { toast(err.message, true); }
-  b.disabled = false;
+    $('share-in').value = ''; $('share-ack').checked = false; toast(`@${r.member.username} se agregó al servidor.`); cargarMiembros();
+  } catch (err) { msg.textContent = err.status === 404 && /cuenta/i.test(err.message) ? 'No hay una cuenta con ese usuario o correo.' : err.message; }
+  actualizarAgregar();
 }
 async function quitarMiembro(btn) {
   const propio = btn.dataset.member === auth.currentUser?.uid;
-  if (!await confirmar(propio ? 'Salir del servidor' : 'Quitar acceso', propio ? 'Dejás de ver y administrar este servidor.' : `@${btn.dataset.name} deja de ver y administrar este servidor.`)) return;
+  if (propio ? !await confirmar('Salir del servidor', 'Dejás de ver y administrar este servidor.') : !await confirmar2('Quitar acceso', `@${btn.dataset.name} deja de ver y administrar este servidor.`, 'Quitar acceso')) return;
   try {
     await api('/api/server/members/remove', { method: 'POST', body: JSON.stringify({ serverId: ST.srv.id, memberUid: btn.dataset.member }) });
     if (propio) { sessionStorage.removeItem('selectedServer'); location.reload(); return; }
@@ -1374,9 +1470,13 @@ async function cargarPerfil() {
   const prov = u.providerData.map(p => ({ password: 'Correo', 'google.com': 'Google', 'github.com': 'GitHub', 'microsoft.com': 'Microsoft' }[p.providerId] || p.providerId)).join(', ');
   $('pf-kv').innerHTML = [
     ['Correo', `${esc(me.email || u.email)} <span class="chip ${me.email_verified ? 'ok' : 'am'}">${me.email_verified ? 'verificado' : 'sin verificar'}</span>`],
+    ['ID de cuenta', me.id_cuenta ? `<span class="mono" id="pf-id">PS-${String(me.id_cuenta).padStart(6, '0')}</span> <button type="button" class="btn btn-ghost btn-sm" id="pf-id-copy" aria-label="Copiar ID de cuenta">Copiar</button>` : '—'],
     ['Teléfono', esc(datos.phone || '—')], ['Ingreso con', esc(prov || '—')], ['Rol', esc(me.role)],
     ['Miembro desde', datos.created_at ? new Date(datos.created_at).toLocaleDateString('es-AR') : '—'],
   ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  $('pf-id-copy')?.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('pf-id').textContent); toast('ID de cuenta copiado.'); } catch { toast('No se pudo copiar el ID.'); }
+  });
   const conClave = u.providerData.some(p => p.providerId === 'password');
   $('pf-pass').innerHTML = conClave ? `<form class="form" id="pass-form" style="margin-top:12px">
       <label class="f">Contraseña actual<input class="inp" type="password" name="actual" autocomplete="current-password" required></label>
@@ -1432,16 +1532,15 @@ async function entrarServidor(s) {
   sessionStorage.setItem('selectedServer', JSON.stringify(s));
   pintarServidor(); pintarPlan(); pintarCompartido();
   conectarConsola();
-  api('/api/project/ip', { method: 'POST', body: JSON.stringify({ serverId: s.id }) })
-    .then(d => { $('addr-direct').dataset.copy = d.address || ''; $('addr-direct').querySelector('span').textContent = d.address || '—'; })
-    .catch(() => { $('addr-direct').querySelector('span').textContent = '—'; });
+  $('addr-direct').classList.remove('hidden'); $('addr-tunnel').classList.add('hidden');
   api(`/api/server/network?serverId=${encodeURIComponent(s.id)}`).then(n => {
-    const tun = (n.direcciones || [])[0]; $('addr-tunnel').classList.toggle('hidden', !tun);
+    const tun = (n.direcciones || [])[0]; $('addr-tunnel').classList.toggle('hidden', !tun); $('addr-direct').classList.toggle('hidden', !!tun);
     if (tun) { $('addr-tunnel').dataset.copy = tun; $('addr-tunnel').querySelector('span').textContent = tun; }
   }).catch(() => {});
   await pollEstado(); pollJugadores();
   if (ST.tab === 'red') cargarRed();
-  if (ST.tab === 'config') { cargarAjustes(); cargarMiembros(); }
+  if (ST.tab === 'config') cargarAjustes();
+  if (ST.tab === 'compartir') cargarMiembros();
   if (ST.tab === 'archivos' && ST.me.premium) listarArchivos('');
 }
 function listaServidores() {
@@ -1475,10 +1574,28 @@ function pintarEquipo(eq) {
   $('sup-state').textContent = eq.en_linea ? '● En línea · respondemos en minutos'
     : eq.ultima_conexion ? `Fuera de línea · última conexión ${hace(eq.ultima_conexion)}` : 'Fuera de línea · te respondemos apenas volvamos';
 }
+/* Calificación: solo aparece cuando el soporte cerró el ticket y todavía no se calificó. */
+function pintarCalificacion(ticketId) {
+  const caja = $('sup-rate');
+  if (!ticketId) { caja?.remove(); return; }
+  if (caja?.dataset.id === String(ticketId)) return;
+  caja?.remove();
+  $('msgs').insertAdjacentHTML('beforeend', `<div class="msg" id="sup-rate" data-id="${ticketId}"><div><span class="meta">Equipo ProServers</span><div class="bub">Cerramos tu consulta. ¿Cómo fue la atención?
+    <div style="display:flex;gap:6px;margin-top:8px">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="btn btn-ghost btn-sm" data-cal="${n}" aria-label="${n} de 5">${n} ★</button>`).join('')}</div></div></div></div>`);
+  $('sup-rate').onclick = async (e) => {
+    const b = e.target.closest('[data-cal]'); if (!b) return;
+    try {
+      await api(`/api/tickets/${ticketId}/calificacion`, { method: 'POST', body: JSON.stringify({ calificacion: Number(b.dataset.cal) }) });
+      $('sup-rate').querySelector('.bub').textContent = '¡Gracias por calificarnos!';
+    } catch (err) { $('sup-rate').querySelector('.bub').textContent = err.message || 'No pudimos guardar tu calificación.'; }
+  };
+  $('msgs').scrollTop = $('msgs').scrollHeight;
+}
 async function pullSoporte() {
   try {
     const d = await api(`/api/support/messages?todos=1&after=${supAfter}`);
     pintarEquipo(d?.equipo);
+    pintarCalificacion(d?.por_calificar);
     const nuevos = (d?.messages || []).filter(m => m.id > supAfter);
     if (!nuevos.length) return;
     supAfter = Math.max(supAfter, ...nuevos.map(m => m.id));
@@ -1490,7 +1607,7 @@ function abrirSoporte(texto = '') {
   if (!$('sup-soc').childElementCount && window.PSSocial) {
     $('sup-soc').innerHTML = window.PSSocial.map(r => `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" title="${esc(r.nombre)}" aria-label="ProServers en ${esc(r.nombre)}"><i style="--ic:url(${esc(r.icono)})"></i></a>`).join('');
   }
-  abrirSheet('support-sheet', true); pullSoporte(); clearInterval(supTimer); supTimer = setInterval(pullSoporte, 10000);
+  abrirSheet('support-sheet', true); pullSoporte(); clearInterval(supTimer); supTimer = setInterval(() => { if (!document.hidden) pullSoporte(); }, 3000);
   if (texto) { $('support-in').value = texto; $('support-in').focus(); }
 }
 const ARREPENTIMIENTO = 'Botón de Arrepentimiento: quiero revocar mi última contratación (Ley 24.240, art. 34; Res. 424/2020) y solicitar el reembolso. ';
@@ -1577,24 +1694,31 @@ $('login-form').addEventListener('submit', async (e) => {
 $('register-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target, email = f.email.value.trim(), username = f.username.value.trim().replace(/^@/, '');
+  if (!f.acepto.checked) return avisoLegal('register-msg', f.acepto);
+  if (!f.reportValidity()) return; // validación nativa del resto de los campos (novalidate la desactiva para la casilla)
   checking(true); $('register-msg').textContent = '';
   try {
     const cred = await createUserWithEmailAndPassword(auth, email, f.password.value);
     await updateProfile(cred.user, { displayName: `${f.nombre.value.trim()} ${f.apellido.value.trim()}` });
-    await sendEmailVerification(cred.user).catch(() => {});
     const r = await fetch('/api/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + await cred.user.getIdToken() },
       body: JSON.stringify({ username, nombre: f.nombre.value.trim(), apellido: f.apellido.value.trim(), phone: f.phone.value.trim() }),
     });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || 'No se pudo completar el registro.');
+    await enviarVerificacion(cred.user).catch(() => {});
     arrancar(cred.user);
   } catch (err) { checking(false); authError('register-msg', err); }
 });
 
+/* Correo de verificación: lo envía nuestro servidor con la plantilla propia; si falla, se usa el de Firebase. */
+async function enviarVerificacion(user) {
+  try { await api('/api/email/verification', { method: 'POST', body: '{}' }); }
+  catch (e) { if (e.status === 429) throw e; await sendEmailVerification(user); }
+}
 $('btn-resend').onclick = async () => {
-  try { await sendEmailVerification(auth.currentUser); toast('Te reenviamos el correo de verificación.'); }
-  catch (e) { toast(e.code === 'auth/too-many-requests' ? 'Esperá unos minutos antes de pedir otro correo.' : e.message, true); }
+  try { await enviarVerificacion(auth.currentUser); toast('Te enviamos el correo de verificación. Revisá la bandeja y el spam.'); }
+  catch (e) { toast(e.code === 'auth/too-many-requests' || e.status === 429 ? 'Esperá unos minutos antes de pedir otro correo.' : e.message, true); }
 };
 $('btn-verified').onclick = async () => {
   await auth.currentUser.reload();
@@ -1630,8 +1754,8 @@ $('servers-list').addEventListener('click', e => {
 });
 
 $('btn-start').onclick = () => accion('start');
-$('btn-restart').onclick = () => accion('restart');
-$('btn-stop').onclick = async () => { if (await confirmar('Detener servidor', 'Los jugadores conectados se van a desconectar.', 'Detener')) accion('stop'); };
+$('btn-restart').onclick = async () => { if (await confirmar2('Reiniciar servidor', 'Los jugadores conectados se van a desconectar.', 'Reiniciar')) accion('restart'); };
+$('btn-stop').onclick = async () => { if (await confirmar2('Detener servidor', 'Los jugadores conectados se van a desconectar.', 'Detener')) accion('stop'); };
 $('cmd-form').addEventListener('submit', e => {
   e.preventDefault();
   const c = $('cmd-in').value.trim(); if (!c) return;
@@ -1648,10 +1772,17 @@ $('btn-net-regen').onclick = () => resetRed('regenerar');
 $('cfg-form').addEventListener('submit', guardarAjustes);
 $('cfg-form').addEventListener('input', salidas);
 $('share-form').addEventListener('submit', invitar);
+$('share-on').addEventListener('change', e => cambiarCompartir(e.target.checked));
+$('share-ack').addEventListener('change', actualizarAgregar);
 $('btn-pf-edit').onclick = () => editarPerfil($('pf-form').classList.contains('hidden'));
 $('pf-cancel').onclick = () => editarPerfil(false);
 $('pf-form').addEventListener('submit', guardarPerfil);
-$('share-list').addEventListener('click', e => { const b = e.target.closest('[data-member]'); if (b) quitarMiembro(b); });
+$('share-list').addEventListener('click', e => {
+  const b = e.target.closest('[data-member]'); if (b) return quitarMiembro(b);
+  const li = e.target.closest('li.member'); if (!li) return;
+  const t = e.target.closest('[data-toggle]'), c = e.target.closest('[data-cancel]');
+  if (t || c) { const btn = li.querySelector('[data-toggle]'), open = t ? btn.getAttribute('aria-expanded') !== 'true' : false; btn.setAttribute('aria-expanded', String(open)); li.querySelector('.m-perms').classList.toggle('hidden', !open); }
+});
 $('cfg-reset').onclick = () => ST.settings && pintarAjustes(ST.settings);
 $('editor-save').onclick = guardarArchivo;
 $('editor').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); guardarArchivo(); } });
@@ -1662,7 +1793,7 @@ $('btn-clone').onclick = async () => {
   catch (e) { toast(e.message, true); }
 };
 $('btn-delete').onclick = async () => {
-  if (!await confirmar('Eliminar servidor', 'Se borran el contenedor y todo el mundo. No se puede deshacer.', 'Eliminar')) return;
+  if (!await confirmar('Eliminar servidor', 'Se elimina el servidor y todo el mundo. No se puede deshacer.', 'Eliminar')) return;
   try { await api('/api/project/delete', { method: 'POST', body: JSON.stringify({ serverId: ST.srv.id }) }); sessionStorage.removeItem('selectedServer'); toast('Servidor eliminado.'); setTimeout(() => location.reload(), 1000); }
   catch (e) { toast(e.message, true); }
 };

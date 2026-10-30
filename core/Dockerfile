@@ -1,4 +1,4 @@
-FROM php:8.4-fpm
+FROM php:8.4.27-fpm-trixie
 
 # 1. Instalar dependencias
 RUN apt-get update && apt-get install -y \
@@ -39,6 +39,9 @@ RUN echo 'server { listen 80; client_max_body_size 25m; root /var/www/html/publi
 
 # Subidas del gestor de archivos (20 MB por archivo; el proxy externo corta en 25 MB).
 RUN printf 'post_max_size=25M\nupload_max_filesize=25M\n' > /usr/local/etc/php/conf.d/uploads.ini
+
+# Mitigaciones del aviso de seguridad de PHP del 21/10/2026.
+RUN printf 'session.upload_progress.enabled=0\nmemory_limit=512M\n' > /usr/local/etc/php/conf.d/hardening.ini
 
 # 8. Permisos
 RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/public

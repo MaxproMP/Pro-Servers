@@ -1,76 +1,31 @@
-@component('mail::message')
-# ¡Hola, {{ $user->name ?? 'Usuario' }}! 👋
-
-Tu pago ha sido procesado con éxito. Gracias por confiar en **Professional Servers** para alojar tu comunidad de Minecraft y tus modpacks favoritos de CurseForge.
-
-<div class="table">
-  <table>
-    <thead>
-      <tr>
-        <th colspan="3" style="text-align: center;">🧾 FACTURA DE COMPRA</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td colspan="2"><strong>Factura Nº:</strong></td>
-        <td style="text-align: right;">#PS-{{ $invoiceId ?? rand(10000, 99999) }}</td>
-      </tr>
-      <tr>
-        <td colspan="2"><strong>Fecha de cobro:</strong></td>
-        <td style="text-align: right;">{{ \Carbon\Carbon::now()->translatedFormat('d de F, Y') }}</td>
-      </tr>
-      <tr>
-        <td colspan="2"><strong>Método de pago:</strong></td>
-        <td style="text-align: right;">{{ $paymentMethod ?? 'Tarjeta / Pasarela' }}</td>
-      </tr>
-      <tr style="background-color: #18181b; color: #4ade80;">
-        <td style="font-size: 13px; font-weight: bold; text-transform: uppercase;">DESCRIPCIÓN</td>
-        <td style="font-size: 13px; font-weight: bold; text-transform: uppercase; text-align: center;">CANTIDAD</td>
-        <td style="font-size: 13px; font-weight: bold; text-transform: uppercase; text-align: right;">MONTO</td>
-      </tr>
-      <tr>
-        <td>
-          {{ $planName ?? 'Plan Hierro (Starter)' }} - Alojamiento Premium para Minecraft | 1 Mes<br><br>
-          📦 <strong>Tu Plan {{ str_replace('Plan ', '', $planName ?? 'Hierro') }} incluye (Activo):</strong><br>
-          • 🖥️ Hasta {{ $planServers ?? 2 }} Servidores<br>
-          • 👥 {{ $planSlots ?? 20 }} Slots (Límite Ampliado)<br>
-          • ⚡ {{ $planRam ?? 12 }} GB RAM (Mejora de Rendimiento)<br>
-          • 🛠️ Soporte completo para mods (CurseForge/Modrinth, enhanced details)
-        </td>
-        <td style="text-align: center; vertical-align: top;">1 Mes</td>
-        <td style="text-align: right; vertical-align: top;">${{ number_format($amount ?? 9.00, 2) }} USD</td>
-      </tr>
-      <tr style="border-top: 2px solid #4ade80;">
-        <td colspan="2"><strong>TOTAL PAGADO |</strong></td>
-        <td style="text-align: right; font-weight: bold;">${{ number_format($amount ?? 9.00, 2) }} USD</td>
-      </tr>
-      <tr>
-        <td colspan="3" style="font-size: 12px;">💳 Facturado a la tarjeta terminada en: **** {{ $cardLastFour ?? '----' }}</td>
-      </tr>
-    </tbody>
+<x-mail.ps pie="pago" titulo="Tu comprobante de pago" previa="Recibimos tu pago. Acá está el detalle de tu compra." :nombre="$nombre ?? null">
+  <p style="margin:0 0 12px;">Tu pago se procesó con éxito. Gracias por confiar en <strong style="color:#e8f5ef;">Professional Servers</strong> para tu comunidad de Minecraft.</p>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:20px 0;border-collapse:collapse;border:1px solid #0f3c2c;">
+    <tr><td colspan="3" align="center" bgcolor="#10241c" style="background-color:#10241c;border:1px solid #0f3c2c;padding:12px 14px;font-size:13px;font-weight:700;letter-spacing:1px;color:#34d399;">🧾 FACTURA DE COMPRA</td></tr>
+    <tr><td colspan="2" style="border:1px solid #0f3c2c;padding:10px 14px;font-size:13px;font-weight:700;color:#e8f5ef;">Factura Nº</td><td align="right" style="border:1px solid #0f3c2c;padding:10px 14px;font-size:13px;">{{ $factura ?? '—' }}</td></tr>
+    <tr bgcolor="#101a15" style="background-color:#101a15;"><td colspan="2" style="border:1px solid #0f3c2c;padding:10px 14px;font-size:13px;font-weight:700;color:#e8f5ef;">Fecha de cobro</td><td align="right" style="border:1px solid #0f3c2c;padding:10px 14px;font-size:13px;">{{ $fecha ?? '—' }}</td></tr>
+    <tr><td colspan="2" style="border:1px solid #0f3c2c;padding:10px 14px;font-size:13px;font-weight:700;color:#e8f5ef;">Método de pago</td><td align="right" style="border:1px solid #0f3c2c;padding:10px 14px;font-size:13px;">{{ $metodo ?? '—' }}</td></tr>
+    <tr bgcolor="#10241c" style="background-color:#10241c;">
+      <td style="border:1px solid #0f3c2c;padding:10px 14px;font-size:12px;font-weight:700;letter-spacing:.5px;color:#34d399;">DESCRIPCIÓN</td>
+      <td align="center" style="border:1px solid #0f3c2c;padding:10px 14px;font-size:12px;font-weight:700;letter-spacing:.5px;color:#34d399;">CANTIDAD</td>
+      <td align="right" style="border:1px solid #0f3c2c;padding:10px 14px;font-size:12px;font-weight:700;letter-spacing:.5px;color:#34d399;">MONTO</td>
+    </tr>
+    <tr>
+      <td valign="top" style="border:1px solid #0f3c2c;padding:12px 14px;font-size:13px;line-height:1.6;color:#cfe3d9;">
+        <strong style="color:#e8f5ef;">{{ $plan ?? '—' }}</strong> · Alojamiento para servidores de Minecraft{{ ! empty($periodo) ? ' · '.$periodo : '' }}
+        @if (! empty($incluye))
+          <br><br>📦 <strong style="color:#e8f5ef;">Tu plan incluye (activo):</strong><br>
+          @foreach ($incluye as $linea)• {{ $linea }}<br>@endforeach
+        @endif
+      </td>
+      <td align="center" valign="top" style="border:1px solid #0f3c2c;padding:12px 14px;font-size:13px;color:#cfe3d9;">{{ $periodo ?? '1' }}</td>
+      <td align="right" valign="top" style="border:1px solid #0f3c2c;padding:12px 14px;font-size:13px;color:#cfe3d9;">{{ $precio ?? '—' }}</td>
+    </tr>
+    <tr bgcolor="#10241c" style="background-color:#10241c;"><td colspan="2" style="border:1px solid #0f3c2c;border-top:2px solid #34d399;padding:12px 14px;font-size:13px;font-weight:700;color:#e8f5ef;">TOTAL PAGADO</td><td align="right" style="border:1px solid #0f3c2c;border-top:2px solid #34d399;padding:12px 14px;font-size:14px;font-weight:700;color:#34d399;">{{ $precio ?? '—' }}</td></tr>
+    @if (! empty($ultimos4))
+    <tr><td colspan="3" style="border:1px solid #0f3c2c;padding:10px 14px;font-size:12px;color:#9fb8ac;">💳 Facturado a la tarjeta terminada en **** {{ $ultimos4 }}</td></tr>
+    @endif
   </table>
-</div>
-
-@component('mail::button', ['url' => 'http://20.83.164.194/dashboard', 'color' => 'blue'])
-👉 [IR AL PANEL DE CONTROL]
-@endcomponent
-
-<p style="text-align: center; font-size: 13px;">
-  ¿Tienes algún problema con tu servidor o tus mods? No dudes en abrir un ticket en nuestro servidor de Discord o responder a este correo (<a href="mailto:soporte.professional.servers@gmail.com" style="color: #4ade80;">soporte.professional.servers@gmail.com</a>).<br>
-  ¡Nuestro equipo está listo para ayudarte!
-</p>
-
-<p style="text-align: center; margin-top: 15px;">
-  <span style="font-size: 24px;">⛏️</span> ¡A disfrutar de tu servidor! <span style="font-size: 24px;">🗡️</span>
-</p>
-
-<div style="text-align: center; margin-top: 20px; font-size: 14px; color: #e4e4e7;">
-  Atentamente,<br>
-  El equipo de Professional Servers<br>
-  🌐 professional-servers.com.ar
-</div>
-
-<p style="text-align: center; font-size: 10px; color: #71717a; margin-top: 30px;">
-  Este es un comprobante de pago generado automáticamente. Guárdalo para tus registros.
-</p>
-@endcomponent
+  <x-mail.boton :url="$panelUrl ?? 'https://www.professional-servers.com.ar/index.html'" texto="Ir al panel de control" />
+  <p style="margin:14px 0 0;font-size:13px;color:#9fb8ac;text-align:center;">¿Algún problema con tu servidor o tus mods? Abrí un ticket desde el panel o respondé este correo.</p>
+</x-mail.ps>

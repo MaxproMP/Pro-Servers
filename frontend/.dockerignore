@@ -1,0 +1,23 @@
+# Contexto de build del servicio frontend (COPY . /usr/share/nginx/html).
+# Todo lo que figura acá queda FUERA de la imagen y por lo tanto fuera del sitio público.
+Dockerfile
+.dockerignore
+.git
+.gitignore
+**/node_modules
+# landing-v2 SÍ viaja (es la página principal); solo se excluye lo que no es del sitio
+landing-v2/_recuperado
+landing-v2/videos
+landing-v2/scripts
+landing-v2/package*.json
+landing-v2/node_modules
+# Entrada vieja archivada: queda en el repo pero no se sirve
+Entrada.legacy.html
+design-system
+components
+**/_ds
+**/uploads
+**/.thumbnail
+**/*.md
+# Excepción: la licencia MIT de cult-ui debe viajar con el código copiado
+!cult-ui/LICENSE.md

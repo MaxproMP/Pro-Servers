@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" class="pg-admin">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -32,6 +32,7 @@ body[data-role="admin"] .only-ceo, body[data-role="usuario"] .only-admin{display
 /* Gate */
 .gate{position:fixed;inset:0;z-index:9000;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:var(--mu);text-align:center;padding:24px}
 .gate b{color:var(--tx);font-size:20px}
+.gate img{width:72px;height:72px;border-radius:18px;margin-bottom:6px}
 
 /* Topbar */
 .topbar{position:fixed;inset:0 0 auto 0;height:var(--top);z-index:50;display:flex;align-items:center;gap:16px;padding:0 18px;background:rgba(11,13,19,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--bd)}
@@ -59,13 +60,6 @@ body[data-role="admin"] .only-ceo, body[data-role="usuario"] .only-admin{display
 .badge.soporte{color:var(--am);border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.1)}
 
 /* Sidebar */
-.side{position:fixed;top:var(--top);bottom:0;left:0;width:var(--side);z-index:40;padding:14px 10px;display:flex;flex-direction:column;gap:4px;background:var(--sf);border-right:1px solid var(--bd)}
-.side button{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid transparent;border-radius:9px;background:none;cursor:pointer;color:var(--mu);font-weight:600;text-align:left}
-.side button svg{width:calc(17px * var(--ps-scale,1));height:calc(17px * var(--ps-scale,1));flex:none;transition:width .18s,height .18s}
-.side button:hover{color:var(--tx);background:rgba(255,255,255,.04)}
-.side button.on{color:var(--tx);background:rgba(139,92,246,.12);border-color:rgba(139,92,246,.35)}
-.side .sp{flex:1}
-.side .me{font-size:11px;color:var(--mu);padding:8px 12px;word-break:break-all}
 
 /* Layout */
 main{margin:var(--top) 0 0 var(--side);padding:22px 24px 60px;min-height:calc(100vh - var(--top))}
@@ -177,10 +171,7 @@ pre.log{background:#000;border:1px solid var(--bd);border-radius:8px;padding:8px
 @media (max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.pills,.mini{display:none}.span7,.span5,.span6,.span8,.span4{grid-column:span 12}.desk{grid-template-columns:1fr;height:auto}.desk .card{min-height:360px}}
 @media (max-width:900px){
   :root{--side:0px}
-  .side{top:auto;bottom:0;left:0;right:0;width:100%;height:58px;flex-direction:row;overflow-x:auto;padding:6px;border-right:0;border-top:1px solid var(--bd)}
-  .side button{flex:1;justify-content:center;padding:8px;flex-direction:column;gap:2px;font-size:11px;min-width:64px}
-  .side .sp,.side .me{display:none}
-  main{margin-left:0;padding:16px 14px 80px}
+  main{margin-left:0;padding:16px 16px 40px}
   .bc{display:none}.kpis{grid-template-columns:1fr 1fr}.actions .btn.ghost{display:none}
 }
 @media (max-width:560px){.kpis{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.brand b{display:none}}
@@ -188,16 +179,18 @@ pre.log{background:#000;border:1px solid var(--bd);border-radius:8px;padding:8px
 <link rel="stylesheet" href="/assets/proservers-motion.css">
 <script src="/assets/proservers-motion.js"></script>
 <link rel="stylesheet" href="/assets/proservers-footer.css">
+<link rel="stylesheet" href="/assets/proservers-glass.css?v=2026-10-22-sidebar">
 <script src="/assets/proservers-footer.js" defer></script>
 </head>
 <body data-role="">
 
-<div class="gate" id="gate"><b>ProServers Panel Admin</b><span id="gate-msg">Verificando credenciales…</span></div>
+<div class="gate" id="gate"><img src="/landing-v2/img/logo-128.png" alt="ProServers" width="72" height="72"><b>ProServers Panel Admin</b><span id="gate-msg">Verificando credenciales…</span></div>
 
 <header class="topbar">
+  <button class="btn ghost" id="side-toggle" type="button" aria-expanded="false" aria-controls="side" aria-label="Abrir menú"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <div class="brand" id="brand-btn" title="Ir a crear un servidor"><img src="/img/favicon.ico" alt=""><span>ProServers</span><b>Panel Admin</b></div>
   <div class="pills">
-    <span class="pill" id="pill-docker"><i class="dot"></i>Docker Engine</span>
+    <span class="pill" id="pill-docker"><i class="dot"></i>Motor de contenedores</span>
     <span class="pill" id="pill-sql"><i class="dot"></i>SQL Server 3FN</span>
     <span class="pill" id="pill-mongo"><i class="dot"></i>MongoDB Atlas</span>
   </div>
@@ -218,13 +211,64 @@ pre.log{background:#000;border:1px solid var(--bd);border-radius:8px;padding:8px
   </div>
 </header>
 
-<nav class="side ps-dock ps-dock-icons" id="side" aria-label="Módulos">
-  <button data-mod="m1" class="ps-dock-item on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/></svg>Comando</button>
-  <button data-mod="m2" class="ps-dock-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 100-6M22 20c0-3-2-5-5-5"/></svg>Cuentas</button>
-  <button data-mod="m3" class="ps-dock-item only-admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>Contabilidad</button>
-  <button data-mod="m4" class="ps-dock-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 01-11.6 7.1L3 21l1.9-6.4A8 8 0 1121 12z"/></svg>Soporte</button>
-  <button data-mod="m5" class="ps-dock-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Catálogo y sistema</button>
-  <div class="sp"></div>
+<nav class="side" id="side" aria-label="Módulos">
+  <div class="menu">
+  <section class="sec" data-key="direccion" data-roles="ceo" data-open="true">
+    <button class="sec-head" type="button" aria-expanded="true" aria-controls="b-direccion">Dirección<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="sec-body" id="b-direccion"><div>
+      <button class="item" type="button" data-item="resumen" data-mod="m6" data-anchor="" data-roles="ceo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Resumen ejecutivo</span></button>
+      <button class="item" type="button" data-item="reportes" data-mod="m6" data-anchor="" data-roles="ceo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span>Reportes (CSV)</span></button>
+      <button class="item" type="button" hidden style="display:none" data-item="aprob" data-mod="m6" data-anchor="" data-roles="ceo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg><span>Aprobaciones pendientes<small>Pendiente (backend)</small></span></button>
+      <button class="item" type="button" hidden style="display:none" data-item="decis" data-mod="m6" data-anchor="" data-roles="ceo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Historial de decisiones<small>Pendiente (backend)</small></span></button>
+    </div></div>
+  </section>
+  <section class="sec" data-key="operacion" data-roles="ceo,admin" data-open="true">
+    <button class="sec-head" type="button" aria-expanded="true" aria-controls="b-operacion">Operación<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="sec-body" id="b-operacion"><div>
+      <button class="item" type="button" data-item="comando" data-mod="m1" data-anchor="" data-roles="ceo,admin"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg><span>Comando</span></button>
+      <button class="item" type="button" data-item="servidores" data-mod="m1" data-anchor="c-fleet" data-roles="ceo,admin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></svg><span>Servidores</span></button>
+      <button class="item" type="button" data-item="cuentas" data-mod="m2" data-anchor="" data-roles="ceo,admin"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 100-6M22 20c0-3-2-5-5-5"/></svg><span>Cuentas</span></button>
+      <button class="item" type="button" data-item="catalogo" data-mod="m5" data-anchor="c-plans" data-roles="ceo,admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1"/></svg><span>Catálogo y precios</span></button>
+    </div></div>
+  </section>
+  <section class="sec" data-key="administracion" data-roles="ceo,admin" data-open="true">
+    <button class="sec-head" type="button" aria-expanded="true" aria-controls="b-administracion">Administración<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="sec-body" id="b-administracion"><div>
+      <button class="item" type="button" data-item="staff" data-mod="m5" data-anchor="c-staff" data-roles="ceo,admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><span>Staff y permisos</span></button>
+      <button class="item" type="button" data-item="auditoria" data-mod="m5" data-anchor="c-audit" data-roles="ceo,admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Auditoría</span></button>
+      <button class="item" type="button" data-item="mantenimiento" data-mod="m5" data-anchor="c-maint" data-roles="ceo,admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 005 5L21 13l-8 8-4-4 8-8zM9 17l-5 5"/></svg><span>Mantenimiento</span></button>
+    </div></div>
+  </section>
+  <section class="sec" data-key="finanzas" data-roles="ceo,admin" data-open="true">
+    <button class="sec-head" type="button" aria-expanded="true" aria-controls="b-finanzas">Finanzas<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="sec-body" id="b-finanzas"><div>
+      <button class="item" type="button" data-item="conta" data-mod="m3" data-anchor="" data-roles="ceo,admin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg><span>Contabilidad</span></button>
+    </div></div>
+  </section>
+  <section class="sec" data-key="soporte" data-roles="ceo,admin,soporte" data-open="true">
+    <button class="sec-head" type="button" aria-expanded="true" aria-controls="b-soporte">Soporte<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="sec-body" id="b-soporte"><div>
+      <button class="item" type="button" data-item="tickets" data-mod="m4" data-anchor="" data-roles="ceo,admin,soporte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L3 21l1.9-6.4A8 8 0 1121 12z"/></svg><span>Tickets por estado y prioridad</span></button>
+      <button class="item" type="button" data-item="ficha" data-mod="m2" data-anchor="" data-roles="ceo,admin,soporte"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Ficha rápida del cliente</span></button>
+      <button class="item" type="button" data-item="nodos" data-mod="m1" data-anchor="c-fleet" data-roles="soporte"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></svg><span>Nodos (solo lectura)</span></button>
+      <button class="item" type="button" hidden style="display:none" data-item="plantillas" data-mod="m6" data-anchor="" data-roles="ceo,admin,soporte"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Plantillas de respuesta<small>Pendiente (backend)</small></span></button>
+    </div></div>
+  </section>
+  <section class="sec" data-key="transversal" data-roles="ceo,admin,soporte" data-open="true">
+    <button class="sec-head" type="button" aria-expanded="true" aria-controls="b-transversal">Transversal<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="sec-body" id="b-transversal"><div>
+      <button class="item" type="button" hidden style="display:none" data-item="notif" data-mod="m6" data-anchor="" data-roles="ceo,admin,soporte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10 21a2 2 0 004 0"/></svg><span>Notificaciones<small>Pendiente (backend)</small></span></button>
+      <button class="item" type="button" hidden style="display:none" data-item="seguridad" data-mod="m6" data-anchor="" data-roles="ceo,admin,soporte"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><span>Seguridad<small>Pendiente (backend)</small></span></button>
+    </div></div>
+  </section>
+  </div>
+  <div class="foot" id="node-foot" aria-label="Estado de los nodos" aria-live="polite">
+    <div class="row"><span><i class="dot" id="nf-dot"></i>Demonio de nodos</span><b id="nf-ping">Sin datos</b></div>
+    <div class="row"><span>Nodos en línea</span><b id="nf-on">Sin datos</b></div>
+    <div class="row"><span>Detenidos</span><b id="nf-off">Sin datos</b></div>
+    <div class="row"><span>Última revisión</span><b id="nf-t">Sin datos</b></div>
+  </div>
+  <label class="devrole" id="devrole" hidden>Rol (solo desarrollo)<select id="dev-role" aria-label="Rol para ver el menú"><option value="ceo">ceo</option><option value="admin">admin (director)</option><option value="soporte">soporte</option></select></label>
   <div class="me" id="me"></div>
 </nav>
 
@@ -232,7 +276,7 @@ pre.log{background:#000;border:1px solid var(--bd);border-radius:8px;padding:8px
 <div class="ps-xfade" id="mods">
   <!-- MÓDULO 1 -->
   <section class="mod ps-pane is-active" id="m1">
-    <div class="mh"><div><h1>Centro de comando</h1><p>Telemetría real del host, Docker y SQL Server.</p></div></div>
+    <div class="mh"><div><h1>Centro de comando</h1><p>Telemetría real del host, los contenedores y SQL Server.</p></div></div>
     <div class="kpis ps-focus-group" id="kpis"></div>
     <div class="bento">
       <div class="card span7">
@@ -251,7 +295,7 @@ pre.log{background:#000;border:1px solid var(--bd);border-radius:8px;padding:8px
       </div>
       <div class="card span6 only-admin"><div class="chd"><h2>Ingresos, últimos 6 meses</h2><span class="sub">pagos completados</span></div><div class="chart-box" id="box-chart-rev"><canvas id="chart-rev"></canvas></div></div>
       <div class="card span6 only-admin"><div class="chd"><h2>Suscripciones por plan</h2><span class="sub">SQL Server</span></div><div class="chart-box" id="box-chart-plans"><canvas id="chart-plans"></canvas></div></div>
-      <div class="card span12">
+      <div class="card span12" id="c-fleet">
         <div class="chd"><h2>Flota de nodos</h2>
           <div class="tools"><input id="f-q" placeholder="Buscar nodo, dueño o plan" aria-label="Buscar nodo">
             <select id="f-state" aria-label="Estado"><option value="">Todos</option><option value="running">En línea</option><option value="stopped">Detenidos</option><option value="frozen">Zona de Hielo</option><option value="missing">Sin contenedor</option></select></div></div>
@@ -299,19 +343,34 @@ pre.log{background:#000;border:1px solid var(--bd);border-radius:8px;padding:8px
   <section class="mod ps-pane" id="m5">
     <div class="mh"><div><h1>Catálogo, staff y sistema</h1><p>Oferta comercial en vivo, roles, auditoría y mantenimiento.</p></div></div>
     <div class="bento">
-      <div class="card span12 only-admin"><div class="chd"><h2>Planes (SQL Server)</h2><span class="sub">Los cambios se aplican al guardar cada fila.</span></div>
+      <div class="card span12 only-admin" id="c-plans"><div class="chd"><h2>Planes (SQL Server)</h2><span class="sub">Los cambios se aplican al guardar cada fila. Historial de cambios de precios: <span class="pend">Pendiente (backend)</span></span></div>
         <div class="tw"><table><thead><tr><th>Plan</th><th>Precio USD/mes</th><th>RAM MB</th><th>CPU</th><th>Disco GB</th><th>Visible</th><th class="r"></th></tr></thead><tbody id="plans-body"></tbody></table></div></div>
-      <div class="card span5"><div class="chd"><h2>Staff</h2></div>
+      <div class="card span12 only-admin"><div class="chd"><h2>Personalización de Portada</h2><span class="sub" id="vid-sub">Video de fondo del acceso. Sin valor se usa el video local.</span></div>
+        <div class="row" style="align-items:flex-end"><label class="f" style="flex:1;min-width:240px">Enlace o ID de YouTube<input id="vid-in" maxlength="255" autocomplete="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=..."></label>
+          <button class="btn pri" id="vid-save">Guardar video</button><button class="btn ghost" id="vid-local">Usar video local</button></div>
+        <p class="sub" id="vid-msg" role="status" style="margin-top:8px"></p>
+        <div id="vid-box" style="margin-top:12px;max-width:440px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;display:none"><iframe id="vid-prev" title="Vista previa del video de portada" style="width:100%;height:100%;border:0" allow="encrypted-media" loading="lazy"></iframe></div>
+      </div>
+      <div class="card span5" id="c-staff"><div class="chd"><h2>Staff y permisos</h2></div>
         <form class="row only-ceo" id="staff-form" style="margin-bottom:12px"><label class="f" style="flex:1">Correo<input id="staff-email" type="email" required placeholder="persona@correo.com"></label>
           <label class="f">Rol<select id="staff-role"><option value="soporte">Soporte</option><option value="admin">Admin</option></select></label><button class="btn pri" type="submit">Asignar</button></form>
         <div class="tw"><table><tbody id="staff-body"></tbody></table></div></div>
-      <div class="card span7"><div class="chd"><h2>Auditoría en vivo (MongoDB)</h2><span class="sub" id="audit-sub"></span></div><div class="term mono" id="audit-term"></div></div>
-      <div class="card span12 only-admin"><div class="chd"><h2>Mantenimiento</h2></div>
-        <div class="row"><button class="btn am" id="btn-prune">Purgar imágenes huérfanas de Docker</button>
+      <div class="card span7" id="c-audit"><div class="chd"><h2>Auditoría en vivo (MongoDB)</h2><span class="sub" id="audit-sub"></span></div>
+        <div class="tools afilt"><input id="au-user" placeholder="Usuario o actor" aria-label="Filtrar por usuario"><input id="au-act" placeholder="Acción" aria-label="Filtrar por acción"><input id="au-from" type="date" aria-label="Desde"><input id="au-to" type="date" aria-label="Hasta"></div>
+        <p class="sub" style="margin:6px 0">Los filtros se aplican sobre los eventos ya cargados. Filtros en el servidor: <span class="pend">Pendiente (backend)</span></p>
+        <div class="term mono" id="audit-term"></div></div>
+      <div class="card span12 only-admin" id="c-maint"><div class="chd"><h2>Mantenimiento</h2></div>
+        <div class="row"><button class="btn am" id="btn-prune">Purgar imágenes huérfanas</button>
           <button class="btn danger only-ceo" id="btn-seed">Datos de prueba en SQL Server</button>
           <button class="btn danger only-ceo" id="btn-mongo">Eventos huérfanos en MongoDB</button></div>
-        <p class="sub" style="margin-top:10px">La purga solo elimina imágenes sin etiqueta y nunca toca contenedores ni volúmenes de clientes.</p></div>
+        <p class="sub" style="margin-top:10px">La purga solo elimina imágenes sin etiqueta y nunca toca contenedores ni volúmenes de clientes. Backups: <span class="pend">Pendiente (backend)</span></p></div>
     </div>
+  </section>
+
+  <!-- PANEL GENERAL: resumen, reportes y secciones sin backend -->
+  <section class="mod ps-pane" id="m6">
+    <div class="mh"><div><h1 id="v-title"></h1><p id="v-sub"></p></div></div>
+    <div id="v-body"></div>
   </section>
 </div>
 </main>
@@ -374,6 +433,19 @@ const ask = (title, text, label = 'Confirmar', kind = 'danger') => new Promise(r
   title, body: `<p>${esc(text)}</p>`,
   actions: [{ label: 'Cancelar', onClick: () => { res(false); } }, { label, kind, onClick: () => { res(true); } }]
 }));
+/* Acciones destructivas: confirmación en dos pasos (aviso y luego escribir CONFIRMAR) */
+async function ask2(title, text, label = 'Confirmar', kind = 'danger') {
+  if (!await ask(title, text, 'Continuar', kind)) return false;
+  return new Promise(res => {
+    const el = modal({
+      title: title + ' · paso 2 de 2', body: `<p>Escribe <b>CONFIRMAR</b> para ${esc(label.toLowerCase())}.</p><label class="f">Confirmación<input id="ask2-in" autocomplete="off" spellcheck="false" aria-label="Escribe CONFIRMAR"></label>`,
+      actions: [{ label: 'Cancelar', onClick: () => { res(false); } }, { label, kind, onClick: (o) => { if ($('#ask2-in', o).value.trim().toUpperCase() !== 'CONFIRMAR') return false; res(true); } }]
+    });
+    const ok = $('.dact button:last-child', el), inp = $('#ask2-in', el); ok.disabled = true;
+    inp.addEventListener('input', () => { ok.disabled = inp.value.trim().toUpperCase() !== 'CONFIRMAR'; });
+    inp.focus();
+  });
+}
 function drawer(title, html) { $('#drawer-title').textContent = title; $('#drawer-body').innerHTML = html; $('#drawer').classList.add('open'); }
 const closeDrawer = () => $('#drawer').classList.remove('open');
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawer(); $$('.ov').forEach(o => o.remove()); } });
@@ -549,6 +621,7 @@ function paintTop() {
   up('#pill-docker', S.live ? S.live.dockerUp : (S.liveErr ? false : null));
   up('#pill-sql', S.sqlOk ?? null);
   up('#pill-mongo', S.stats ? S.stats.auditoria_24h !== null : null);
+  paintNodeFoot();
   const h = S.live?.host;
   for (const [id, p] of [['cpu', h?.cpuPct], ['ram', h?.ramPct]]) {
     const bar = $('#tb-' + id); bar.style.width = (p ?? 0) + '%'; bar.style.background = meterColor(p ?? 0);
@@ -559,7 +632,7 @@ function paintLive() {
   const d = S.live, H = S.hist;
   if (!d) { $('#fleet-body').innerHTML = `<tr><td colspan="8" class="empty">Telemetría no disponible: ${esc(S.liveErr || 'sin datos')}</td></tr>`; return; }
   const h = d.host, run = d.servers.filter(s => s.isRunning).length;
-  setK('nodes', `${run} / ${d.servers.length}`, `${d.servers.filter(s => nodeState(s) === 'frozen').length} en Zona de Hielo`);
+  setK('nodes', d.servers.length ? `${run} / ${d.servers.length}` : 'Sin nodos registrados', d.servers.length ? `${d.servers.filter(s => nodeState(s) === 'frozen').length} en Zona de Hielo` : 'Aún no hay servidores desplegados');
   setSpark('sp-nodes', H.nodes);
   setK('host', num(h.cpuPct, 1) + '%', `RAM ${num(h.ramUsedMb / 1024, 1)} / ${num(h.ramTotalMb / 1024, 1)} GB · Disco ${num(h.diskPct, 0)}%`);
   setSpark('sp-host', H.cpu);
@@ -569,7 +642,7 @@ function paintLive() {
     + row('RAM', h.ramPct, `${num(h.ramUsedMb)} / ${num(h.ramTotalMb)} MB`)
     + row('Disco /', h.diskPct, `${num(h.diskUsedGb, 1)} / ${num(h.diskTotalGb, 1)} GB`)
     + `<div class="sub" style="display:flex;justify-content:space-between"><span>Uptime del host</span><span class="num">${uptime(h.uptimeSec)}</span></div>`
-    + `<div class="sub" style="display:flex;justify-content:space-between;margin-top:3px"><span>Latencia Docker</span><span class="num">${h.dockerPingMs ?? '–'} ms</span></div>`;
+    + `<div class="sub" style="display:flex;justify-content:space-between;margin-top:3px"><span>Latencia del motor</span><span class="num">${h.dockerPingMs ?? '–'} ms</span></div>`;
   $('#core-sub').textContent = `${d.servers.length} nodos · ${run} en línea`;
   Fleet3D.set(d.servers); paintFleet();
 }
@@ -609,7 +682,9 @@ async function nodeAction(id, act) {
     if (!await ask(on ? 'Zona de Hielo' : 'Descongelar cuenta', `${on ? 'Se bloqueará la cuenta y se detendrán los contenedores de' : 'Se reactivará la cuenta de'} ${s.owner.username}.`, on ? 'Congelar' : 'Descongelar', 'cy')) return;
     await api('POST', `/clients/${s.owner.id}/freeze`, { freeze: on }); toast(on ? 'Cuenta congelada.' : 'Cuenta descongelada.', 'ok');
   } else {
-    if (['stop', 'delete'].includes(act) && !await ask(act === 'delete' ? 'Eliminar nodo' : 'Detener nodo', act === 'delete' ? `Se eliminarán los contenedores y los datos de ${s.name || s.id}. No se puede deshacer.` : `Se detendrá ${s.name || s.id}.`, act === 'delete' ? 'Eliminar' : 'Detener', act === 'delete' ? 'danger' : 'am')) return;
+    if (act === 'stop' && !await ask('Detener nodo', `Se detendrá ${s.name || s.id}.`, 'Detener', 'am')) return;
+    if (act === 'delete' && !await ask2('Eliminar nodo', `Se eliminarán los contenedores y los datos de ${s.name || s.id}. No se puede deshacer.`, 'Eliminar', 'danger')) return;
+    if (act === 'restart' && !await ask2('Reiniciar nodo', `Se reiniciará ${s.name || s.id} y los jugadores conectados se desconectarán.`, 'Reiniciar', 'am')) return;
     await api('POST', '/server-action', { serverId: id, action: act }); toast('Acción aplicada: ' + act, 'ok');
   }
   closeDrawer(); loadLive();
@@ -713,7 +788,7 @@ async function openClient(id) {
       if (act === 'compensate') { const h = +$('#e-horas').value || 24; await api('POST', `/clients/${id}/compensate`, { horas: h }); toast(`+${h} h aplicadas a la suscripción.`, 'ok'); await refresh(); }
       if (act === 'del' || act === 'hard') {
         const hard = act === 'hard';
-        if (!await ask(hard ? 'Borrado físico' : 'Eliminar cuenta', hard ? 'Se borrará al cliente de SQL Server, MongoDB y Firebase. No se puede deshacer.' : 'La cuenta se desactiva y se detiene su infraestructura.', 'Eliminar', 'danger')) return;
+        if (!await ask2(hard ? 'Borrado físico' : 'Eliminar cuenta', hard ? 'Se borrará al cliente de SQL Server, MongoDB y Firebase. No se puede deshacer.' : 'La cuenta se desactiva y se detiene su infraestructura.', 'Eliminar', 'danger')) return;
         const r = await api('DELETE', `/clients/${id}${hard ? '?hard=1' : ''}`); toast(r.motivo || 'Cuenta eliminada (' + r.tipo + ').', 'ok'); closeDrawer(); await loadClients();
       }
     } catch (er) { toast(er.message, 'rd'); }
@@ -817,6 +892,36 @@ async function loadPlans() {
     <td><label class="switch"><input type="checkbox" data-f="visible" ${p.visible ? 'checked' : ''}></label></td>
     <td class="r"><button class="btn sm pri" data-act="save-plan">Guardar</button></td></tr>`).join('');
 }
+/* Mismas reglas que el servidor: watch?v=, youtu.be/, embed/, shorts/, live/ o el ID de 11 caracteres. */
+function idYoutube(texto) {
+  const t = String(texto || '').trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(t)) return t;
+  let u; try { u = new URL(/^https?:\/\//i.test(t) ? t : 'https://' + t); } catch { return null; }
+  if (!/^https?:$/.test(u.protocol)) return null;
+  const host = u.hostname.toLowerCase();
+  const id = host === 'youtu.be' ? u.pathname.split('/')[1]
+    : ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'].includes(host)
+      ? (u.searchParams.get('v') || (u.pathname.match(/^\/(embed|shorts|live)\/([A-Za-z0-9_-]{11})/) || [])[2]) : null;
+  return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+}
+function pintarVideo(id) {
+  $('#vid-box').style.display = id ? '' : 'none';
+  $('#vid-prev').src = id ? `https://www.youtube-nocookie.com/embed/${id}?controls=0&mute=1&rel=0&modestbranding=1` : 'about:blank';
+}
+async function loadVideo() {
+  if (!isAdmin()) return;
+  const d = await fetch('/api/settings/video', { headers: { Accept: 'application/json' } }).then(r => r.ok ? r.json() : null).catch(() => null);
+  $('#vid-in').value = d?.video_id ? `https://youtu.be/${d.video_id}` : ''; pintarVideo(d?.video_id || null);
+  $('#vid-msg').textContent = d?.video_id ? 'Activo: video de YouTube.' : 'Activo: video local por defecto.';
+}
+async function guardarVideo(url) {
+  const id = url ? idYoutube(url) : null;
+  if (url && !id) { $('#vid-msg').className = 'sub'; $('#vid-msg').textContent = 'Eso no parece un enlace de YouTube. Probá con watch?v=…, youtu.be/… o el ID de 11 caracteres.'; $('#vid-msg').style.color = '#fca5a5'; return; }
+  const r = await api('PUT', '/settings/video', { url });
+  $('#vid-in').value = r.video_id ? `https://youtu.be/${r.video_id}` : ''; pintarVideo(r.video_id);
+  $('#vid-msg').style.color = ''; $('#vid-msg').textContent = r.video_id ? 'Guardado. La portada ya usa este video.' : 'Guardado. La portada vuelve al video local.';
+  toast('Portada actualizada.', 'ok');
+}
 async function loadStaff() {
   const d = await api('GET', '/staff/list');
   $('#staff-body').innerHTML = `<tr><td>${CEO_EMAIL}</td><td><span class="b ceo">ceo</span></td><td></td></tr>` + d.staff.map(s => `<tr><td>${esc(s.email)}</td><td><span class="b ${ROLE_B[s.role]}">${esc(s.role)}</span></td>
@@ -825,7 +930,16 @@ async function loadStaff() {
 async function loadAudit() {
   const term = $('#audit-term');
   try {
-    const d = await api('GET', '/audit'), pin = term.scrollHeight - term.scrollTop - term.clientHeight < 40;
+    const d = await api('GET', '/audit'); S.audit = d.events; paintAudit(); return;
+  } catch (e) { term.innerHTML = `<div class="t">MongoDB no disponible: ${esc(e.message)}</div>`; }
+}
+function paintAudit() {
+  const term = $('#audit-term'), d = { events: S.audit || [] };
+  const u = $('#au-user').value.trim().toLowerCase(), a = $('#au-act').value.trim().toLowerCase(), f = $('#au-from').value, t = $('#au-to').value;
+  d.events = d.events.filter(e => (!u || `${e.actor_type}:${e.actor_id || ''}`.toLowerCase().includes(u)) && (!a || String(e.event).toLowerCase().includes(a))
+    && (!f || String(e.created_at).slice(0, 10) >= f) && (!t || String(e.created_at).slice(0, 10) <= t));
+  const pin = term.scrollHeight - term.scrollTop - term.clientHeight < 40;
+  try {
     term.innerHTML = d.events.slice().reverse().map(e => `<div><span class="t">${esc(fdate(e.created_at))}</span> <span class="e">${esc(e.event)}</span> <span class="a">${esc(e.actor_type)}${e.actor_id ? ':' + esc(e.actor_id) : ''}</span>${e.server_id ? ' ' + esc(e.server_id) : ''} <span class="t">${esc(JSON.stringify(e.payload || {}).slice(0, 140))}</span></div>`).join('') || '<div class="t">Sin eventos registrados.</div>';
     if (pin) term.scrollTop = term.scrollHeight;
     $('#audit-sub').textContent = `${d.events.length} ${d.events.length === 1 ? "evento reciente" : "eventos recientes"}`;
@@ -846,7 +960,7 @@ async function openCleanup(kinds) {
         ? `<ul class="mono" style="margin:8px 0 10px 16px;font-size:11px">${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul><button class="btn danger" data-go>Aplicar (${items.length})</button>`
         : '<p style="margin-top:8px"><span class="b ok">Nada que limpiar</span></p>');
       $('[data-go]', box)?.addEventListener('click', async (ev) => {
-        if (!await ask(d.title, `Se aplicarán ${items.length} cambios. ${k === 'mongo' ? 'No se pueden deshacer.' : ''}`, 'Aplicar')) return;
+        if (!await ask2(d.title, `Se aplicarán ${items.length} cambios. ${k === 'mongo' ? 'No se pueden deshacer.' : ''}`, 'Aplicar')) return;
         try { await api('POST', d.path, { apply: true }); toast(d.title + ': limpieza aplicada.', 'ok'); ev.target.remove(); loadStats(); loadClients().catch(() => {}); }
         catch (er) { toast(er.message, 'rd'); }
       });
@@ -854,21 +968,117 @@ async function openCleanup(kinds) {
   }
 }
 
+/* ---------- menú lateral por secciones ---------- */
+const MENU_KEY = 'ps-admin-sidebar';
+const viewRole = () => S.viewRole || S.role;
+function paintMenu() {
+  const r = viewRole();
+  $$('#side .item').forEach(b => { b.hidden = !b.dataset.roles.split(',').includes(r); });
+  $$('#side .sec').forEach(sec => { sec.hidden = !sec.dataset.roles.split(',').includes(r) || !$$('.item', sec).some(b => !b.hidden); });
+}
+const sideOpen = (on) => { document.body.classList.toggle('side-open', on); $('#side-toggle').setAttribute('aria-expanded', String(on)); };
+function bindMenu() {
+  let st = {}; try { st = JSON.parse(localStorage.getItem(MENU_KEY) || '{}') || {}; } catch (e) { st = {}; }
+  $$('#side .sec').forEach(sec => {
+    const key = sec.dataset.key, btn = $('.sec-head', sec);
+    const set = (open) => { sec.dataset.open = String(open); btn.setAttribute('aria-expanded', String(open)); st[key] = open; try { localStorage.setItem(MENU_KEY, JSON.stringify(st)); } catch (e) {} };
+    if (key in st) { sec.dataset.open = String(!!st[key]); btn.setAttribute('aria-expanded', String(!!st[key])); }
+    btn.addEventListener('click', () => set(sec.dataset.open !== 'true'));
+  });
+  $$('#side .item').forEach(b => b.addEventListener('click', () => { go(b.dataset.mod, b.dataset.item, b.dataset.anchor); sideOpen(false); }));
+  $('#side-toggle').onclick = () => sideOpen(!document.body.classList.contains('side-open'));
+  document.addEventListener('click', (e) => { if (document.body.classList.contains('side-open') && !e.target.closest('#side, #side-toggle')) sideOpen(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sideOpen(false); });
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+    const dev = $('#devrole'), sel = $('#dev-role'); dev.hidden = false; sel.value = S.role;
+    sel.onchange = () => { S.viewRole = sel.value; paintMenu(); const first = $('#side .item:not([hidden])'); if (first) go(first.dataset.mod, first.dataset.item, first.dataset.anchor); };
+  }
+}
+
+/* ---------- estado de nodos al pie (ping real del demonio + telemetría) ---------- */
+async function pingNodes() {
+  if (document.hidden) return;
+  const t0 = performance.now();
+  try { const r = await fetch('/ping', { cache: 'no-store' }); if (!r.ok) throw new Error('ping'); S.ping = { ok: true, ms: Math.round(performance.now() - t0), at: new Date() }; }
+  catch (e) { S.ping = { ok: false, ms: null, at: new Date() }; }
+  paintNodeFoot();
+}
+function paintNodeFoot() {
+  const p = S.ping, sv = S.live?.servers, on = sv ? sv.filter(x => x.isRunning).length : 0;
+  $('#nf-dot').className = 'dot ' + (p ? (p.ok ? 'up' : 'down') : '');
+  $('#nf-ping').textContent = p ? (p.ok ? `En línea · ${p.ms} ms` : 'Sin respuesta') : 'Sin datos';
+  $('#nf-on').textContent = sv ? (sv.length ? `${on} / ${sv.length}` : 'Sin nodos registrados') : 'Sin datos';
+  $('#nf-off').textContent = sv ? (sv.length ? String(sv.length - on) : '—') : 'Sin datos';
+  $('#nf-t').textContent = p ? p.at.toLocaleTimeString('es-AR') : 'Sin datos';
+}
+
+/* ---------- panel general: resumen, reportes y secciones sin backend ---------- */
+const PEND = {
+  aprob: ['Aprobaciones pendientes', 'Solicitudes que esperan la decisión de la dirección.'],
+  decis: ['Historial de decisiones', 'Registro de las aprobaciones y rechazos de la dirección.'],
+  plantillas: ['Plantillas de respuesta', 'Respuestas predefinidas para los tickets.'],
+  notif: ['Notificaciones', 'Nodo caído, cobro fallido y ticket sin respuesta.'],
+  seguridad: ['Seguridad', 'Sesiones activas y estado de 2FA para CEO y directores.']
+};
+const pendingCard = (what) => `<div class="card"><span class="b am">Pendiente (backend)</span><p style="margin-top:10px">${esc(what)}</p><p class="sub" style="margin-top:6px">El servidor todavía no ofrece este dato, por eso no se muestra nada simulado.</p><div class="empty">Sin datos</div></div>`;
+async function renderPanel(item) {
+  const T = $('#v-title'), U = $('#v-sub'), B = $('#v-body');
+  if (PEND[item]) { T.textContent = PEND[item][0]; U.textContent = 'Pendiente de desarrollo en el servidor.'; B.innerHTML = pendingCard(PEND[item][1]); return; }
+  if (item === 'reportes') {
+    T.textContent = 'Reportes'; U.textContent = 'Exportación CSV en el navegador, con los datos que ya devuelve el servidor.';
+    B.innerHTML = `<div class="vgrid">${[['cuentas', 'Cuentas', 'Todas las cuentas con rol, estado, plan y seguridad.'], ['pagos', 'Pagos', 'Libro mayor de pagos.'], ['reembolsos', 'Reembolsos', 'Reembolsos solicitados y su estado.'], ['nodos', 'Nodos', 'Estado actual de los nodos.']]
+      .map(([k, n, d]) => `<div class="card"><h2>${n}</h2><p class="sub" style="margin:6px 0 12px">${d}</p><button class="btn pri" type="button" data-csv="${k}">Exportar CSV</button></div>`).join('')}</div>`;
+    return;
+  }
+  T.textContent = 'Resumen ejecutivo'; U.textContent = 'Solo datos reales de SQL Server, MongoDB y la telemetría.';
+  B.innerHTML = '<div class="empty">Cargando…</div>';
+  if (!S.stats) await loadStats();
+  const d = S.stats; if (!d) { B.innerHTML = '<div class="card"><div class="empty">Sin datos</div></div>'; return; }
+  const f = d.financiero, t = (l, v, sub = '') => `<div class="card kpi"><div class="l">${l}</div><div class="v num" style="font-size:22px">${v}</div><div class="s">${sub}</div></div>`;
+  B.innerHTML = `<div class="vgrid">` + t('Clientes', num(d.clientes.total), `${d.clientes.con_plan} con plan · ${d.clientes.sin_plan} sin plan`)
+    + t('Suscripciones activas', num(d.suscripciones_activas), `${num(d.conversion_pct, 1)}% de conversión`)
+    + t('Tickets abiertos', num(d.tickets.abiertos), `${d.tickets.cerrados} cerrados`)
+    + t('Zona de Hielo', num(d.clientes.zona_hielo), 'cuentas congeladas')
+    + t('MRR', f ? money(f.mrr) : 'Sin datos', f ? `Facturado este mes: ${money(f.facturado_mes)}` : '')
+    + t('Eventos de auditoría (24 h)', d.auditoria_24h == null ? 'Sin datos' : num(d.auditoria_24h)) + '</div>';
+}
+const csvCell = (v) => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+function downloadCsv(name, head, rows) {
+  if (!rows.length) return toast('Sin datos para exportar.', 'am');
+  const a = document.createElement('a'), txt = '\ufeff' + [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n');
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  toast(`${name}.csv exportado (${rows.length} filas).`, 'ok');
+}
+async function exportCsv(kind) {
+  if (kind === 'cuentas') { if (!S.clients.length) await loadClients(); return downloadCsv('cuentas', ['id', 'usuario', 'correo', 'rol', 'estado', 'plan', 'servidor', 'pagos', 'tickets', '2fa', 'alta'], S.clients.map(c => [c.id, c.username, c.email, c.rol, c.estado, c.plan?.nombre, c.server?.id, c.pagos_count, c.tickets_count, c.has_2fa ? 'si' : 'no', c.created_at])); }
+  if (kind === 'nodos') { if (!S.live) await loadLive(); return downloadCsv('nodos', ['id', 'nombre', 'dueño', 'plan', 'estado', 'cpu_pct', 'ram_mb', 'ram_limite_mb', 'puerto'], (S.live?.servers || []).map(v => [v.id, v.name, v.owner?.email, v.owner?.plan, v.isRunning ? 'en línea' : 'detenido', v.cpuPct, v.ramMb, v.ramLimitMb, v.port])); }
+  if (!S.acct) S.acct = await api('GET', '/accounting');
+  if (kind === 'pagos') return downloadCsv('pagos', ['id', 'fecha', 'usuario', 'correo', 'plan', 'pasarela', 'medio', 'estado', 'monto', 'transaccion'], S.acct.pagos.map(p => [p.id, p.fecha, p.cliente?.username, p.cliente?.email, p.plan, p.pasarela_pago, p.medio_pago, p.estado, p.monto, p.transaccion_id]));
+  if (kind === 'reembolsos') return downloadCsv('reembolsos', ['id', 'pago', 'cliente', 'motivo', 'estado', 'fecha', 'monto'], S.acct.reembolsos.map(r => [r.id, r.pago_id, r.cliente_id, r.motivo, r.estado, r.fecha, r.monto]));
+}
+
 /* ---------- navegación y arranque ---------- */
 const safe = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message, 'rd'); } };
-function go(mod) {
-  S.mod = mod; Fleet3D.run(false); Object.values(S.timers).forEach(clearInterval); S.timers = {};
-  PSMotion.crossfade($('#mods'), $('#' + mod)); $$('#side button').forEach(b => b.classList.toggle('on', b.dataset.mod === mod));
+const MOD_ITEM = { m1: 'comando', m2: 'cuentas', m3: 'conta', m4: 'tickets', m5: 'catalogo' };
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function go(mod, item = '', anchor = '') {
+  S.mod = mod; S.item = item || MOD_ITEM[mod]; Fleet3D.run(false); Object.values(S.timers).forEach(clearInterval); S.timers = {};
+  PSMotion.crossfade($('#mods'), $('#' + mod));
+  $$('#side .item').forEach(b => { const on = b.dataset.item === S.item; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   closeDrawer(); scrollTo(0, 0);
+  if (mod === 'm6') safe(renderPanel)(S.item);
+  if (anchor) setTimeout(() => $('#' + anchor)?.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' }), 280);
   if (mod === 'm1') { Fleet3D.run(true); paintLive(); loadStats(); }
   if (mod === 'm2') safe(loadClients)();
   if (mod === 'm3') safe(async () => { if (!S.clients.length) await loadClients(); await loadAcct(); })();
-  if (mod === 'm4') { safe(loadTickets)(); S.timers.tk = setInterval(safe(loadTickets), 15000); }
-  if (mod === 'm5') { safe(loadPlans)(); safe(loadStaff)(); safe(loadAudit)(); S.timers.audit = setInterval(safe(loadAudit), 10000); }
+  if (mod === 'm4') { safe(loadTickets)(); S.timers.tk = setInterval(() => { if (!document.hidden) safe(loadTickets)(); }, 3000); }
+  if (mod === 'm5') { safe(loadPlans)(); safe(loadVideo)(); safe(loadStaff)(); safe(loadAudit)(); S.timers.audit = setInterval(safe(loadAudit), 10000); }
 }
 function bind() {
-  $$('#side button').forEach(b => b.onclick = () => go(b.dataset.mod));
-  PSMotion.dock($('#side'), { axis: 'y', max: 1.45, sigma: 46 });
+  bindMenu();
+  ['au-user', 'au-act', 'au-from', 'au-to'].forEach(id => $('#' + id).addEventListener('input', paintAudit));
+  $('#v-body').addEventListener('click', safe(async (e) => { const b = e.target.closest('[data-csv]'); if (b) await exportCsv(b.dataset.csv); }));
   $('#brand-btn').onclick = () => { sessionStorage.setItem('forceUserMode', 'true'); location.href = '/crear.html'; };
   $('#btn-deploy').onclick = () => sessionStorage.setItem('forceUserMode', 'true');
   $('#btn-usermode').onclick = () => { sessionStorage.setItem('forceUserMode', 'true'); location.href = '/index.html'; };
@@ -910,7 +1120,7 @@ function bind() {
     if (a === 'tk-2fa' && await ask('Resetear 2FA', 'Se eliminará el 2FA y las passkeys del cliente y se le avisará por correo.', 'Resetear', 'pri')) {
       const r = await api('POST', `/clients/${b.dataset.id}/recovery`, { mode: 'reset_2fa' }); toast(r.success ? '2FA reseteado y cliente notificado.' : '2FA reseteado, pero el correo no se envió.', r.success ? 'ok' : 'am'); await openTicket(S.ticket.ticket.id);
     }
-    if (a === 'tk-restart') { await api('POST', '/server-action', { serverId: b.dataset.id, action: 'restart' }); toast('Nodo reiniciado.', 'ok'); loadLive(); }
+    if (a === 'tk-restart') { if (!await ask2('Reiniciar nodo', 'Se reiniciará el nodo del cliente y sus jugadores se desconectarán.', 'Reiniciar', 'am')) return; await api('POST', '/server-action', { serverId: b.dataset.id, action: 'restart' }); toast('Nodo reiniciado.', 'ok'); loadLive(); }
     if (a === 'tk-diag') { b.disabled = true; toast('Analizando el log con Mine AI…'); try { await api('POST', `/tickets/${S.ticket.ticket.id}/diagnose`, { serverId: b.dataset.id }); toast('Diagnóstico agregado al ticket.', 'ok'); await openTicket(S.ticket.ticket.id); } finally { b.disabled = false; } }
   });
   $('#plans-body').onclick = safe(async (e) => {
@@ -918,16 +1128,19 @@ function bind() {
     $$('[data-f]', tr).forEach(i => data[i.dataset.f] = i.type === 'checkbox' ? i.checked : +i.value);
     await api('PATCH', '/plans/' + tr.dataset.id, data); toast('Plan actualizado.', 'ok'); S.plans = [];
   });
+  $('#vid-save').onclick = safe(() => guardarVideo($('#vid-in').value.trim()));
+  $('#vid-local').onclick = safe(async () => { if (await ask('Video local', 'La portada vuelve al video que trae ProServers.', 'Usar local')) guardarVideo(''); });
+  $('#vid-in').oninput = () => { const id = idYoutube($('#vid-in').value); if ($('#vid-in').value.trim()) pintarVideo(id); };
   $('#staff-form').onsubmit = safe(async (e) => {
     e.preventDefault(); await api('POST', '/staff/add', { emailToStaff: $('#staff-email').value.trim(), role: $('#staff-role').value });
     toast('Rol asignado.', 'ok'); $('#staff-email').value = ''; loadStaff();
   });
   $('#staff-body').onclick = safe(async (e) => {
-    const b = e.target.closest('[data-act="rm-staff"]'); if (!b || !await ask('Revocar rol', `${b.dataset.email} volverá a ser usuario común.`, 'Revocar')) return;
+    const b = e.target.closest('[data-act="rm-staff"]'); if (!b || !await ask2('Revocar rol', `${b.dataset.email} volverá a ser usuario común.`, 'Revocar')) return;
     await api('POST', '/staff/remove', { emailToRemove: b.dataset.email }); toast('Rol revocado.', 'ok'); loadStaff();
   });
   $('#btn-prune').onclick = safe(async () => {
-    if (!await ask('Purgar Docker', 'Se eliminarán imágenes sin etiqueta. No se tocan contenedores ni volúmenes.', 'Purgar', 'am')) return;
+    if (!await ask2('Purgar imágenes huérfanas', 'Se eliminarán imágenes sin etiqueta. No se tocan contenedores ni volúmenes.', 'Purgar', 'am')) return;
     const r = await api('POST', '/system-prune'); toast(`Purga completa: ${r.imagenesEliminadas} imágenes, ${num(r.espacioLiberadoMb)} MB liberados.`, 'ok');
   });
   $('#btn-seed').onclick = () => openCleanup(['seed']); $('#btn-mongo').onclick = () => openCleanup(['mongo']);
@@ -945,10 +1158,11 @@ onAuthStateChanged(auth, async (u) => {
   document.body.dataset.role = S.role;
   $('#role-badge').textContent = S.role.toUpperCase(); $('#role-badge').classList.add(S.role);
   $('#me').textContent = u.email;
-  buildKpis(); bind();
+  buildKpis(); bind(); paintMenu();
   $('#gate').remove();
-  loadStats(); loadLive(); go('m1');
-  setInterval(loadLive, 5000); setInterval(loadStats, 30000);
+  const start = $('#side [data-item="comando"]:not([hidden])') || $('#side .item:not([hidden])');
+  loadStats(); loadLive(); pingNodes(); go(start.dataset.mod, start.dataset.item);
+  setInterval(loadLive, 5000); setInterval(loadStats, 30000); setInterval(pingNodes, 15000);
 });
 </script>
 <footer data-ps-footer data-compact></footer>
