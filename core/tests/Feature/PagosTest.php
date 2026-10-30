@@ -7,6 +7,8 @@ use App\Models\Suscripcion;
 use App\Services\AuditLogService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\PaymentReceiptMail;
 
 uses(RefreshDatabase::class);
 
@@ -176,4 +178,19 @@ it('Google Pay queda asistido (sin pasarela nativa) y se registra con medio tarj
     $this->postJson('/api/checkout/asistido', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'medio' => 'googlepay'], $this->h)
         ->assertCreated()->assertJsonPath('medio', 'Google Pay');
     expect(Pago::latest('id')->first()->medio_pago)->toBe('tarjeta');
+});
+
+it('al aprobarse el pago se envía el comprobante una sola vez, aunque MP reintente', function () {
+    Mail::fake();
+    $pago = iniciarMp(3);
+    Http::fake([
+        'api.mercadopago.com/v1/payments/555' => Http::response(['status' => 'approved', 'external_reference' => $pago->transaccion_id, 'transaction_amount' => 99999, 'currency_id' => 'ARS', 'payment_type_id' => 'credit_card']),
+        '*' => Http::response(['success' => true]),
+    ]);
+
+    notificarMp('555')->assertOk();
+    notificarMp('555')->assertOk();
+
+    Mail::assertSent(PaymentReceiptMail::class, 1);
+    Mail::assertSent(PaymentReceiptMail::class, fn ($m) => $m->hasTo('pay@gmail.com'));
 });

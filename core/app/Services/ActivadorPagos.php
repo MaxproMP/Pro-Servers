@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Mail\PaymentReceiptMail;
 use App\Models\Pago;
 use App\Models\Suscripcion;
+use App\Support\CorreoFormato;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * Único camino para pasar un pago a "completado" y activar su suscripción.
@@ -35,10 +39,40 @@ final class ActivadorPagos
         });
 
         if ($activado) {
-            $this->aplicarLimites($pago->suscripcion()->with(['cliente', 'plan'])->first());
+            $s = $pago->suscripcion()->with(['cliente', 'plan'])->first();
+            $this->aplicarLimites($s);
+            $this->enviarComprobante($pago->refresh(), $s);
         }
 
         return $activado;
+    }
+
+    /** Correo de factura al activar el plan. Un fallo de correo nunca revierte el pago ya acreditado. */
+    private function enviarComprobante(Pago $pago, ?Suscripcion $s): void
+    {
+        $cliente = $s?->cliente;
+        if (! $cliente?->email || ! $s->plan) {
+            return;
+        }
+        $meses = (int) $s->ciclo_meses;
+        try {
+            Mail::to($cliente->email)->send(new PaymentReceiptMail(
+                nombre: (string) ($cliente->username ?: 'cliente'),
+                factura: '#PS-'.str_pad((string) $pago->id, 6, '0', STR_PAD_LEFT),
+                fecha: CorreoFormato::fecha($pago->fecha_transaccion),
+                metodo: ucfirst((string) ($pago->medio_pago ?: $pago->pasarela_pago)),
+                plan: 'Plan '.ucfirst($s->plan->nombre),
+                precio: '$'.number_format((float) $pago->monto, 2, '.', '').' USD',
+                periodo: $meses.' '.($meses === 1 ? 'mes' : 'meses'),
+                incluye: array_values(array_filter([
+                    $s->plan->memoria_mb ? ($s->plan->memoria_mb / 1024).' GB de RAM' : null,
+                    $s->plan->cpu_cores ? $s->plan->cpu_cores.' vCPU' : null,
+                    $s->plan->almacenamiento_gb ? $s->plan->almacenamiento_gb.' GB de disco' : null,
+                ])),
+            ));
+        } catch (\Throwable $e) {
+            Log::warning('No se pudo enviar el comprobante de pago', ['pago' => $pago->id, 'error' => $e->getMessage()]);
+        }
     }
 
     /** Activa (o renueva) la suscripción por su ciclo y da de baja pruebas que quedaran abiertas. */

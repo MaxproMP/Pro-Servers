@@ -1,4 +1,4 @@
-<x-mail.ps titulo="Tu comprobante de pago" previa="Recibimos tu pago. Acá está el detalle de tu compra." :nombre="$nombre ?? null">
+<x-mail.ps pie="pago" titulo="Tu comprobante de pago" previa="Recibimos tu pago. Acá está el detalle de tu compra." :nombre="$nombre ?? null">
   <p style="margin:0 0 12px;">Tu pago se procesó con éxito. Gracias por confiar en <strong style="color:#e8f5ef;">Professional Servers</strong> para tu comunidad de Minecraft.</p>
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:20px 0;border-collapse:collapse;border:1px solid #0f3c2c;">
     <tr><td colspan="3" align="center" bgcolor="#10241c" style="background-color:#10241c;border:1px solid #0f3c2c;padding:12px 14px;font-size:13px;font-weight:700;letter-spacing:1px;color:#34d399;">🧾 FACTURA DE COMPRA</td></tr>

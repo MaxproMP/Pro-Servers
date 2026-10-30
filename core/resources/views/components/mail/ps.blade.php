@@ -1,4 +1,4 @@
-@props(['titulo', 'previa' => '', 'nombre' => null])
+@props(['titulo', 'previa' => '', 'nombre' => null, 'pie' => 'general'])
 @php($base = rtrim((string) config('services.public_url', 'https://www.professional-servers.com.ar'), '/'))
 @php($img = 'https://www.professional-servers.com.ar/email-assets')
 @php($fondo = $img.'/fondo-deepslate-16x9.jpg')
@@ -47,9 +47,13 @@
     </td></tr>
     <tr><td class="ps-pad" style="padding:20px 24px 28px;">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
-        <td class="ps-side" width="72" align="center" valign="middle">
-          <!-- TODO: reemplazar por la ilustración final (pico) -->
-          <img src="{{ $img }}/mc-pickaxe.png" width="56" height="56" alt="" style="display:block;border:0;">
+        <td class="ps-side" width="{{ $pie === 'pago' ? 120 : 124 }}" align="center" valign="middle">
+          @if($pie === 'pago')
+          <img src="{{ $img }}/mc-pickaxe.png" width="48" height="48" alt="Pico de Minecraft" style="display:inline-block;border:0;width:48px;height:48px;">
+          <img src="{{ $img }}/mc-deepslate-block.png" width="48" height="48" alt="Bloque de pizarra abismal de Minecraft" style="display:inline-block;border:0;width:48px;height:48px;">
+          @else
+          <img src="{{ $img }}/ps-bot-logo.png" width="104" height="104" alt="Logo de Pro Server Bot" style="display:block;border:0;width:104px;height:104px;">
+          @endif
         </td>
         <td align="center" valign="middle" style="font-size:14px;line-height:1.7;color:#e8f5ef;">
           Atentamente,<br>
@@ -57,9 +61,13 @@
           🌐 <a href="https://www.professional-servers.com.ar" style="color:#34d399;text-decoration:none;">professional-servers.com.ar</a>
         </td>
         <td class="ps-side" width="132" align="center" valign="middle">
-          <!-- TODO: reemplazar por las ilustraciones finales (diamante y bloque) -->
-          <img src="{{ $img }}/mc-diamond.png" width="56" height="56" alt="" style="display:inline-block;border:0;">
-          <img src="{{ $img }}/mc-block.png" width="56" height="56" alt="" style="display:inline-block;border:0;">
+          @if($pie === 'pago')
+          <img src="{{ $img }}/mc-diamond.png" width="48" height="48" alt="Diamante de Minecraft" style="display:inline-block;border:0;width:48px;height:48px;">
+          <img src="{{ $img }}/mc-block.png" width="48" height="48" alt="Bloque de pasto de Minecraft" style="display:inline-block;border:0;width:48px;height:48px;">
+          @else
+          <img src="{{ $img }}/ic-mail.png" width="48" height="48" alt="Sobre de correo" style="display:inline-block;border:0;width:48px;height:48px;">
+          <img src="{{ $img }}/mc-deepslate-block.png" width="48" height="48" alt="Bloque de pizarra abismal de Minecraft" style="display:inline-block;border:0;width:48px;height:48px;">
+          @endif
         </td>
       </tr></table>
     </td></tr>

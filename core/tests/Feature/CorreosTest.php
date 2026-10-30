@@ -1,6 +1,7 @@
 <?php
 
 use App\Mail\PaymentReceiptMail;
+use App\Mail\VinculacionCodigoMail;
 use App\Mail\RecoveryMail;
 use App\Mail\SecurityAlertMail;
 use App\Mail\VerifyEmailMail;
@@ -66,6 +67,7 @@ it('todas las plantillas renderizan con el diseño y sin palabras de infraestruc
         new PaymentReceiptMail('Ana', '#PS-1', $f, 'Tarjeta', 'Plan Oro', '$15.00 USD', '4242', '1 mes', ['32 GB de RAM']),
         new SecurityAlertMail('Ana', 'nuevo_dispositivo', $f, '1.2.x.x', 'Chrome en Windows'),
         new SecurityAlertMail('Ana', '2fa_desactivado', $f),
+        new VinculacionCodigoMail('Ana', '123456'),
     ];
     foreach ($mails as $m) {
         $html = $m->render();
