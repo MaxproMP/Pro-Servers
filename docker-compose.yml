@@ -63,7 +63,7 @@ services:
     container_name: minecraft-discord-bot
     restart: unless-stopped
     env_file:
-      - ./core/.env
+      - ./proservers-bot/.env
     networks:
       - minecraft-net
 
