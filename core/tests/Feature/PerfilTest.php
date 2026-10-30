@@ -34,3 +34,18 @@ it('valida usuario único, formato y campos obligatorios', function () {
     $this->patchJson('/api/perfil', ['nombre' => 'Ana', 'username' => 'a b<script>'], $h)->assertStatus(422)->assertJsonValidationErrors('username');
     $this->patchJson('/api/perfil', ['nombre' => '', 'username' => 'anita', 'phone' => 'llamame'], $h)->assertStatus(422)->assertJsonValidationErrors(['nombre', 'phone']);
 });
+
+it('/api/me devuelve solo el ID de la cuenta autenticada', function () {
+    // tokenFirebase simula la verificación del token: se usa en forma secuencial, una cuenta por vez.
+    $a = tokenFirebase('uid-id-a', 'ida@gmail.com');
+    $this->postJson('/api/login', [], $a)->assertOk();
+    $idA = Cliente::where('email', 'ida@gmail.com')->value('id');
+    $this->getJson('/api/me', $a)->assertOk()->assertJsonPath('id_cuenta', $idA)->assertJsonPath('email', 'ida@gmail.com');
+
+    $b = tokenFirebase('uid-id-b', 'idb@gmail.com');
+    $this->postJson('/api/login', [], $b)->assertOk();
+    $idB = Cliente::where('email', 'idb@gmail.com')->value('id');
+    $this->getJson('/api/me', $b)->assertOk()->assertJsonPath('id_cuenta', $idB)->assertJsonPath('email', 'idb@gmail.com');
+
+    expect($idA)->not->toBeNull()->and($idB)->not->toBeNull()->and($idA)->not->toBe($idB);
+});

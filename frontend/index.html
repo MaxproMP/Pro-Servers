@@ -955,6 +955,7 @@ function mejora(cont, { titulo, texto, items, icono }) {
       <div class="controls" style="margin-top:0"><a class="btn btn-pri" href="${oro ? '/checkout.html?plan=oro' : '/planes.html'}"><i data-feather="arrow-up-circle"></i>Mejorar a Oro</a><a class="btn btn-ghost" href="/planes.html">Comparar planes</a></div></div>
     <ul>${items.map(i => `<li><i data-feather="check"></i><span>${i}</span></li>`).join('')}</ul></div>`;
 }
+const MINE_AI_ACTIVA = false;
 function pintarPremium() {
   if (!ST.me.premium) {
     mejora($('ai-card'), { icono: 'cpu', titulo: 'Mine AI resuelve los crasheos por vos', texto: 'Disponible desde el Plan Oro. El acceso se valida en el servidor según tu suscripción.',
@@ -975,6 +976,9 @@ function pintarPremium() {
     $('btn-ai').onclick = analizar;
     bindArchivos();
   }
+  // Mine AI queda en "Próximamente" hasta cargar una clave válida del proveedor (poner MINE_AI_ACTIVA = true).
+  if (!MINE_AI_ACTIVA) $('ai-card').innerHTML = `<h2><i data-feather="cpu"></i>Mine AI <span class="chip am">Próximamente</span></h2>
+    <p class="desc">Estamos terminando Mine AI: leerá el registro de tu servidor, explicará el error y propondrá la solución. Pronto estará disponible.</p>`;
   icons();
 }
 
@@ -1466,9 +1470,13 @@ async function cargarPerfil() {
   const prov = u.providerData.map(p => ({ password: 'Correo', 'google.com': 'Google', 'github.com': 'GitHub', 'microsoft.com': 'Microsoft' }[p.providerId] || p.providerId)).join(', ');
   $('pf-kv').innerHTML = [
     ['Correo', `${esc(me.email || u.email)} <span class="chip ${me.email_verified ? 'ok' : 'am'}">${me.email_verified ? 'verificado' : 'sin verificar'}</span>`],
+    ['ID de cuenta', me.id_cuenta ? `<span class="mono" id="pf-id">PS-${String(me.id_cuenta).padStart(6, '0')}</span> <button type="button" class="btn btn-ghost btn-sm" id="pf-id-copy" aria-label="Copiar ID de cuenta">Copiar</button>` : '—'],
     ['Teléfono', esc(datos.phone || '—')], ['Ingreso con', esc(prov || '—')], ['Rol', esc(me.role)],
     ['Miembro desde', datos.created_at ? new Date(datos.created_at).toLocaleDateString('es-AR') : '—'],
   ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  $('pf-id-copy')?.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('pf-id').textContent); toast('ID de cuenta copiado.'); } catch { toast('No se pudo copiar el ID.'); }
+  });
   const conClave = u.providerData.some(p => p.providerId === 'password');
   $('pf-pass').innerHTML = conClave ? `<form class="form" id="pass-form" style="margin-top:12px">
       <label class="f">Contraseña actual<input class="inp" type="password" name="actual" autocomplete="current-password" required></label>
@@ -1566,10 +1574,28 @@ function pintarEquipo(eq) {
   $('sup-state').textContent = eq.en_linea ? '● En línea · respondemos en minutos'
     : eq.ultima_conexion ? `Fuera de línea · última conexión ${hace(eq.ultima_conexion)}` : 'Fuera de línea · te respondemos apenas volvamos';
 }
+/* Calificación: solo aparece cuando el soporte cerró el ticket y todavía no se calificó. */
+function pintarCalificacion(ticketId) {
+  const caja = $('sup-rate');
+  if (!ticketId) { caja?.remove(); return; }
+  if (caja?.dataset.id === String(ticketId)) return;
+  caja?.remove();
+  $('msgs').insertAdjacentHTML('beforeend', `<div class="msg" id="sup-rate" data-id="${ticketId}"><div><span class="meta">Equipo ProServers</span><div class="bub">Cerramos tu consulta. ¿Cómo fue la atención?
+    <div style="display:flex;gap:6px;margin-top:8px">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="btn btn-ghost btn-sm" data-cal="${n}" aria-label="${n} de 5">${n} ★</button>`).join('')}</div></div></div></div>`);
+  $('sup-rate').onclick = async (e) => {
+    const b = e.target.closest('[data-cal]'); if (!b) return;
+    try {
+      await api(`/api/tickets/${ticketId}/calificacion`, { method: 'POST', body: JSON.stringify({ calificacion: Number(b.dataset.cal) }) });
+      $('sup-rate').querySelector('.bub').textContent = '¡Gracias por calificarnos!';
+    } catch (err) { $('sup-rate').querySelector('.bub').textContent = err.message || 'No pudimos guardar tu calificación.'; }
+  };
+  $('msgs').scrollTop = $('msgs').scrollHeight;
+}
 async function pullSoporte() {
   try {
     const d = await api(`/api/support/messages?todos=1&after=${supAfter}`);
     pintarEquipo(d?.equipo);
+    pintarCalificacion(d?.por_calificar);
     const nuevos = (d?.messages || []).filter(m => m.id > supAfter);
     if (!nuevos.length) return;
     supAfter = Math.max(supAfter, ...nuevos.map(m => m.id));
@@ -1581,7 +1607,7 @@ function abrirSoporte(texto = '') {
   if (!$('sup-soc').childElementCount && window.PSSocial) {
     $('sup-soc').innerHTML = window.PSSocial.map(r => `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" title="${esc(r.nombre)}" aria-label="ProServers en ${esc(r.nombre)}"><i style="--ic:url(${esc(r.icono)})"></i></a>`).join('');
   }
-  abrirSheet('support-sheet', true); pullSoporte(); clearInterval(supTimer); supTimer = setInterval(pullSoporte, 10000);
+  abrirSheet('support-sheet', true); pullSoporte(); clearInterval(supTimer); supTimer = setInterval(() => { if (!document.hidden) pullSoporte(); }, 3000);
   if (texto) { $('support-in').value = texto; $('support-in').focus(); }
 }
 const ARREPENTIMIENTO = 'Botón de Arrepentimiento: quiero revocar mi última contratación (Ley 24.240, art. 34; Res. 424/2020) y solicitar el reembolso. ';
@@ -1674,20 +1700,25 @@ $('register-form').addEventListener('submit', async (e) => {
   try {
     const cred = await createUserWithEmailAndPassword(auth, email, f.password.value);
     await updateProfile(cred.user, { displayName: `${f.nombre.value.trim()} ${f.apellido.value.trim()}` });
-    await sendEmailVerification(cred.user).catch(() => {});
     const r = await fetch('/api/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + await cred.user.getIdToken() },
       body: JSON.stringify({ username, nombre: f.nombre.value.trim(), apellido: f.apellido.value.trim(), phone: f.phone.value.trim() }),
     });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || 'No se pudo completar el registro.');
+    await enviarVerificacion(cred.user).catch(() => {});
     arrancar(cred.user);
   } catch (err) { checking(false); authError('register-msg', err); }
 });
 
+/* Correo de verificación: lo envía nuestro servidor con la plantilla propia; si falla, se usa el de Firebase. */
+async function enviarVerificacion(user) {
+  try { await api('/api/email/verification', { method: 'POST', body: '{}' }); }
+  catch (e) { if (e.status === 429) throw e; await sendEmailVerification(user); }
+}
 $('btn-resend').onclick = async () => {
-  try { await sendEmailVerification(auth.currentUser); toast('Te reenviamos el correo de verificación.'); }
-  catch (e) { toast(e.code === 'auth/too-many-requests' ? 'Esperá unos minutos antes de pedir otro correo.' : e.message, true); }
+  try { await enviarVerificacion(auth.currentUser); toast('Te enviamos el correo de verificación. Revisá la bandeja y el spam.'); }
+  catch (e) { toast(e.code === 'auth/too-many-requests' || e.status === 429 ? 'Esperá unos minutos antes de pedir otro correo.' : e.message, true); }
 };
 $('btn-verified').onclick = async () => {
   await auth.currentUser.reload();

@@ -40,3 +40,26 @@ it('el staff deja de figurar en línea tras 5 minutos sin actividad', function (
     $this->getJson('/api/support/messages', tokenFirebase('uid-cli', 'cli@gmail.com'))
         ->assertJsonPath('equipo.en_linea', false)->assertJsonPath('equipo.ultima_conexion', fn ($v) => $v !== null);
 });
+
+it('el cliente califica su ticket cerrado (1 a 5) una sola vez y solo el suyo', function () {
+    $cli = tokenFirebase('uid-cal', 'cal@gmail.com');
+    $this->postJson('/api/login', [], $cli)->assertOk();
+    $this->postJson('/api/support/chat', ['message' => 'Ayuda'], $cli)->assertOk();
+    $ticket = \App\Models\TicketSoporte::firstOrFail();
+
+    // Abierto: sin botón y sin calificar
+    $this->getJson('/api/support/messages?todos=1', $cli)->assertJsonPath('por_calificar', null);
+    $this->postJson("/api/tickets/{$ticket->id}/calificacion", ['calificacion' => 5], $cli)->assertStatus(422);
+
+    $ticket->update(['estado' => 'cerrado']);
+    $this->getJson('/api/support/messages?todos=1', $cli)->assertJsonPath('por_calificar', $ticket->id);
+    $this->postJson("/api/tickets/{$ticket->id}/calificacion", ['calificacion' => 6], $cli)->assertStatus(422);
+    $this->postJson("/api/tickets/{$ticket->id}/calificacion", ['calificacion' => 4], $cli)->assertOk();
+    expect($ticket->fresh()->calificacion)->toBe(4);
+    $this->postJson("/api/tickets/{$ticket->id}/calificacion", ['calificacion' => 5], $cli)->assertStatus(409);
+    $this->getJson('/api/support/messages?todos=1', $cli)->assertJsonPath('por_calificar', null);
+
+    $otro = tokenFirebase('uid-otro', 'otro@gmail.com');
+    $this->postJson('/api/login', [], $otro)->assertOk();
+    $this->postJson("/api/tickets/{$ticket->id}/calificacion", ['calificacion' => 1], $otro)->assertStatus(404);
+});
