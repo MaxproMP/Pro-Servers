@@ -12,6 +12,7 @@ const mineAi = require('./lib/mineai');
 const ajustes = require('./lib/ajustes');
 const archivos = require('./lib/archivos');
 const contenedor = require('./lib/contenedor');
+const { crearManejadorBot, crearListadorBot } = require('./lib/botservidor');
 
 // === INTEGRACIÓN FIREBASE ADMIN SDK (Seguridad) ===
 const admin = require('firebase-admin');
@@ -950,6 +951,42 @@ app.get('/api/server/status', async (req, res) => {
     }
 });
 
+// Acciones de energía: las usan las rutas web (/api/server/*) y la ruta del bot (/api/bot/servidor).
+async function iniciarServidor(serverId) {
+    const minecraftContainer = docker.getContainer(`mc-${serverId}`);
+    try { await minecraftContainer.start(); } catch (error) {
+        if (error.statusCode !== 304) throw error;
+    }
+    try {
+        await docker.getContainer(`playit-${serverId}`).start();
+    } catch (error) {
+        console.warn(`[SERVER] Playit no pudo iniciarse para ${serverId}: ${error.message}`);
+    }
+    return { message: 'Servidor iniciado.' };
+}
+
+async function detenerServidor(serverId) {
+    try { await docker.getContainer(`mc-${serverId}`).stop(); } catch (error) {
+        if (error.statusCode !== 304 && error.statusCode !== 404) throw error;
+    }
+    try { await docker.getContainer(`playit-${serverId}`).stop(); } catch (error) {
+        if (error.statusCode !== 304 && error.statusCode !== 404) {
+            console.warn(`[SERVER] Playit no pudo detenerse para ${serverId}: ${error.message}`);
+        }
+    }
+    return { message: 'Servidor detenido.' };
+}
+
+async function reiniciarServidor(serverId) {
+    await docker.getContainer(`mc-${serverId}`).restart();
+    try {
+        await docker.getContainer(`playit-${serverId}`).restart();
+    } catch (error) {
+        console.warn(`[SERVER] Playit no pudo reiniciarse para ${serverId}: ${error.message}`);
+    }
+    return { message: 'Servidor reiniciado.' };
+}
+
 // --- Iniciar servidor ---
 app.post('/api/server/start', async (req, res) => {
     const { serverId } = req.body;
@@ -959,18 +996,7 @@ app.post('/api/server/start', async (req, res) => {
     }
 
     try {
-        const minecraftContainer = docker.getContainer(`mc-${serverId}`);
-        try { await minecraftContainer.start(); } catch (error) {
-            if (error.statusCode !== 304) throw error;
-        }
-
-        try {
-            await docker.getContainer(`playit-${serverId}`).start();
-        } catch (error) {
-            console.warn(`[SERVER] Playit no pudo iniciarse para ${serverId}: ${error.message}`);
-        }
-
-        res.json({ success: true, message: 'Servidor iniciado.' });
+        res.json({ success: true, ...(await iniciarServidor(serverId)) });
     } catch (e) {
         if (e.statusCode === 404) {
             return res.status(404).json({ error: 'container_not_found', message: 'El contenedor del servidor no existe.' });
@@ -985,15 +1011,7 @@ app.post('/api/server/stop', async (req, res) => {
     if (!serverId) return res.status(400).json({ error: 'Falta serverId' });
 
     try {
-        try { await docker.getContainer(`mc-${serverId}`).stop(); } catch (error) {
-            if (error.statusCode !== 304 && error.statusCode !== 404) throw error;
-        }
-        try { await docker.getContainer(`playit-${serverId}`).stop(); } catch (error) {
-            if (error.statusCode !== 304 && error.statusCode !== 404) {
-                console.warn(`[SERVER] Playit no pudo detenerse para ${serverId}: ${error.message}`);
-            }
-        }
-        res.json({ success: true, message: 'Servidor detenido.' });
+        res.json({ success: true, ...(await detenerServidor(serverId)) });
     } catch (e) {
         res.status(500).json({ error: 'Error al detener: ' + e.message });
     }
@@ -1005,13 +1023,7 @@ app.post('/api/server/restart', async (req, res) => {
     if (!serverId) return res.status(400).json({ error: 'Falta serverId' });
 
     try {
-        await docker.getContainer(`mc-${serverId}`).restart();
-        try {
-            await docker.getContainer(`playit-${serverId}`).restart();
-        } catch (error) {
-            console.warn(`[SERVER] Playit no pudo reiniciarse para ${serverId}: ${error.message}`);
-        }
-        res.json({ success: true, message: 'Servidor reiniciado.' });
+        res.json({ success: true, ...(await reiniciarServidor(serverId)) });
     } catch (e) {
         res.status(500).json({ error: 'Error al reiniciar: ' + e.message });
     }
@@ -1269,6 +1281,44 @@ const recibirOrdenLaravel = (req, res) => {
         message: 'Orden recibida por el demonio. La operación queda encolada.'
     });
 };
+
+// === BOT DE DISCORD: el dueño controla su servidor (solo x-daemon-secret; el dueño se resuelve por discord_id en Laravel) ===
+async function resolverUidDiscord(discordId) {
+    try {
+        const r = await fetch('http://laravel-api/api/internal/bot/resolver-dueno', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'x-daemon-secret': process.env.NODE_SECRET_KEY || '' },
+            body: JSON.stringify({ discord_id: discordId }),
+            signal: AbortSignal.timeout(15000),
+        });
+        return r.ok ? (await r.json()).uid || null : null;
+    } catch (e) {
+        console.warn('[BOT] No se pudo resolver el dueño:', e.message);
+        return null;
+    }
+}
+const permitirAccionBot = crearLimitador(20, 60 * 1000);
+app.post('/api/bot/servidor', crearManejadorBot({
+    secreto: process.env.NODE_SECRET_KEY,
+    permitir: permitirAccionBot,
+    auditar: registrarAuditoria,
+    ubicarServidor,
+    acciones: { iniciar: iniciarServidor, detener: detenerServidor, reiniciar: reiniciarServidor },
+    comando: async (serverId, srv, texto) => {
+        const salida = await ejecutar(docker.getContainer(`mc-${serverId}`), ['rcon-cli', texto]);
+        return salida.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').trim();
+    },
+    estado: async (serverId) => {
+        try { return (await docker.getContainer(`mc-${serverId}`).inspect()).State.Running ? 'running' : 'stopped'; }
+        catch { return 'stopped'; }
+    },
+    resolverUid: resolverUidDiscord,
+}));
+app.post('/api/bot/servidores', crearListadorBot({
+    secreto: process.env.NODE_SECRET_KEY,
+    resolverUid: resolverUidDiscord,
+    listarServidores: (uid) => loadDB()[uid]?.servers || [],
+}));
 
 app.post('/daemon/server/start', verificarCerebro, recibirOrdenLaravel);
 app.post('/api/internal/deploy', verificarCerebro, recibirOrdenLaravel);

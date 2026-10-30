@@ -52,6 +52,7 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
     // Soporte (lado cliente)
     Route::post('/support/chat', [SupportController::class, 'chat'])->middleware('throttle:sensible');
     Route::get('/support/messages', [SupportController::class, 'messages']);
+    Route::post('/tickets/{id}/calificacion', [SupportController::class, 'calificar'])->whereNumber('id')->middleware('throttle:sensible');
 
     // Perfil y status
     Route::get('/user/status', function (Request $request) {
@@ -70,6 +71,7 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
 
         return response()->json([
             'success' => true,
+            'id_cuenta' => (int) $u->id, // solo el propio: el usuario sale del token, nunca de un parámetro
             'username' => $u->username,
             'email' => $u->email,
             'email_verified' => $request->attributes->get('email_verified') === true,
@@ -186,3 +188,5 @@ Route::middleware([VerifyWebhookSignature::class, 'throttle:60,1'])->group(funct
 // Mercado Pago firma con su propio esquema (x-signature) y el pago se confirma contra su API.
 Route::post('/webhooks/mercadopago', [MercadoPagoWebhookController::class, 'handle'])->middleware('throttle:120,1');
 Route::post('/internal/audit', [AuditController::class, 'store']);
+Route::post('/internal/bot/codigo-vinculacion', [\App\Http\Controllers\Api\BotVinculacionController::class, 'enviarCodigo'])->middleware('throttle:30,1');
+Route::post('/internal/bot/resolver-dueno', [\App\Http\Controllers\Api\BotVinculacionController::class, 'resolverDueno'])->middleware('throttle:60,1');
