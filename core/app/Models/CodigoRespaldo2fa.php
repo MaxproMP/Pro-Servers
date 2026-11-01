@@ -20,7 +20,7 @@ class CodigoRespaldo2fa extends Model
 
     protected $table = 'codigos_respaldo_2fa';
 
-    protected $fillable = ['user_id', 'code_hash', 'used_at'];
+    protected $fillable = ['cliente_id', 'code_hash', 'used_at'];
 
     protected $hidden = ['code_hash'];
 
@@ -40,7 +40,7 @@ class CodigoRespaldo2fa extends Model
     /** Cuántos códigos sin usar le quedan al cliente. */
     public static function restantes(int $clienteId): int
     {
-        return self::where('user_id', $clienteId)->whereNull('used_at')->count();
+        return self::where('cliente_id', $clienteId)->whereNull('used_at')->count();
     }
 
     /**
@@ -58,9 +58,9 @@ class CodigoRespaldo2fa extends Model
         $codigos = array_keys($codigos);
 
         DB::transaction(function () use ($clienteId, $codigos): void {
-            self::where('user_id', $clienteId)->delete();
+            self::where('cliente_id', $clienteId)->delete();
             foreach ($codigos as $codigo) {
-                self::create(['user_id' => $clienteId, 'code_hash' => Hash::make($codigo)]);
+                self::create(['cliente_id' => $clienteId, 'code_hash' => Hash::make($codigo)]);
             }
         });
 
@@ -70,7 +70,7 @@ class CodigoRespaldo2fa extends Model
     /** Borra todos los códigos del cliente (al desactivar el 2FA). */
     public static function olvidar(int $clienteId): void
     {
-        self::where('user_id', $clienteId)->delete();
+        self::where('cliente_id', $clienteId)->delete();
     }
 
     /**
@@ -79,7 +79,7 @@ class CodigoRespaldo2fa extends Model
      */
     public static function consumir(int $clienteId, string $codigo): string
     {
-        foreach (self::where('user_id', $clienteId)->get() as $fila) {
+        foreach (self::where('cliente_id', $clienteId)->get() as $fila) {
             if (! Hash::check($codigo, $fila->code_hash)) {
                 continue;
             }

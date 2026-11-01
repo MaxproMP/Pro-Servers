@@ -40,7 +40,7 @@ it('al activar el 2FA genera 10 códigos XXXX-XXXX distintos y guarda solo el ha
         expect($codigo)->toMatch('/^\d{4}-\d{4}$/');
     }
 
-    $filas = CodigoRespaldo2fa::where('user_id', $c->id)->get();
+    $filas = CodigoRespaldo2fa::where('cliente_id', $c->id)->get();
     expect($filas)->toHaveCount(10);
     foreach ($filas as $fila) {
         $en_claro = collect($codigos)->first(fn ($cod) => Hash::check($cod, $fila->code_hash));
@@ -56,7 +56,7 @@ it('un código de respaldo sirve una sola vez y queda marcado con used_at', func
 
     $this->postJson('/api/2fa/verify', ['backup_code' => $codigos[0]], nuevoLogin($c, 1001))
         ->assertOk()->assertJsonPath('codigos_respaldo_restantes', 9);
-    expect(CodigoRespaldo2fa::where('user_id', $c->id)->whereNotNull('used_at')->count())->toBe(1);
+    expect(CodigoRespaldo2fa::where('cliente_id', $c->id)->whereNotNull('used_at')->count())->toBe(1);
 
     $this->postJson('/api/2fa/verify', ['backup_code' => $codigos[0]], nuevoLogin($c, 1002))
         ->assertStatus(422)->assertJsonPath('error', 'Ese código de respaldo ya se usó.');
@@ -91,7 +91,7 @@ it('los fallos de códigos de respaldo y de la app comparten el bloqueo de 5 int
     // Bloqueada: ni un código de respaldo válido ni la app entran.
     $this->postJson('/api/2fa/verify', ['backup_code' => $codigos[0]], $h)
         ->assertStatus(429)->assertHeader('Retry-After');
-    expect(CodigoRespaldo2fa::where('user_id', $c->id)->whereNotNull('used_at')->count())->toBe(0);
+    expect(CodigoRespaldo2fa::where('cliente_id', $c->id)->whereNotNull('used_at')->count())->toBe(0);
 
     $this->travel(16)->minutes();
     $this->postJson('/api/2fa/verify', ['backup_code' => $codigos[0]], $h)->assertOk();
@@ -122,7 +122,7 @@ it('regenerar entrega 10 códigos nuevos e invalida todos los anteriores', funct
         ->assertOk()->json('codigos_respaldo');
 
     expect($nuevos)->toHaveCount(10)->and(array_intersect($nuevos, $viejos))->toBe([]);
-    expect(CodigoRespaldo2fa::where('user_id', $c->id)->count())->toBe(10);
+    expect(CodigoRespaldo2fa::where('cliente_id', $c->id)->count())->toBe(10);
 
     foreach ([$viejos[0], $viejos[9]] as $i => $viejo) {
         $this->postJson('/api/2fa/verify', ['backup_code' => $viejo], nuevoLogin($c, 4001 + $i))
@@ -142,9 +142,9 @@ it('los códigos en claro no se pueden volver a ver después de generados', func
     }
 
     // Ni siquiera el modelo los expone: el hash está oculto y el texto plano no existe en la base.
-    $fila = CodigoRespaldo2fa::where('user_id', $c->id)->first();
+    $fila = CodigoRespaldo2fa::where('cliente_id', $c->id)->first();
     expect($fila->toArray())->not->toHaveKey('code_hash')
-        ->and(CodigoRespaldo2fa::where('user_id', $c->id)->pluck('code_hash')->intersect($codigos))->toBeEmpty();
+        ->and(CodigoRespaldo2fa::where('cliente_id', $c->id)->pluck('code_hash')->intersect($codigos))->toBeEmpty();
 });
 
 it('desactivar el 2FA borra los códigos de respaldo', function () {
@@ -154,6 +154,6 @@ it('desactivar el 2FA borra los códigos de respaldo', function () {
     $this->postJson('/api/2fa/verify', ['backup_code' => $codigos[3]], $h)->assertOk();
     $this->postJson('/api/2fa/disable', ['backup_code' => $codigos[4]], $h)->assertOk();
 
-    expect(CodigoRespaldo2fa::where('user_id', $c->id)->count())->toBe(0)
+    expect(CodigoRespaldo2fa::where('cliente_id', $c->id)->count())->toBe(0)
         ->and(Cliente::find($c->id)->google2fa_secret)->toBeNull();
 });
