@@ -401,6 +401,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
           <button type="button" class="soc" id="btn-github"><i style="--ic:url(https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/github.svg)"></i>GitHub</button>
           <button type="button" class="soc" id="btn-ms"><i style="-webkit-mask:none;mask:none;background:url(/img/microsoft.ico) center/contain no-repeat"></i>Microsoft</button>
         </div>
+        <button type="button" class="soc" id="btn-passkey" style="width:100%;margin-top:8px"><i data-feather="key"></i>Entrar con llave de acceso</button>
         <div class="or">o con tu correo</div>
 
         <form id="login-form" class="form" autocomplete="on">
@@ -672,8 +673,9 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
             <div id="tfa-box" style="margin-top:12px"></div>
           </div>
           <div class="card">
-            <h2><i data-feather="smartphone"></i>Passkeys <span class="chip">En desarrollo</span></h2>
-            <p class="desc">El ingreso con passkey (huella, rostro o llave física) todavía no está habilitado en ProServers. Mientras tanto, la verificación en dos pasos protege tu cuenta con el mismo nivel de exigencia.</p>
+            <h2><i data-feather="smartphone"></i>Llaves de acceso <span class="chip" id="pk-chip">—</span></h2>
+            <p class="desc">Entrá con tu huella, rostro o PIN, sin escribir contraseña. Funcionan con el administrador de contraseñas de tu teléfono o navegador, Windows Hello o una llave de seguridad. Soportan tu verificación en dos pasos: entrar con una llave ya cuenta como segundo paso.</p>
+            <div id="pk-box" style="margin-top:12px"></div>
           </div>
           <div class="card">
             <h2><i data-feather="file-text"></i>Derechos y sesión</h2>
@@ -747,7 +749,8 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
 
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, GithubAuthProvider, OAuthProvider, signInWithPopup, updateProfile, onAuthStateChanged, signOut, sendEmailVerification, sendPasswordResetEmail, EmailAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup, updatePassword } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-auth.js";
+import { llavesSoportadas, crearLlave, usarLlave } from '/passkeys.js';
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, GithubAuthProvider, OAuthProvider, signInWithPopup, updateProfile, onAuthStateChanged, signOut, sendEmailVerification, sendPasswordResetEmail, EmailAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup, updatePassword, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-auth.js";
 
 const auth = getAuth(getApps().length ? getApp() : initializeApp({
   apiKey: "AIzaSyAg-wvhB7iaHOF5UOSsOOOz6le1ZutVmMM",
@@ -1558,6 +1561,7 @@ async function cargarPerfil() {
     $('btn-reset-mail').onclick = async () => { try { await sendPasswordResetEmail(auth, u.email); toast('Te enviamos un enlace para cambiar la contraseña.'); } catch (err) { toast(authMsg(err), true); } };
   }
   render2fa();
+  renderPasskeys();
 }
 async function api2fa(path, body) { return api('/api/2fa/' + path, body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }); }
 async function render2fa() {
@@ -1639,6 +1643,69 @@ async function reautenticar() {
     await verificar2FA(u); // el nuevo inicio de sesión también pide el segundo paso
     toast('Listo. Esperá el siguiente código de tu app y tocá "Generar nuevos".');
   } catch (e) { toast(e.message || 'No se pudo confirmar tu identidad.', true); }
+}
+
+/* ===== Llaves de acceso (passkeys) ===== */
+const PK_ERR = (e) => (e?.name === 'NotAllowedError' ? 'Cancelaste la operación o venció el tiempo.' : e?.name === 'InvalidStateError' ? 'Esa llave ya está registrada en este dispositivo.' : e?.message || 'No se pudo completar la operación.');
+const fechaCorta = (iso) => (iso ? new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : null);
+async function renderPasskeys() {
+  const box = $('pk-box'); if (!box) return;
+  try {
+    const { llaves, maximo } = await api('/api/passkeys');
+    $('pk-chip').className = 'chip ' + (llaves.length ? 'ok' : 'am'); $('pk-chip').textContent = llaves.length ? llaves.length + (llaves.length === 1 ? ' llave' : ' llaves') : 'Sin llaves';
+    box.innerHTML = (llaves.length ? '<div id="pk-lista"></div>' : '<p class="desc">Todavía no registraste ninguna llave.</p>')
+      + (!llavesSoportadas() ? '<p class="desc">Este navegador no soporta llaves de acceso.</p>'
+        : llaves.length >= maximo ? `<p class="desc">Llegaste al máximo de ${maximo} llaves. Eliminá una para agregar otra.</p>`
+        : '<div class="cmd"><button type="button" class="btn btn-pri" id="pk-add"><i data-feather="plus"></i>Agregar llave de acceso</button></div>');
+    const lista = $('pk-lista');
+    for (const l of llaves) {
+      const fila = document.createElement('div'); fila.className = 'cmd'; fila.style.cssText = 'align-items:center;flex-wrap:wrap;justify-content:space-between';
+      const info = document.createElement('div'); info.style.minWidth = '0';
+      const n = document.createElement('b'); n.textContent = l.nombre; n.style.overflowWrap = 'anywhere';
+      const d = document.createElement('div'); d.className = 'desc'; d.textContent = `Creada ${fechaCorta(l.creada)} · ${l.ultimo_uso ? 'Último uso ' + fechaCorta(l.ultimo_uso) : 'Sin usar todavía'}`;
+      info.append(n, d);
+      const acc = document.createElement('div'); acc.className = 'cmd'; acc.style.margin = '0';
+      const ren = document.createElement('button'); ren.type = 'button'; ren.className = 'btn btn-ghost btn-sm'; ren.textContent = 'Renombrar';
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'btn btn-danger btn-sm'; del.textContent = 'Eliminar';
+      ren.onclick = async () => {
+        const nombre = await pedirTexto('Nuevo nombre de la llave', l.nombre); if (!nombre) return;
+        try { await api('/api/passkeys/' + l.id, { method: 'PATCH', body: JSON.stringify({ nombre }) }); toast('Llave renombrada.'); renderPasskeys(); } catch (e) { toast(e.message, true); }
+      };
+      del.onclick = async () => {
+        if (!await confirmar('Eliminar llave de acceso', `Se elimina "${l.nombre}". Ya no podrás entrar con ella; también conviene quitarla de tu dispositivo.`, 'Eliminar')) return;
+        try { await api('/api/passkeys/' + l.id, { method: 'DELETE' }); toast('Llave eliminada.'); renderPasskeys(); } catch (e) { toast(e.message, true); }
+      };
+      acc.append(ren, del); fila.append(info, acc); lista.append(fila);
+    }
+    $('pk-add')?.addEventListener('click', agregarPasskey);
+    icons();
+  } catch { box.textContent = 'No se pudo cargar tus llaves de acceso.'; }
+}
+async function agregarPasskey() {
+  const nombre = await pedirTexto('Poné un nombre para reconocer esta llave (ej. Mi celular)', 'Mi llave'); if (nombre === null) return;
+  try {
+    const { opciones } = await api('/api/passkeys/opciones', { method: 'POST', body: '{}' });
+    const credencial = await crearLlave(opciones);
+    await api('/api/passkeys', { method: 'POST', body: JSON.stringify({ credencial, nombre }) });
+    toast('Llave de acceso agregada.');
+    renderPasskeys();
+  } catch (e) { toast(PK_ERR(e), true); }
+}
+/* Ingreso con llave: el servidor verifica la firma y devuelve un token de Firebase; con él se inicia sesión como con Google. */
+async function loginConLlave() {
+  if (!llavesSoportadas()) return authError('login-msg', new Error('Este navegador no soporta llaves de acceso.'));
+  sessionStorage.removeItem('forceUserMode'); sessionStorage.removeItem('selectedServer');
+  checking(true);
+  try {
+    const o = await fetch('/api/passkeys/login/opciones', { method: 'POST', headers: { Accept: 'application/json' } }).then((r) => r.json());
+    const credencial = await usarLlave(o.opciones);
+    const r = await fetch('/api/passkeys/login', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ sesion: o.sesion, credencial }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.token) throw new Error(j.error || 'No se pudo iniciar sesión con esa llave.');
+    const cred = await signInWithCustomToken(auth, j.token);
+    await validarEnLaravel(cred.user);
+    arrancar(cred.user, true);
+  } catch (e) { checking(false); authError('login-msg', new Error(PK_ERR(e))); }
 }
 
 /* --- Servidores y hojas --- */
@@ -1785,6 +1852,7 @@ function mostrarPanelCongelado() {
 document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => setAuthTab(b.dataset.goto)));
 $('auth-seg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b && b.tagName === 'BUTTON') setAuthTab(b.dataset.v); });
 $('btn-google').onclick = () => loginSocial(new GoogleAuthProvider());
+$('btn-passkey').onclick = loginConLlave;
 $('btn-github').onclick = () => loginSocial(new GithubAuthProvider());
 $('btn-ms').onclick = () => loginSocial(new OAuthProvider('microsoft.com'));
 $('btn-forgot').onclick = async () => {

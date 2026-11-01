@@ -31,9 +31,8 @@ final class ClientController extends AdminController
             ->selectRaw('suscripciones.cliente_id as cid, count(*) as n')->groupBy('suscripciones.cliente_id')->pluck('n', 'cid');
         $tickets = TicketSoporte::selectRaw('cliente_id, count(*) as n, sum(case when estado = ? then 1 else 0 end) as abiertos', ['abierto'])
             ->groupBy('cliente_id')->get()->keyBy('cliente_id');
-        $passkeys = Schema::hasTable('webauthn_credentials')
-            ? DB::table('webauthn_credentials')->where('authenticatable_type', Cliente::class)
-                ->selectRaw('authenticatable_id as cid, count(*) as n')->groupBy('authenticatable_id')->pluck('n', 'cid')
+        $passkeys = Schema::hasTable('llaves_acceso')
+            ? DB::table('llaves_acceso')->selectRaw('cliente_id as cid, count(*) as n')->groupBy('cliente_id')->pluck('n', 'cid')
             : collect();
 
         return response()->json([
@@ -56,9 +55,7 @@ final class ClientController extends AdminController
                 $c,
                 collect([$id => $pagos->count()]),
                 collect([$id => (object) ['n' => $tickets->count(), 'abiertos' => $tickets->where('estado', 'abierto')->count()]]),
-                collect([$id => Schema::hasTable('webauthn_credentials')
-                    ? DB::table('webauthn_credentials')->where('authenticatable_type', Cliente::class)->where('authenticatable_id', $id)->count()
-                    : 0]),
+                collect([$id => Schema::hasTable('llaves_acceso') ? DB::table('llaves_acceso')->where('cliente_id', $id)->count() : 0]),
             ),
             'pagos' => $pagos,
             'tickets' => $tickets,

@@ -27,6 +27,12 @@ Route::get('/ping', function () {
 });
 
 // === MIDDLEWARE DE PROTECCIÓN (firebase.auth) ===
+// Ingreso con llave de acceso: público (la firma de la llave es la credencial); responde con un token personalizado de Firebase.
+Route::middleware('throttle:ip')->group(function () {
+    Route::post('/passkeys/login/opciones', [\App\Http\Controllers\Api\PasskeyController::class, 'opcionesLogin'])->middleware('throttle:30,1,passkey-login-opciones');
+    Route::post('/passkeys/login', [\App\Http\Controllers\Api\PasskeyController::class, 'login'])->middleware('throttle:20,1,passkey-login');
+});
+
 Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
     
     // Auth endpoints (ahora protegidos por firebase para procesar login/registro)
@@ -49,6 +55,13 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
     Route::post('/2fa/respaldo/regenerar', [TwoFactorController::class, 'regenerarRespaldo'])->middleware('throttle:10,1');
     Route::post('/2fa/recuperacion/solicitar', [TwoFactorController::class, 'solicitarRecuperacion'])->middleware('throttle:3,10,rec2fa-solicitar'); // prefijo propio: sin él comparte contador con las demás rutas de 2FA
     Route::post('/2fa/recuperacion/canjear', [TwoFactorController::class, 'recuperar'])->middleware('throttle:10,1,rec2fa-canjear');
+
+    // Llaves de acceso (passkeys): registrar, listar, renombrar y eliminar. Exigen sesión y el 2FA ya verificado.
+    Route::get('/passkeys', [\App\Http\Controllers\Api\PasskeyController::class, 'listar']);
+    Route::post('/passkeys/opciones', [\App\Http\Controllers\Api\PasskeyController::class, 'opcionesRegistro'])->middleware('throttle:10,1,passkey-opciones');
+    Route::post('/passkeys', [\App\Http\Controllers\Api\PasskeyController::class, 'registrar'])->middleware('throttle:10,1,passkey-registro');
+    Route::patch('/passkeys/{id}', [\App\Http\Controllers\Api\PasskeyController::class, 'renombrar'])->whereNumber('id')->middleware('throttle:20,1,passkey-editar');
+    Route::delete('/passkeys/{id}', [\App\Http\Controllers\Api\PasskeyController::class, 'eliminar'])->whereNumber('id')->middleware('throttle:20,1,passkey-editar');
 
     // Soporte (lado cliente)
     Route::post('/support/chat', [SupportController::class, 'chat'])->middleware('throttle:sensible');

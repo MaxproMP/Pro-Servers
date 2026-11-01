@@ -54,10 +54,10 @@ function something()
     // ..
 }
 
-/** Token de Firebase simulado; cada test elige uid, email, si el email está verificado y el auth_time (momento del inicio de sesión). */
-function tokenFirebase(string $uid, string $email, bool $verificado = true, int $authTime = 1): array
+/** Token de Firebase simulado; cada test elige uid, email, si el email está verificado y el auth_time (momento del inicio de sesión) y claims extra (p. ej. los de un token personalizado). */
+function tokenFirebase(string $uid, string $email, bool $verificado = true, int $authTime = 1, array $extra = []): array
 {
-    $claims = ['sub' => $uid, 'email' => $email, 'name' => 'Test User', 'email_verified' => $verificado, 'auth_time' => $authTime];
+    $claims = ['sub' => $uid, 'email' => $email, 'name' => 'Test User', 'email_verified' => $verificado, 'auth_time' => $authTime] + $extra;
     $token = new class($claims) {
         public function __construct(private array $c) {}
         public function claims(): object { $c = $this->c; return new class($c) { public function __construct(private array $c) {} public function get(string $k) { return $this->c[$k] ?? null; } }; }

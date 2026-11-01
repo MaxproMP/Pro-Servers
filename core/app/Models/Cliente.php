@@ -77,6 +77,11 @@ class Cliente extends Authenticatable
     /**
      * Un cliente puede tener muchas suscripciones.
      */
+    public function llavesAcceso(): HasMany
+    {
+        return $this->hasMany(LlaveAcceso::class, 'cliente_id');
+    }
+
     public function suscripciones(): HasMany
     {
         return $this->hasMany(Suscripcion::class, 'cliente_id');

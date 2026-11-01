@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\Http\Controllers\Api\PasskeyController;
 use App\Models\Cliente;
 use Kreait\Laravel\Firebase\Facades\Firebase;
 use Illuminate\Support\Facades\Auth;
@@ -32,6 +33,9 @@ class FirebaseTokenMiddleware
             $name = $claims->get('name') ?? 'Usuario';
             $emailVerificado = $claims->get('email_verified') === true;
             $authTime = (int) ($claims->get('auth_time') ?? 0);
+            // Sesión iniciada con una llave de acceso: token personalizado emitido por el backend, con verificación de usuario.
+            $porLlave = $claims->get(PasskeyController::CLAIM_SESION) === true
+                && (($claims->get('firebase')['sign_in_provider'] ?? null) === 'custom');
         } catch (\Throwable $e) {
             // El detalle del verificador (incluye el token recibido) no se devuelve ni se registra: solo el tipo de error.
             Log::info('Token Firebase rechazado', ['tipo' => class_basename($e)]);
@@ -84,7 +88,7 @@ class FirebaseTokenMiddleware
 
         // 2FA: la verificación queda ligada al inicio de sesión de Firebase (auth_time).
         $tiene2fa = !empty($cliente->google2fa_secret);
-        $verificado = !$tiene2fa || Cache::has("2fa:{$cliente->id}:{$authTime}");
+        $verificado = !$tiene2fa || $porLlave || Cache::has("2fa:{$cliente->id}:{$authTime}");
         $request->attributes->set('auth_time', $authTime);
         $request->attributes->set('firebase_uid', $uid);
         $request->attributes->set('email_verified', $emailVerificado);
