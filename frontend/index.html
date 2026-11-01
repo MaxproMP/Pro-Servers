@@ -92,10 +92,13 @@ input[type=range]{width:100%;accent-color:var(--ok)}
 .check{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--mu);cursor:pointer;line-height:1.45}
 .check input{width:18px;height:18px;flex:none;margin-top:2px;accent-color:#10B981;cursor:pointer}
 .check a{color:var(--tx);text-decoration:underline;text-underline-offset:3px}
-/* Fondo de portada del login: siempre el video local */
+/* Fondo del login: el video de YouTube que el administrador carga en el Panel Admin (se guarda en la base de datos).
+   Sin video cargado, o mientras llega, se ve la imagen de portada: no hay video local. */
 #art-bg{position:absolute;inset:0;overflow:hidden}
+#art-bg::before{content:"";position:absolute;inset:0;background:url(/landing-v2/assets/poster.jpg) center/cover no-repeat;opacity:.5}
+#art-bg.con-video::before{display:none}
+.yt-art{position:absolute;left:50%;top:50%;width:max(100%,177.78vh);height:max(100%,56.25vw);transform:translate(-50%,-50%);border:0;opacity:.5;pointer-events:none}
 @media(min-width:1000px){.auth-art{display:block}}
-.auth-art video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5}
 .auth-art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,6,9,.15),rgba(5,6,9,.92) 78%)}
 .auth-art .copy-art{position:absolute;left:48px;right:48px;bottom:48px;z-index:1;max-width:600px}
 .auth-art h2{font-size:clamp(34px,3.4vw,50px);line-height:1.04;letter-spacing:-.035em;font-weight:800}
@@ -356,7 +359,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
 <div id="auth-view" class="hidden">
 <div id="auth">
   <aside class="auth-art" aria-hidden="true">
-    <div id="art-bg"><video autoplay loop muted playsinline><source src="/videos/login-animation.mp4" type="video/mp4"></video></div>
+    <div id="art-bg"></div>
     <div class="copy-art">
       <h2>Tu servidor de Minecraft, <em>aislado y solo tuyo.</em></h2>
       <p>Desplegás en minutos, lo controlás desde el navegador y lo compartís sin abrir puertos. Java y Bedrock, vanilla o con modpacks de CurseForge y Modrinth.</p>
@@ -798,6 +801,20 @@ const tam = (b) => b == null ? '' : b < 1024 ? b + ' B' : b < 1048576 ? (b / 102
 const dur = (ms) => { const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m ${s % 60}s`; };
 
 /* ===== ACCESO ===== */
+// Fondo del login: video de YouTube definido en Panel Admin → Personalización de Portada. Depende siempre de YouTube;
+// si no hay video cargado (o no hay conexión) queda la imagen de portada. Solo en pantallas anchas, donde el panel es visible.
+(async () => {
+  if (!matchMedia('(min-width:1000px)').matches) return;
+  try {
+    const d = await fetch('/api/settings/video', { headers: { Accept: 'application/json' } }).then(r => r.ok ? r.json() : null);
+    if (!d?.embed) return;
+    const f = document.createElement('iframe');
+    f.className = 'yt-art'; f.src = d.embed; f.title = 'Video de fondo'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
+    f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.referrerPolicy = 'strict-origin-when-cross-origin';
+    const caja = document.getElementById('art-bg');
+    caja.replaceChildren(f); caja.classList.add('con-video');
+  } catch { /* sin conexión: queda la imagen de portada */ }
+})();
 function setAuthTab(v) {
   $('auth-seg').dataset.v = v;
   document.querySelectorAll('#auth-seg button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));

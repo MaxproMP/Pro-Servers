@@ -346,8 +346,8 @@ pre.log{background:#000;border:1px solid var(--bd);border-radius:8px;padding:8px
       <div class="card span12 only-admin" id="c-plans"><div class="chd"><h2>Planes (SQL Server)</h2><span class="sub">Los cambios se aplican al guardar cada fila. Historial de cambios de precios: <span class="pend">Pendiente (backend)</span></span></div>
         <div class="tw"><table><thead><tr><th>Plan</th><th>Precio USD/mes</th><th>RAM MB</th><th>CPU</th><th>Disco GB</th><th>Visible</th><th class="r"></th></tr></thead><tbody id="plans-body"></tbody></table></div></div>
       <div class="card span12 only-admin"><div class="chd"><h2>Personalización de Portada</h2><span class="sub" id="vid-sub">Video de fondo del login y de la landing. Sin valor: login con video local y landing con imagen.</span></div>
-        <div class="row" style="align-items:flex-end"><label class="f" style="flex:1;min-width:240px">Video de portada del login y la landing (link de YouTube)<input id="vid-in" maxlength="255" autocomplete="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=..."></label>
-          <button class="btn pri" id="vid-save">Guardar video</button><button class="btn ghost" id="vid-local">Usar video local</button></div>
+        <div class="row" style="align-items:flex-end"><label class="f" style="flex:1;min-width:240px">Video de fondo del login (link de YouTube)<input id="vid-in" maxlength="255" autocomplete="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=..."></label>
+          <button class="btn pri" id="vid-save">Guardar video</button><button class="btn ghost" id="vid-local">Quitar video</button></div>
         <p class="sub" id="vid-msg" role="status" style="margin-top:8px"></p>
         <div id="vid-box" style="margin-top:12px;max-width:440px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;display:none"><iframe id="vid-prev" title="Vista previa del video de portada" style="width:100%;height:100%;border:0" allow="encrypted-media" loading="lazy"></iframe></div>
       </div>
@@ -914,14 +914,14 @@ async function loadVideo() {
   if (!isAdmin()) return;
   const d = await fetch('/api/settings/video', { headers: { Accept: 'application/json' } }).then(r => r.ok ? r.json() : null).catch(() => null);
   $('#vid-in').value = d?.video_id ? `https://youtu.be/${d.video_id}` : ''; pintarVideo(d?.video_id || null);
-  $('#vid-msg').textContent = d?.video_id ? `Activo: video de YouTube. ID extraído: ${d.video_id}` : 'Sin video de YouTube: el login usa el video local y la landing la imagen de portada.';
+  $('#vid-msg').textContent = d?.video_id ? `Activo: video de YouTube. ID extraído: ${d.video_id}` : 'Sin video: el login muestra la imagen de portada. Pegá un link de YouTube y guardalo; queda guardado en la base de datos hasta que lo cambies.';
 }
 async function guardarVideo(url) {
   const id = url ? idYoutube(url) : null;
   if (url && !id) { $('#vid-msg').className = 'sub'; $('#vid-msg').textContent = 'Enlace no válido. Usá youtube.com/watch?v=…, youtu.be/…, youtube.com/embed/… o youtube-nocookie.com.'; $('#vid-msg').style.color = '#fca5a5'; return; }
   const r = await api('PUT', '/settings/video', { url });
   $('#vid-in').value = r.video_id ? `https://youtu.be/${r.video_id}` : ''; pintarVideo(r.video_id);
-  $('#vid-msg').style.color = ''; $('#vid-msg').textContent = r.video_id ? `Guardado. ID extraído: ${r.video_id}. Login y landing ya usan este video.` : 'Guardado sin video de YouTube: login con video local y landing con imagen.';
+  $('#vid-msg').style.color = ''; $('#vid-msg').textContent = r.video_id ? `Guardado. ID extraído: ${r.video_id}. El login ya usa este video y lo conserva hasta que guardes otro link.` : 'Guardado sin video: el login muestra la imagen de portada.';
   toast('Portada actualizada.', 'ok');
 }
 async function loadStaff() {
@@ -1131,7 +1131,7 @@ function bind() {
     await api('PATCH', '/plans/' + tr.dataset.id, data); toast('Plan actualizado.', 'ok'); S.plans = [];
   });
   $('#vid-save').onclick = safe(() => guardarVideo($('#vid-in').value.trim()));
-  $('#vid-local').onclick = safe(async () => { if (await ask('Video local', 'Se quita el video de YouTube: el login vuelve al video local y la landing a la imagen de portada.', 'Usar local')) guardarVideo(''); });
+  $('#vid-local').onclick = safe(async () => { if (await ask('Quitar video', 'Se quita el video de YouTube: el login muestra la imagen de portada hasta que guardes otro link.', 'Quitar')) guardarVideo(''); });
   $('#vid-in').oninput = () => { const v = $('#vid-in').value.trim(); if (!v) return; const id = idYoutube(v); pintarVideo(id); $('#vid-msg').style.color = id ? '' : '#fca5a5'; $('#vid-msg').textContent = id ? `ID extraído: ${id}` : 'Enlace no válido todavía.'; };
   $('#staff-form').onsubmit = safe(async (e) => {
     e.preventDefault(); await api('POST', '/staff/add', { emailToStaff: $('#staff-email').value.trim(), role: $('#staff-role').value });
