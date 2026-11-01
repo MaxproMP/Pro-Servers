@@ -67,6 +67,18 @@ services:
     networks:
       - minecraft-net
 
+  # ARQUITECTO DE DISCORD (remodela roles y canales; DRY_RUN=true por defecto)
+  architect:
+    build: ./proservers-architect
+    container_name: proservers-architect
+    restart: unless-stopped
+    env_file:
+      - ./proservers-architect/.env
+    volumes:
+      - ./proservers-architect/data:/usr/src/app/data
+    networks:
+      - minecraft-net
+
 networks:
   minecraft-net:
     name: minecraft-panel_minecraft-net

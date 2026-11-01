@@ -1,0 +1,17 @@
+{
+  "name": "proservers-architect",
+  "version": "1.0.0",
+  "description": "Bot que remodela el servidor de Discord de ProServers a partir de un plan generado con Groq",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test test/"
+  },
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "discord.js": "^14.28.0",
+    "dotenv": "^17.4.2",
+    "groq-sdk": "^1.6.0"
+  }
+}
