@@ -67,12 +67,12 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--em);outline-offset:
 .btn-ghost-hero{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 28px;border-radius:var(--r-btn);border:1px solid rgba(232,245,239,.4);background:rgba(6,8,7,.55);color:var(--ink);font:600 15px/1 var(--sans);transition:transform .2s,border-color .2s,background .2s}
 .btn-ghost-hero:hover{transform:translateY(-2px);border-color:var(--em);background:rgba(16,185,129,.12)}
 
-/* Hero: video de scroll (excepción aprobada). Sección de 500vh con contenedor sticky de 100vh. */
+/* Hero: video de YouTube en bucle sobre poster.jpg. Sección de una pantalla (clase .estatico). */
 .hero{position:relative;height:500vh}
 .hero-stick{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--black)}
 .hero-poster{position:absolute;inset:0;background:url("assets/poster.jpg") center/cover no-repeat}
-.hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.hero.no-video .hero-video{display:none}
+.hero-video{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.hero-yt{position:absolute;top:50%;left:50%;width:max(100%,177.78svh);height:max(100%,56.25vw);transform:translate(-50%,-50%);border:0}
 .hero-veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,8,7,.6) 0%,rgba(6,8,7,0) 30%,rgba(6,8,7,0) 62%,rgba(6,8,7,.88) 100%)}
 .hero-veil-text{background:linear-gradient(0deg,rgba(6,8,7,.94) 0%,rgba(6,8,7,.74) 40%,rgba(6,8,7,0) 76%);opacity:0}
 .hero-logo{position:absolute;left:50%;top:39.5%;width:clamp(120px,18vw,240px);transform:translate(-50%,-50%);opacity:0;pointer-events:none;background:transparent;will-change:opacity}
@@ -84,7 +84,6 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--em);outline-offset:
 /* Sin movimiento (reducido) o sin JS: poster, logo y texto estáticos */
 .hero.estatico{height:auto}
 .hero.estatico .hero-stick{position:relative;height:auto;min-height:100vh;min-height:100svh}
-.hero.estatico .hero-video{display:none}
 .hero.estatico .hero-veil-text{opacity:1}
 .hero.estatico .hero-logo{opacity:1}
 .hero.estatico .hero-logo-glow img{transform:none}

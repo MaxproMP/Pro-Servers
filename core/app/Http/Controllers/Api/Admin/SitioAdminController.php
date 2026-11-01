@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Cache;
 
 class SitioAdminController extends AdminController
 {
-    /** Guarda el video de portada. Vacío = volver al video local por defecto. */
+    /** Guarda el video de portada. Vacío = sin video de YouTube (login: video local; landing: imagen de portada). */
     public function actualizarVideo(Request $request): JsonResponse
     {
         $data = $request->validate(['url' => 'nullable|string|max:255']);
@@ -20,7 +20,7 @@ class SitioAdminController extends AdminController
 
         $id = $entrada === '' ? null : ConfiguracionSitio::idYoutube($entrada);
         if ($entrada !== '' && $id === null) {
-            return response()->json(['success' => false, 'error' => 'Pegá un enlace de YouTube (watch?v=, youtu.be/, embed/ o shorts/) o su ID de 11 caracteres.'], 422);
+            return response()->json(['success' => false, 'error' => 'Enlace no válido. Usá un enlace de YouTube con uno de estos formatos: youtube.com/watch?v=…, youtu.be/…, youtube.com/embed/… o youtube-nocookie.com/embed/…'], 422);
         }
 
         ConfiguracionSitio::updateOrCreate(['clave' => ConfiguracionSitio::VIDEO_PORTADA], ['valor' => $id]);
