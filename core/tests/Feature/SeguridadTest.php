@@ -123,38 +123,10 @@ it('el staff puede leer perfiles ajenos', function () {
     $this->getJson('/api/perfil/uid-b', $hs)->assertOk()->assertJson(['email' => 'b@gmail.com']);
 });
 
-// --- C3: webhooks de pago ---
-
-it('sin WEBHOOK_SECRET ningún webhook activa suscripciones', function () {
-    config(['services.webhooks.secret' => null]);
-    $c = Cliente::create(['firebase_uid' => 'uid-w', 'email' => 'w@gmail.com', 'username' => 'w', 'nombre' => 'W', 'password' => 'x', 'role' => 'usuario', 'plan_activo' => 'ninguno']);
-
-    $this->postJson('/api/webhooks/astropay', ['status' => 'APPROVED', 'user_id' => 'uid-w', 'plan_name' => 'ghost-warrior', 'amount' => 0.01, 'merchant_deposit_id' => 'FAKE'])
-        ->assertStatus(403);
-    $this->postJson('/api/pagos/webhook/astropay', ['status' => 'APPROVED', 'merchant_invoice_id' => 'PRO-1'])->assertStatus(403);
-
-    expect(Suscripcion::where('cliente_id', $c->id)->count())->toBe(0);
-});
-
-it('con secret configurado rechaza firmas inválidas y acepta las válidas', function () {
-    config(['services.webhooks.secret' => 'whsec']);
-    $c = Cliente::create(['firebase_uid' => 'uid-w', 'email' => 'w@gmail.com', 'username' => 'w', 'nombre' => 'W', 'password' => 'x', 'role' => 'usuario', 'plan_activo' => 'ninguno']);
-    $sub = Suscripcion::create(['cliente_id' => $c->id, 'plan_id' => Plan::where('nombre', 'oro')->value('id'), 'estado' => 'pendiente', 'ciclo_meses' => 1]);
-    Pago::create(['suscripcion_id' => $sub->id, 'monto' => 15, 'pasarela_pago' => 'astropay', 'medio_pago' => 'no_definido', 'estado' => 'pendiente', 'transaccion_id' => 'PRO-OK']);
-    $body = json_encode(['status' => 'APPROVED', 'merchant_invoice_id' => 'PRO-OK']);
-
-    $this->call('POST', '/api/pagos/webhook/astropay', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_WEBHOOK_SIGNATURE' => 'firma-falsa'], $body)->assertStatus(403);
-    expect($sub->fresh()->estado)->toBe('pendiente');
-
-    $this->call('POST', '/api/pagos/webhook/astropay', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_WEBHOOK_SIGNATURE' => hash_hmac('sha256', $body, 'whsec')], $body)->assertOk();
-    expect($sub->fresh()->estado)->toBe('activa');
-});
-
 // --- Bug de checkout: el uid de Firebase llega al controlador ---
 
 it('el checkout encuentra al cliente autenticado y registra el pago pendiente', function () {
-    config(['services.mercadopago.token' => 'TEST', 'services.mercadopago.tasa_ars' => 1000, 'services.mercadopago.webhook_secret' => 'x']);
-    Http::fake(['api.mercadopago.com/*' => Http::response(['init_point' => 'https://mp.test/pay'], 201)]);
+    fakeMp();
     $h = tokenFirebase('uid-c', 'c@gmail.com');
     $this->postJson('/api/login', [], $h)->assertOk();
 
@@ -177,4 +149,25 @@ it('/api/me informa plan, verificación y acceso premium calculados en servidor'
 
     conPlan('uid-me', 'diamante');
     $this->getJson('/api/me', $h)->assertOk()->assertJson(['plan' => ['nombre' => 'diamante', 'max_jugadores' => 100], 'premium' => true, 'en_prueba' => false]);
+});
+
+// --- El 401 no revela el detalle del verificador de tokens ---
+
+it('un token inválido devuelve un 401 genérico, sin el detalle del verificador ni el token', function () {
+    $auth = new class {
+        public function verifyIdToken(string $jwt): never
+        {
+            throw new \RuntimeException("The value '{$jwt}' is not a verified ID token: firma inválida");
+        }
+    };
+    Firebase::swap(new class($auth) {
+        public function __construct(private object $a) {}
+        public function auth(): object { return $this->a; }
+    });
+
+    $r = $this->getJson('/api/admin/stats', ['Authorization' => 'Bearer token-secreto-123'])
+        ->assertStatus(401)
+        ->assertExactJson(['error' => 'Invalid Firebase token']);
+
+    expect($r->getContent())->not->toContain('token-secreto-123')->not->toContain('verified');
 });

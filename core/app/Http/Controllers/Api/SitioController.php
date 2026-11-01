@@ -17,7 +17,7 @@ class SitioController extends Controller
     public function video(): JsonResponse
     {
         $datos = Cache::remember(self::CACHE_VIDEO, 600, function (): array {
-            $id = ConfiguracionSitio::idYoutube(ConfiguracionSitio::valor(ConfiguracionSitio::VIDEO_PORTADA));
+            $id = ConfiguracionSitio::videoPortadaId();
 
             return [
                 'video_id' => $id,

@@ -16,11 +16,9 @@ use App\Http\Controllers\Api\TrialController;
 use App\Http\Controllers\Api\TwoFactorController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\CheckoutController;
-use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\RefundController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\MercadoPagoWebhookController;
-use App\Http\Middleware\VerifyWebhookSignature;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -179,12 +177,6 @@ Route::get('/plans', [PlanAdminController::class, 'publico'])->middleware('throt
 Route::get('/settings/video', [SitioController::class, 'video'])->middleware('throttle:ip');
 
 // === WEBHOOKS (Abiertos a Internet) ===
-// Firma HMAC obligatoria (WEBHOOK_SECRET). Sin secret: 403 y los pagos se confirman desde el Panel Admin.
-Route::middleware([VerifyWebhookSignature::class, 'throttle:60,1'])->group(function () {
-    Route::post('/pagos/webhook/astropay', [PaymentController::class, 'webhookAstroPay']);
-    Route::post('/webhooks/astropay', [PaymentController::class, 'webhookAstroPay']);
-});
-
 // Mercado Pago firma con su propio esquema (x-signature) y el pago se confirma contra su API.
 Route::post('/webhooks/mercadopago', [MercadoPagoWebhookController::class, 'handle'])->middleware('throttle:120,1');
 Route::post('/internal/audit', [AuditController::class, 'store']);
