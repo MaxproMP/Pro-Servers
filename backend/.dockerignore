@@ -1,5 +1,11 @@
 node_modules
 npm-debug.log
 .env
+.env.*
 *.log
-
+.git
+vendor
+storage/logs
+# La cuenta de servicio de Firebase se monta en ejecución (docker-compose.yml), nunca se copia a la imagen.
+firebase-adminsdk*.json
+**/firebase-adminsdk*.json

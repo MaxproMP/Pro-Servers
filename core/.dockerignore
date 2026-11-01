@@ -1,0 +1,12 @@
+# Nada de secretos, historial ni dependencias del host dentro de la imagen.
+# Los secretos entran al contenedor en ejecución (env_file y bind mounts de docker-compose.yml).
+.env
+.env.*
+**/.env
+**/.env.*
+**/firebase-adminsdk*.json
+.git
+vendor
+node_modules
+storage/logs
+*.log

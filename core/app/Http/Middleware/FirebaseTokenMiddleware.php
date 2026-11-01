@@ -9,6 +9,7 @@ use App\Models\Cliente;
 use Kreait\Laravel\Firebase\Facades\Firebase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class FirebaseTokenMiddleware
@@ -32,7 +33,10 @@ class FirebaseTokenMiddleware
             $emailVerificado = $claims->get('email_verified') === true;
             $authTime = (int) ($claims->get('auth_time') ?? 0);
         } catch (\Throwable $e) {
-            return response()->json(['error' => 'Invalid Firebase token: ' . $e->getMessage()], 401);
+            // El detalle del verificador (incluye el token recibido) no se devuelve ni se registra: solo el tipo de error.
+            Log::info('Token Firebase rechazado', ['tipo' => class_basename($e)]);
+
+            return response()->json(['error' => 'Invalid Firebase token'], 401);
         }
 
         try {

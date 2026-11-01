@@ -14,6 +14,12 @@ use PragmaRX\Google2FA\Google2FA;
 
 class TwoFactorController extends Controller
 {
+    /** Fallos seguidos que bloquean la verificación, y cuánto dura el bloqueo (y la ventana de conteo). */
+    private const MAX_FALLOS = 5;
+    private const MINUTOS_BLOQUEO = 15;
+    /** Un código TOTP vale hasta ~90 s (ventana ±1); se recuerda 150 s para que sirva una sola vez. */
+    private const SEGUNDOS_CODIGO_USADO = 150;
+
     public function __construct(private Google2FA $google2fa)
     {
     }
@@ -49,8 +55,8 @@ class TwoFactorController extends Controller
         if (!$secret) {
             return response()->json(['error' => 'La configuración expiró. Vuelve a iniciar el proceso.'], 422);
         }
-        if (!$this->google2fa->verifyKey($secret, $code)) {
-            return response()->json(['error' => 'Código incorrecto.'], 422);
+        if ($error = $this->verificarCodigo((int) $cliente->id, $secret, $code)) {
+            return $error;
         }
 
         $cliente->forceFill(['google2fa_secret' => Crypt::encryptString($secret)])->save();
@@ -68,8 +74,8 @@ class TwoFactorController extends Controller
         if (empty($cliente->google2fa_secret)) {
             return response()->json(['error' => 'El 2FA no está activo.'], 422);
         }
-        if (!$this->codigoValido($cliente->google2fa_secret, $code)) {
-            return response()->json(['error' => 'Código incorrecto.'], 422);
+        if ($error = $this->verificarCodigo((int) $cliente->id, Crypt::decryptString($cliente->google2fa_secret), $code)) {
+            return $error;
         }
 
         $this->marcarVerificado($cliente->id, (int) $request->attributes->get('auth_time', 0));
@@ -82,8 +88,11 @@ class TwoFactorController extends Controller
         $code = $request->validate(['code' => 'required|digits:6'])['code'];
         $cliente = Auth::user();
 
-        if (empty($cliente->google2fa_secret) || !$this->codigoValido($cliente->google2fa_secret, $code)) {
+        if (empty($cliente->google2fa_secret)) {
             return response()->json(['error' => 'Código incorrecto.'], 422);
+        }
+        if ($error = $this->verificarCodigo((int) $cliente->id, Crypt::decryptString($cliente->google2fa_secret), $code)) {
+            return $error;
         }
 
         $cliente->forceFill(['google2fa_secret' => null])->save();
@@ -91,9 +100,38 @@ class TwoFactorController extends Controller
         return response()->json(['success' => true]);
     }
 
-    private function codigoValido(string $secretCifrado, string $code): bool
+    /**
+     * null si el código es válido y queda consumido (un solo uso); si no, la respuesta de error.
+     * Tras MAX_FALLOS fallos seguidos la cuenta queda bloqueada MINUTOS_BLOQUEO minutos, aun con un código correcto.
+     */
+    private function verificarCodigo(int $clienteId, string $secret, string $code): ?JsonResponse
     {
-        return $this->google2fa->verifyKey(Crypt::decryptString($secretCifrado), $code);
+        $hasta = (int) Cache::get("2fa:bloqueo:{$clienteId}", 0);
+        if ($hasta > now()->timestamp) {
+            $seg = $hasta - now()->timestamp;
+
+            return response()->json([
+                'error' => 'Demasiados intentos fallidos. Probá de nuevo en ' . (int) ceil($seg / 60) . ' min.',
+                'retry_after' => $seg,
+            ], 429)->header('Retry-After', (string) $seg);
+        }
+
+        $valido = $this->google2fa->verifyKey($secret, $code);
+        // add() es atómico: si dos peticiones llegan con el mismo código, solo la primera lo consume.
+        if ($valido && Cache::add("2fa:usado:{$clienteId}:{$code}", 1, now()->addSeconds(self::SEGUNDOS_CODIGO_USADO))) {
+            Cache::forget("2fa:fallos:{$clienteId}");
+
+            return null;
+        }
+
+        $clave = "2fa:fallos:{$clienteId}";
+        Cache::add($clave, 0, now()->addMinutes(self::MINUTOS_BLOQUEO));
+        if (Cache::increment($clave) >= self::MAX_FALLOS) {
+            Cache::put("2fa:bloqueo:{$clienteId}", now()->addMinutes(self::MINUTOS_BLOQUEO)->timestamp, now()->addMinutes(self::MINUTOS_BLOQUEO));
+            Cache::forget($clave);
+        }
+
+        return response()->json(['error' => $valido ? 'Ese código ya se usó. Esperá el siguiente.' : 'Código incorrecto.'], 422);
     }
 
     private function marcarVerificado(int $clienteId, int $authTime): void
@@ -113,5 +151,7 @@ class TwoFactorController extends Controller
         }
         Cache::forget("2fa:index:{$clienteId}");
         Cache::forget("2fa:pending:{$clienteId}");
+        Cache::forget("2fa:fallos:{$clienteId}");
+        Cache::forget("2fa:bloqueo:{$clienteId}");
     }
 }
