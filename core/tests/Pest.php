@@ -75,3 +75,31 @@ function conPlan(string $uid, string $plan): Cliente
 
     return $c;
 }
+
+/**
+ * Mercado Pago en modo prueba con el SDK reemplazado por un doble: ninguna llamada sale a la red.
+ * El doble responde crearPreferencia con una URL sandbox; obtenerPago se declara con mpPago().
+ */
+function fakeMp(): \Mockery\MockInterface
+{
+    config([
+        'services.pagos_activos' => true,
+        'services.mercadopago.modo' => 'prueba',
+        'services.mercadopago.access_token' => 'TEST-token',
+        'services.mercadopago.webhook_secret' => 'mp-secret',
+        'services.mercadopago.tasa_ars' => 1000,
+    ]);
+    $mp = \Mockery::mock(\App\Services\MercadoPagoService::class);
+    $mp->shouldReceive('crearPreferencia')->andReturn('https://sandbox.mp.test/pay')->byDefault();
+    app()->instance(\App\Services\MercadoPagoService::class, $mp);
+
+    return $mp;
+}
+
+/** Datos del pago que "devuelve" Mercado Pago para un id de notificación. */
+function mpPago(\Mockery\MockInterface $mp, string $id, array $datos): void
+{
+    $mp->shouldReceive('obtenerPago')->with($id)->andReturn($datos + [
+        'status' => 'approved', 'external_reference' => null, 'transaction_amount' => 0.0, 'currency_id' => 'ARS', 'payment_type_id' => 'credit_card', 'live_mode' => false,
+    ]);
+}

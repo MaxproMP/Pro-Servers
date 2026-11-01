@@ -13,15 +13,12 @@ use App\Mail\PaymentReceiptMail;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    $this->mock(AuditLogService::class)->shouldIgnoreMissing();
+    $this->mock(AuditLogService::class)->shouldReceive('record')->andReturn(new \App\Models\AuditEvent())->byDefault();
     config([
         'app.url' => 'https://proservers.test',
         'services.daemon.secret' => 's',
-        'services.mercadopago.token' => 'TEST-token',
-        'services.mercadopago.webhook_secret' => 'mp-secret',
-        'services.mercadopago.tasa_ars' => 1000,
-        'services.astropay' => ['api_url' => null, 'client_id' => null, 'secret' => null], // no depender del .env real
     ]);
+    $this->mp = fakeMp();
     $this->h = tokenFirebase('uid-pay', 'pay@gmail.com');
     $this->postJson('/api/login', [], $this->h)->assertOk();
 });
@@ -39,21 +36,124 @@ function notificarMp(string $paymentId, string $secret = 'mp-secret')
 
 function iniciarMp(int $ciclo = 3): Pago
 {
-    Http::fake(['api.mercadopago.com/checkout/preferences' => Http::response(['init_point' => 'https://mp.test/pay'], 201)]);
     test()->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => $ciclo], test()->h)
-        ->assertOk()->assertJson(['redirect_url' => 'https://mp.test/pay', 'monto_usd' => 40.5, 'monto_ars' => 40500]);
+        ->assertOk()->assertJson(['redirect_url' => 'https://sandbox.mp.test/pay']);
 
     return Pago::latest('id')->firstOrFail();
 }
 
-it('informa qué pasarelas están configuradas de verdad', function () {
+it('Mercado Pago y tarjetas (dentro de Checkout Pro) quedan habilitados; Google Pay y Ualá siguen Próximamente', function () {
     $this->getJson('/api/checkout/pasarelas', $this->h)->assertOk()
-        ->assertJson(['pasarelas' => ['mercadopago' => true, 'astropay' => false, 'uala' => false], 'tasa_ars' => 1000]);
+        ->assertJson(['pasarelas' => ['mercadopago' => true, 'tarjeta' => true, 'googlepay' => false, 'uala' => false], 'tasa_ars' => 1000]);
+});
+
+it('con PAGOS_ACTIVOS=false el checkout responde 503, no crea nada y el botón queda en Próximamente', function () {
+    config(['services.pagos_activos' => false]);
+    $this->getJson('/api/checkout/pasarelas', $this->h)->assertJsonPath('pasarelas.mercadopago', false);
+    $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => 1], $this->h)->assertStatus(503);
+    expect(Pago::count())->toBe(0)->and(Suscripcion::count())->toBe(0);
+});
+
+it('sin tasa, token o secret de webhook Mercado Pago no se ofrece', function () {
+    foreach (['services.mercadopago.tasa_ars' => null, 'services.mercadopago.access_token' => '', 'services.mercadopago.webhook_secret' => ''] as $clave => $valor) {
+        fakeMp();
+        config([$clave => $valor]);
+        $this->getJson('/api/checkout/pasarelas', $this->h)->assertJsonPath('pasarelas.mercadopago', false);
+    }
+});
+
+function cuentaMp(array $users): void
+{
+    \Illuminate\Support\Facades\Cache::flush();
+    Http::fake(['api.mercadopago.com/users/me' => Http::response($users, 200)]);
+}
+
+function configMpReal(string $modo): void
+{
+    config(['services.pagos_activos' => true, 'services.mercadopago.modo' => $modo, 'services.mercadopago.access_token' => 'APP_USR-123',
+        'services.mercadopago.webhook_secret' => 'x', 'services.mercadopago.tasa_ars' => 1000]);
+    app()->forgetInstance(\App\Services\MercadoPagoService::class);
+    app()->offsetUnset(\App\Services\MercadoPagoService::class);
+}
+
+it('una cuenta que no corresponde al modo corta con error de configuración y no crea nada', function (string $modo, array $cuenta) {
+    configMpReal($modo);
+    cuentaMp($cuenta);
+
+    $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => 1], $this->h)
+        ->assertStatus(500)->assertJsonPath('error', 'Error de configuración del cobro. Avisá a soporte.');
+    expect(Pago::count())->toBe(0)->and(Suscripcion::count())->toBe(0);
+})->with([
+    'modo prueba con cuenta real' => ['prueba', ['id' => 1, 'tags' => ['normal'], 'test_data' => ['test_user' => false]]],
+    'modo productivas con cuenta de prueba' => ['productivas', ['id' => 1, 'tags' => ['test_user'], 'test_data' => ['test_user' => true]]],
+    'modo inválido' => ['sandbox', ['id' => 1, 'test_data' => ['test_user' => true]]],
+]);
+
+it('si users/me falla no se crea pago y queda en log', function () {
+    configMpReal('prueba');
+    \Illuminate\Support\Facades\Cache::flush();
+    Http::fake(['api.mercadopago.com/users/me' => Http::response(['message' => 'x'], 500)]);
+    \Illuminate\Support\Facades\Log::spy();
+
+    $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => 1], $this->h)->assertStatus(500);
+    expect(Pago::count())->toBe(0)->and(Suscripcion::count())->toBe(0);
+    \Illuminate\Support\Facades\Log::shouldHaveReceived('error')->with('MP: users/me respondió con error', \Mockery::type('array'));
+});
+
+it('si la caché no se puede leer ni escribir, avisa en el log y consulta users/me igual sin cortar el pago', function () {
+    configMpReal('prueba');
+    Http::fake(['api.mercadopago.com/users/me' => Http::response(['test_data' => ['test_user' => true]], 200)]);
+    \Illuminate\Support\Facades\Cache::shouldReceive('get')->andThrow(new \ErrorException('Permission denied'));
+    \Illuminate\Support\Facades\Cache::shouldReceive('put')->andThrow(new \ErrorException('Permission denied'));
+    \Illuminate\Support\Facades\Log::spy();
+
+    expect(new \App\Services\MercadoPagoService())->toBeInstanceOf(\App\Services\MercadoPagoService::class);
+
+    Http::assertSentCount(1);
+    \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->with('MP: no se pudo leer la caché de la verificación de cuenta', \Mockery::type('array'))->once();
+    \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->with('MP: no se pudo guardar la caché de la verificación de cuenta', \Mockery::type('array'))->once();
+});
+
+it('con la caché rota y una cuenta real en modo prueba igual corta (el fallo de caché no relaja el control)', function () {
+    configMpReal('prueba');
+    Http::fake(['api.mercadopago.com/users/me' => Http::response(['test_data' => ['test_user' => false]], 200)]);
+    \Illuminate\Support\Facades\Cache::shouldReceive('get')->andThrow(new \ErrorException('Permission denied'));
+    \Illuminate\Support\Facades\Cache::shouldReceive('put')->andThrow(new \ErrorException('Permission denied'));
+
+    expect(fn () => new \App\Services\MercadoPagoService())->toThrow(\App\Services\ConfiguracionMercadoPagoException::class);
+});
+
+it('identifica la cuenta de prueba por test_data.test_user o por el tag test_user', function (string $modo, array $cuenta) {
+    configMpReal($modo);
+    cuentaMp($cuenta);
+
+    expect(new \App\Services\MercadoPagoService())->toBeInstanceOf(\App\Services\MercadoPagoService::class);
+})->with([
+    'prueba por test_data' => ['prueba', ['test_data' => ['test_user' => true]]],
+    'prueba por tag (respaldo)' => ['prueba', ['tags' => ['user_product_seller', 'test_user']]],
+    'productivas con cuenta real' => ['productivas', ['tags' => ['normal'], 'test_data' => ['test_user' => false]]],
+]);
+
+it('la preferencia cobra en ARS el precio del plan por la tasa y apunta al webhook y a las páginas de retorno', function () {
+    cuentaMp(['test_data' => ['test_user' => true]]);
+    config(['services.mercadopago.modo' => 'prueba', 'services.mercadopago.access_token' => 'TEST-abc', 'services.mercadopago.tasa_ars' => 1000]);
+    $plan = Plan::where('nombre', 'oro')->firstOrFail();
+
+    $cuerpo = (new \App\Services\MercadoPagoService())->cuerpoPreferencia($plan, 3, 40.5, 'PRO-REF', 'pay@gmail.com');
+
+    expect($cuerpo['items'][0])->toMatchArray(['quantity' => 1, 'currency_id' => 'ARS', 'unit_price' => 40500.0])
+        ->and($cuerpo['items'][0]['title'])->toContain('Oro')
+        ->and($cuerpo['external_reference'])->toBe('PRO-REF')
+        ->and($cuerpo['notification_url'])->toBe('https://proservers.test/api/webhooks/mercadopago')
+        ->and($cuerpo['back_urls'])->toBe(['success' => 'https://proservers.test/pago/exito?plan=oro&ciclo=3', 'pending' => 'https://proservers.test/pago/pendiente?plan=oro&ciclo=3', 'failure' => 'https://proservers.test/checkout.html?plan=oro&ciclo=3&estado=error']);
+
+    config(['services.mercadopago.tasa_ars' => null]);
+    expect(fn () => (new \App\Services\MercadoPagoService())->cuerpoPreferencia($plan, 1, 15, 'X', null))
+        ->toThrow(\App\Services\ConfiguracionMercadoPagoException::class, 'MP_TASA_ARS');
 });
 
 it('una pasarela sin integración no crea pagos huérfanos', function () {
     $this->postJson('/api/checkout/uala', ['plan_nombre' => 'oro', 'ciclo_meses' => 1], $this->h)->assertStatus(503);
-    $this->postJson('/api/checkout/astropay', ['plan_nombre' => 'oro', 'ciclo_meses' => 1], $this->h)->assertStatus(503);
     expect(Pago::count())->toBe(0);
 });
 
@@ -61,17 +161,17 @@ it('solo acepta los ciclos con descuento publicados', function () {
     $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => 2], $this->h)->assertStatus(422);
 });
 
-it('la preferencia de MP cobra el monto calculado en servidor y apunta al webhook', function () {
+it('el pedido se calcula en servidor y se manda la referencia al SDK', function () {
+    $this->mp->shouldReceive('crearPreferencia')->once()
+        ->withArgs(fn ($plan, $ciclo, $monto, $ref, $email) => $plan->nombre === 'oro' && $ciclo === 3 && $monto === 40.5 && str_starts_with($ref, 'PRO-') && $email === 'pay@gmail.com')
+        ->andReturn('https://sandbox.mp.test/pay');
     $pago = iniciarMp(3);
 
-    expect((float) $pago->monto)->toBe(40.5)->and($pago->estado)->toBe('pendiente');
-    Http::assertSent(fn ($r) => $r['items'][0]['unit_price'] == 40500.0 && $r['items'][0]['currency_id'] === 'ARS'
-        && $r['external_reference'] === $pago->transaccion_id
-        && $r['notification_url'] === 'https://proservers.test/api/webhooks/mercadopago');
+    expect((float) $pago->monto)->toBe(40.5)->and($pago->estado)->toBe('pendiente')->and($pago->pasarela_pago)->toBe('mercadopago');
 });
 
 it('si MP falla, el pago queda fallido y la suscripción cancelada', function () {
-    Http::fake(['api.mercadopago.com/*' => Http::response([], 500)]);
+    $this->mp->shouldReceive('crearPreferencia')->andThrow(new \RuntimeException('MP caído'));
     $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => 1], $this->h)->assertStatus(502);
 
     expect(Pago::firstOrFail()->estado)->toBe('fallido')->and(Suscripcion::firstOrFail()->estado)->toBe('cancelada');
@@ -79,16 +179,14 @@ it('si MP falla, el pago queda fallido y la suscripción cancelada', function ()
 
 it('el webhook de MP rechaza firmas inválidas', function () {
     $pago = iniciarMp();
-    notificarMp('123', 'otro-secret')->assertStatus(403);
+    notificarMp('123', 'otro-secret')->assertStatus(401);
     expect($pago->fresh()->estado)->toBe('pendiente');
 });
 
 it('un pago aprobado en MP activa la suscripción por su ciclo, una sola vez', function () {
     $pago = iniciarMp(3);
-    Http::fake([
-        'api.mercadopago.com/v1/payments/987' => Http::response(['status' => 'approved', 'external_reference' => $pago->transaccion_id, 'transaction_amount' => 40500, 'currency_id' => 'ARS', 'payment_type_id' => 'credit_card']),
-        '*' => Http::response(['success' => true]),
-    ]);
+    mpPago($this->mp, '987', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 40500.0]);
+    Http::fake(['*' => Http::response(['success' => true])]);
 
     notificarMp('987')->assertOk();
     $sub = $pago->suscripcion->fresh();
@@ -101,9 +199,9 @@ it('un pago aprobado en MP activa la suscripción por su ciclo, una sola vez', f
     expect($sub->fresh()->fecha_vencimiento->equalTo($vence))->toBeTrue();
 });
 
-it('un pago aprobado por menos de lo esperado no activa nada', function () {
+it('un pago aprobado con monto distinto al del pedido no activa nada', function () {
     $pago = iniciarMp(3);
-    Http::fake(['api.mercadopago.com/v1/payments/55' => Http::response(['status' => 'approved', 'external_reference' => $pago->transaccion_id, 'transaction_amount' => 100, 'currency_id' => 'ARS'])]);
+    mpPago($this->mp, '55', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 100.0]);
 
     notificarMp('55')->assertStatus(422);
     expect($pago->fresh()->estado)->toBe('pendiente')->and($pago->suscripcion->fresh()->estado)->toBe('pendiente');
@@ -160,15 +258,20 @@ it('el Panel Admin confirma un pago asistido una sola vez y activa el plan por s
         ->and((int) round(now()->diffInMonths($sub->fecha_vencimiento)))->toBe(6);
 });
 
-it('pagar con tarjeta usa el checkout de Mercado Pago limitado a tarjetas y lo registra como tal', function () {
-    Http::fake(['api.mercadopago.com/checkout/preferences' => Http::response(['init_point' => 'https://mp.test/pay'], 201)]);
+it('Google Pay y Ualá siguen Próximamente: 503 y no crean pedidos', function () {
+    foreach (['googlepay', 'uala'] as $medio) {
+        $this->postJson("/api/checkout/{$medio}", ['plan_nombre' => 'oro', 'ciclo_meses' => 1], $this->h)->assertStatus(503);
+    }
+    expect(Pago::count())->toBe(0);
+});
 
+it('la tarjeta usa la misma preferencia de Checkout Pro (sin flujo propio) y con PAGOS_ACTIVOS=false da 503', function () {
     $this->postJson('/api/checkout/tarjeta', ['plan_nombre' => 'oro', 'ciclo_meses' => 1], $this->h)
-        ->assertOk()->assertJsonPath('redirect_url', 'https://mp.test/pay');
+        ->assertOk()->assertJson(['redirect_url' => 'https://sandbox.mp.test/pay']);
+    expect(Pago::firstOrFail()->pasarela_pago)->toBe('mercadopago');
 
-    Http::assertSent(fn ($r) => $r['payment_methods']['excluded_payment_types'] === [['id' => 'ticket'], ['id' => 'atm']]);
-    $pago = Pago::latest('id')->first();
-    expect([$pago->pasarela_pago, $pago->medio_pago, $pago->estado])->toBe(['mercadopago', 'tarjeta', 'pendiente']);
+    config(['services.pagos_activos' => false]);
+    $this->postJson('/api/checkout/tarjeta', ['plan_nombre' => 'oro', 'ciclo_meses' => 1], $this->h)->assertStatus(503);
 });
 
 it('Google Pay queda asistido (sin pasarela nativa) y se registra con medio tarjeta', function () {
@@ -183,14 +286,89 @@ it('Google Pay queda asistido (sin pasarela nativa) y se registra con medio tarj
 it('al aprobarse el pago se envía el comprobante una sola vez, aunque MP reintente', function () {
     Mail::fake();
     $pago = iniciarMp(3);
-    Http::fake([
-        'api.mercadopago.com/v1/payments/555' => Http::response(['status' => 'approved', 'external_reference' => $pago->transaccion_id, 'transaction_amount' => 99999, 'currency_id' => 'ARS', 'payment_type_id' => 'credit_card']),
-        '*' => Http::response(['success' => true]),
-    ]);
+    mpPago($this->mp, '555', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 40500.0]);
+    Http::fake(['*' => Http::response(['success' => true])]);
 
     notificarMp('555')->assertOk();
     notificarMp('555')->assertOk();
 
     Mail::assertSent(PaymentReceiptMail::class, 1);
     Mail::assertSent(PaymentReceiptMail::class, fn ($m) => $m->hasTo('pay@gmail.com'));
+});
+
+it('un pago rechazado o pendiente en MP no activa nada ni envía comprobante', function (string $estadoMp) {
+    Mail::fake();
+    $pago = iniciarMp(3);
+    mpPago($this->mp, '700', ['status' => $estadoMp, 'external_reference' => $pago->transaccion_id, 'transaction_amount' => 40500.0]);
+
+    notificarMp('700')->assertOk()->assertJson(['status' => 'sin cambios']);
+
+    expect($pago->fresh()->estado)->toBe('pendiente')->and($pago->suscripcion->fresh()->estado)->toBe('pendiente');
+    Mail::assertNothingSent();
+})->with(['rechazado' => ['rejected'], 'pendiente' => ['pending'], 'en proceso' => ['in_process'], 'cancelado' => ['cancelled']]);
+
+it('una notificación de un pedido desconocido o de moneda distinta no activa nada', function () {
+    $pago = iniciarMp(1);
+    mpPago($this->mp, '801', ['external_reference' => 'PRO-NOEXISTE', 'transaction_amount' => 15000.0]);
+    mpPago($this->mp, '802', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 15000.0, 'currency_id' => 'USD']);
+
+    notificarMp('801')->assertOk()->assertJson(['status' => 'sin cambios']);
+    notificarMp('802')->assertStatus(422);
+    expect($pago->fresh()->estado)->toBe('pendiente');
+});
+
+it('live_mode que no coincide con MP_MODO no activa nada ni envía comprobante, y queda en log', function () {
+    Mail::fake();
+    \Illuminate\Support\Facades\Log::spy();
+    $pago = iniciarMp(1);
+
+    // modo prueba + pago real
+    mpPago($this->mp, '810', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 15000.0, 'live_mode' => true]);
+    notificarMp('810')->assertStatus(422);
+    // modo prueba + sin dato de live_mode
+    mpPago($this->mp, '811', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 15000.0, 'live_mode' => null]);
+    notificarMp('811')->assertStatus(422);
+
+    expect($pago->fresh()->estado)->toBe('pendiente')->and($pago->suscripcion->fresh()->estado)->toBe('pendiente');
+    Mail::assertNothingSent();
+    \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->with('MP: live_mode no coincide con MP_MODO', \Mockery::type('array'))->twice();
+
+    // modo productivas + pago de prueba
+    config(['services.mercadopago.modo' => 'productivas']);
+    mpPago($this->mp, '812', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 15000.0, 'live_mode' => false]);
+    notificarMp('812')->assertStatus(422);
+    expect($pago->fresh()->estado)->toBe('pendiente');
+});
+
+it('con live_mode acorde al modo sí activa (prueba=false, productivas=true)', function () {
+    $pago = iniciarMp(1);
+    config(['services.mercadopago.modo' => 'productivas']);
+    mpPago($this->mp, '813', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 15000.0, 'live_mode' => true]);
+    notificarMp('813')->assertOk();
+    expect($pago->fresh()->estado)->toBe('completado');
+});
+
+it('el webhook consulta el pago a MP, no confía en el cuerpo, y guarda cada notificación en la auditoría', function () {
+    $audit = $this->mock(AuditLogService::class);
+    $pago = iniciarMp(1);
+    mpPago($this->mp, '900', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 15000.0]);
+    Http::fake(['*' => Http::response(['success' => true])]);
+    $resultados = [];
+    $audit->shouldReceive('record')->andReturnUsing(function ($evento, $tipo, $id, $srv, $payload) use (&$resultados) {
+        expect($evento)->toBe('mercadopago.notificacion');
+        $resultados[] = $payload['resultado'];
+
+        return new \App\Models\AuditEvent();
+    });
+
+    notificarMp('900')->assertOk();
+    notificarMp('900')->assertOk(); // duplicado
+
+    expect($resultados)->toBe(['activado', 'repetido']);
+});
+
+it('una notificación de tipo distinto o sin firma se ignora o se rechaza sin tocar el pedido', function () {
+    $pago = iniciarMp(1);
+    $this->postJson('/api/webhooks/mercadopago', ['type' => 'payment', 'data' => ['id' => '1']])->assertStatus(401);
+    expect($pago->fresh()->estado)->toBe('pendiente');
 });

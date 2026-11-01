@@ -23,7 +23,7 @@
 @php
   $c = $pago->suscripcion?->cliente;
   $f = ($pago->fecha_transaccion ?? $pago->created_at);
-  $pasarelas = ['mercadopago' => 'MercadoPago', 'astropay' => 'AstroPay', 'uala' => 'Ualá Bis', 'stripe' => 'Stripe', 'paypal' => 'PayPal', 'manual' => 'Registro manual'];
+  $pasarelas = ['mercadopago' => 'MercadoPago', 'uala' => 'Ualá Bis', 'stripe' => 'Stripe', 'paypal' => 'PayPal', 'manual' => 'Registro manual'];
 @endphp
 <table class="brand"><tr>
   <td><div class="name">PROSERVERS</div><div class="sub">Cloud &amp; Game Hosting Automation</div></td>

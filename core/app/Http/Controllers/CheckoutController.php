@@ -8,10 +8,12 @@ use App\Models\Pago;
 use App\Models\Plan;
 use App\Models\Suscripcion;
 use App\Models\TicketSoporte;
+use App\Services\ConfiguracionMercadoPagoException;
+use App\Services\MercadoPagoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -24,24 +26,19 @@ class CheckoutController extends Controller
     /** Descuentos por ciclo: los mismos que muestran planes.html y checkout.html. */
     public const DESCUENTOS = [1 => 0, 3 => 10, 6 => 15, 12 => 20];
 
-    /** Qué pasarelas están configuradas de verdad en este servidor. */
+    /** Qué medios están habilitados. Hoy solo Mercado Pago (que incluye las tarjetas, sin flujo propio), y solo con PAGOS_ACTIVOS=true y su configuración cargada. */
     public static function pasarelasActivas(): array
     {
-        // Solo se ofrece una pasarela si además puede CONFIRMAR pagos (secret de webhook cargado).
-        $astroUrl = (string) config('services.astropay.api_url');
-
-        $mp = filled(config('services.mercadopago.token')) && (float) config('services.mercadopago.tasa_ars') > 0
+        $mp = (bool) config('services.pagos_activos')
+            && filled(config('services.mercadopago.access_token'))
+            && (float) config('services.mercadopago.tasa_ars') > 0
             && filled(config('services.mercadopago.webhook_secret'));
 
         return [
             'mercadopago' => $mp,
-            'tarjeta' => $mp, // crédito o débito por el Checkout Pro de Mercado Pago, limitado a tarjetas
-            // Google Pay nativo exige una pasarela con tokenización de Google Pay y merchant ID: hasta tenerla, va asistido.
-            'googlepay' => false,
-            'astropay' => $astroUrl !== '' && filled(config('services.astropay.client_id')) && filled(config('services.astropay.secret'))
-                && filled(config('services.webhooks.secret'))
-                && ! (app()->isProduction() && str_contains($astroUrl, 'sandbox')), // nunca cobrar en sandbox en producción
-            'uala' => false, // Ualá Bis: integración pendiente de credenciales y API oficial.
+            'tarjeta' => $mp,     // tarjetas de crédito/débito: van dentro de la misma preferencia de Checkout Pro
+            'googlepay' => false, // próximamente
+            'uala' => false,      // próximamente
         ];
     }
 
@@ -74,6 +71,15 @@ class CheckoutController extends Controller
             return response()->json(['success' => false, 'error' => 'Este medio de pago todavía no está disponible.'], 503);
         }
 
+        // Configuración incoherente (modo vs. token, tasa): se corta acá, antes de crear pedido alguno.
+        try {
+            $mp = app(MercadoPagoService::class);
+        } catch (ConfiguracionMercadoPagoException $e) {
+            Log::error('MP: configuración de cobro inválida', ['motivo' => $e->getMessage()]);
+
+            return response()->json(['success' => false, 'error' => 'Error de configuración del cobro. Avisá a soporte.'], 500);
+        }
+
         $cliente = $request->user();
         $plan = Plan::where('nombre', strtolower($data['plan_nombre']))->where('visible', true)->first();
         if (! $plan) {
@@ -84,7 +90,7 @@ class CheckoutController extends Controller
         $monto = round((float) $plan->precio_mensual * $ciclo * (1 - self::DESCUENTOS[$ciclo] / 100), 2);
         $transaccionId = 'PRO-'.Str::upper(Str::random(16));
 
-        [$suscripcion, $pago] = DB::transaction(function () use ($cliente, $plan, $ciclo, $monto, $pasarela, $transaccionId) {
+        [$suscripcion, $pago] = DB::transaction(function () use ($cliente, $plan, $ciclo, $monto, $transaccionId) {
             $suscripcion = Suscripcion::create([
                 'cliente_id' => $cliente->id,
                 'plan_id' => $plan->id,
@@ -94,9 +100,9 @@ class CheckoutController extends Controller
             $pago = Pago::create([
                 'suscripcion_id' => $suscripcion->id,
                 'monto' => $monto,
-                // "tarjeta" se cobra por Mercado Pago: la pasarela queda registrada como tal (la usa su webhook).
-                'pasarela_pago' => $pasarela === 'tarjeta' ? 'mercadopago' : $pasarela,
-                'medio_pago' => $pasarela === 'tarjeta' ? 'tarjeta' : 'no_definido',
+                'pasarela_pago' => 'mercadopago',
+                'medio_pago' => 'no_definido', // lo completa el webhook con el medio real
+
                 'estado' => 'pendiente',
                 'transaccion_id' => $transaccionId,
             ]);
@@ -104,9 +110,12 @@ class CheckoutController extends Controller
             return [$suscripcion, $pago];
         });
 
-        $redirect = in_array($pasarela, ['mercadopago', 'tarjeta'], true)
-            ? $this->mercadoPago($plan, $ciclo, $monto, $transaccionId, $cliente->email, $pasarela === 'tarjeta')
-            : $this->astroPay($monto, $transaccionId, $cliente->email);
+        try {
+            $redirect = $mp->crearPreferencia($plan, $ciclo, $monto, $transaccionId, $cliente->email);
+        } catch (\Throwable $e) {
+            Log::warning('MP: no se pudo crear la preferencia', ['pago' => $pago->id, 'error' => $e->getMessage()]);
+            $redirect = null;
+        }
 
         if (! $redirect) {
             $pago->update(['estado' => 'fallido']);
@@ -120,14 +129,14 @@ class CheckoutController extends Controller
             'redirect_url' => $redirect,
             'transaccion_id' => $transaccionId,
             'monto_usd' => $monto,
-            'monto_ars' => in_array($pasarela, ['mercadopago', 'tarjeta'], true) ? round($monto * (float) config('services.mercadopago.tasa_ars'), 2) : null,
+            'monto_ars' => round($monto * (float) config('services.mercadopago.tasa_ars'), 2),
         ]);
     }
 
     /** Medios con cobro asistido: el staff envía el link (o los datos de transferencia) y confirma desde el Panel Admin. */
     public const ASISTIDOS = [
         'tarjeta' => 'Tarjeta de crédito o débito', 'googlepay' => 'Google Pay', 'mercadopago' => 'Mercado Pago',
-        'uala' => 'Ualá Bis', 'astropay' => 'AstroPay', 'transferencia' => 'Transferencia bancaria',
+        'uala' => 'Ualá Bis', 'transferencia' => 'Transferencia bancaria',
     ];
 
     /** Medio de pago (columna medio_pago) de cada pedido asistido; el staff lo corrige al confirmar si hace falta. */
@@ -184,46 +193,5 @@ class CheckoutController extends Controller
             'monto_usd' => (float) $pago->monto,
             'medio' => self::ASISTIDOS[$data['medio']],
         ], 201);
-    }
-
-    private function mercadoPago(Plan $plan, int $ciclo, float $monto, string $tx, ?string $email, bool $soloTarjetas = false): ?string
-    {
-        $ars = round($monto * (float) config('services.mercadopago.tasa_ars'), 2);
-        $volver = rtrim((string) config('app.url'), '/').'/checkout.html?plan='.urlencode($plan->nombre).'&ciclo='.$ciclo.'&estado=';
-
-        $r = Http::withToken((string) config('services.mercadopago.token'))->timeout(20)
-            ->post('https://api.mercadopago.com/checkout/preferences', [
-                'items' => [[
-                    'title' => 'ProServers Plan '.ucfirst($plan->nombre).' x '.$ciclo.' '.($ciclo === 1 ? 'mes' : 'meses'),
-                    'quantity' => 1,
-                    'currency_id' => 'ARS',
-                    'unit_price' => $ars,
-                ]],
-                'payer' => ['email' => $email],
-                'external_reference' => $tx,
-                'notification_url' => rtrim((string) config('app.url'), '/').'/api/webhooks/mercadopago',
-                'back_urls' => ['success' => $volver.'ok', 'failure' => $volver.'error', 'pending' => $volver.'pendiente'],
-                'auto_return' => 'approved',
-                // Medio "Tarjeta": el checkout muestra solo crédito y débito (sin efectivo ni cajeros).
-                ...($soloTarjetas ? ['payment_methods' => ['excluded_payment_types' => [['id' => 'ticket'], ['id' => 'atm']]]] : []),
-            ]);
-
-        return $r->successful() ? ($r->json('init_point') ?: null) : null;
-    }
-
-    private function astroPay(float $monto, string $tx, ?string $email): ?string
-    {
-        $r = Http::withBasicAuth((string) config('services.astropay.client_id'), (string) config('services.astropay.secret'))
-            ->timeout(20)
-            ->post((string) config('services.astropay.api_url'), [
-                'amount' => $monto,
-                'currency' => 'USD',
-                'merchant_order_id' => $tx,
-                'country' => 'AR',
-                'callback_url' => rtrim((string) config('app.url'), '/').'/api/pagos/webhook/astropay',
-                'user' => ['email' => $email],
-            ]);
-
-        return $r->successful() ? ($r->json('redirect_url') ?: $r->json('url') ?: null) : null;
     }
 }

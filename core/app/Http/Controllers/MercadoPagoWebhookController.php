@@ -6,16 +6,20 @@ namespace App\Http\Controllers;
 
 use App\Models\Pago;
 use App\Services\ActivadorPagos;
+use App\Services\AuditLogService;
+use App\Services\ConfiguracionMercadoPagoException;
+use App\Services\MercadoPagoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
  * Notificaciones de Mercado Pago.
- * 1) Verifica x-signature (HMAC-SHA256 del manifiesto id/request-id/ts con MP_WEBHOOK_SECRET).
- * 2) No confía en el cuerpo: consulta el pago a la API de MP con el access token.
- * 3) Exige status approved, external_reference conocido y monto suficiente.
+ * 1) Verifica x-signature (HMAC-SHA256 del manifiesto id/request-id/ts con MP_WEBHOOK_SECRET) antes de todo lo demás.
+ * 2) No confía en el cuerpo: consulta el pago a la API de MP con el SDK.
+ * 3) Exige live_mode acorde a MP_MODO (false en prueba, true en productivas).
+ * 4) Activa solo con status approved, external_reference conocido y monto exacto en ARS.
+ * Cada notificación válida queda en la auditoría; el plan se activa una sola vez aunque MP reintente.
  */
 final class MercadoPagoWebhookController extends Controller
 {
@@ -24,38 +28,75 @@ final class MercadoPagoWebhookController extends Controller
         'account_money' => 'saldo', 'bank_transfer' => 'transferencia', 'ticket' => 'efectivo', 'atm' => 'efectivo',
     ];
 
-    public function handle(Request $request, ActivadorPagos $activador): JsonResponse
+    public function handle(Request $request, ActivadorPagos $activador, AuditLogService $auditoria): JsonResponse
     {
         $dataId = (string) ($request->input('data.id') ?? $request->query('data_id') ?? '');
         if (! $this->firmaValida($request, $dataId)) {
-            return response()->json(['error' => 'Firma inválida.'], 403);
+            Log::warning('MP: notificación con firma inválida', ['ip' => $request->ip()]);
+
+            return response()->json(['error' => 'Firma inválida.'], 401);
         }
 
         $tipo = (string) ($request->input('type') ?? $request->query('type') ?? $request->query('topic') ?? '');
+        $registrar = fn (string $resultado, array $extra = []) => $auditoria->record(
+            'mercadopago.notificacion', 'webhook', $dataId, null, ['tipo' => $tipo, 'resultado' => $resultado, ...$extra],
+        );
+
         if ($tipo !== 'payment' || ! ctype_digit($dataId)) {
+            $registrar('ignorado');
+
             return response()->json(['status' => 'ignorado']);
         }
 
-        $mp = Http::withToken((string) config('services.mercadopago.token'))->timeout(15)
-            ->get("https://api.mercadopago.com/v1/payments/{$dataId}");
-        if (! $mp->successful()) {
+        try {
+            $mp = app(MercadoPagoService::class)->obtenerPago($dataId);
+        } catch (ConfiguracionMercadoPagoException $e) {
+            Log::error('MP: configuración de cobro inválida al procesar una notificación', ['motivo' => $e->getMessage()]);
+
+            return response()->json(['error' => 'Configuración de cobro inválida.'], 500);
+        } catch (\Throwable $e) {
+            Log::warning('MP: no se pudo consultar el pago', ['mp' => $dataId, 'error' => $e->getMessage()]);
+
             return response()->json(['error' => 'No se pudo consultar el pago.'], 502); // MP reintenta
         }
 
-        $pago = Pago::where('transaccion_id', (string) $mp->json('external_reference'))
-            ->where('pasarela_pago', 'mercadopago')->first();
-        if (! $pago || $mp->json('status') !== 'approved') {
+        if ($mp === null) {
+            $registrar('pago_inexistente');
+
+            return response()->json(['status' => 'sin cambios']);
+        }
+
+        // Un pago de otro entorno (real en prueba, de prueba en productivas) nunca activa nada.
+        $esperadoLive = config('services.mercadopago.modo') === 'productivas';
+        if ($mp['live_mode'] !== $esperadoLive) {
+            Log::warning('MP: live_mode no coincide con MP_MODO', ['mp' => $dataId, 'modo' => config('services.mercadopago.modo'), 'live_mode' => $mp['live_mode']]);
+            $registrar('live_mode_no_coincide', ['live_mode' => $mp['live_mode']]);
+
+            return response()->json(['status' => 'live_mode no coincide'], 422);
+        }
+
+        $pago = Pago::where('transaccion_id', (string) $mp['external_reference'])->where('pasarela_pago', 'mercadopago')->first();
+        if (! $pago) {
+            $registrar('pedido_desconocido', ['estado_mp' => $mp['status']]);
+
+            return response()->json(['status' => 'sin cambios']);
+        }
+        if ($mp['status'] !== 'approved') {
+            $registrar('sin_aprobar', ['pago' => $pago->id, 'estado_mp' => $mp['status']]);
+
             return response()->json(['status' => 'sin cambios']);
         }
 
         $esperado = round((float) $pago->monto * (float) config('services.mercadopago.tasa_ars'), 2);
-        if ($mp->json('currency_id') !== 'ARS' || (float) $mp->json('transaction_amount') < $esperado * 0.95) {
-            Log::warning('MP: monto o moneda no coinciden', ['pago' => $pago->id, 'mp' => $dataId, 'esperado' => $esperado, 'recibido' => $mp->json('transaction_amount')]);
+        if ($mp['currency_id'] !== 'ARS' || abs($mp['transaction_amount'] - $esperado) > 0.01) {
+            Log::warning('MP: monto o moneda no coinciden', ['pago' => $pago->id, 'mp' => $dataId, 'esperado' => $esperado, 'recibido' => $mp['transaction_amount']]);
+            $registrar('monto_no_coincide', ['pago' => $pago->id, 'esperado' => $esperado, 'recibido' => $mp['transaction_amount']]);
 
             return response()->json(['status' => 'monto no coincide'], 422);
         }
 
-        $activador->completar($pago, self::MEDIOS[$mp->json('payment_type_id')] ?? 'no_definido');
+        $activado = $activador->completar($pago, self::MEDIOS[$mp['payment_type_id']] ?? 'no_definido');
+        $registrar($activado ? 'activado' : 'repetido', ['pago' => $pago->id]);
 
         return response()->json(['status' => 'ok']);
     }

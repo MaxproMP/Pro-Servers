@@ -42,22 +42,17 @@ return [
     // Funciones premium (Mine AI, gestor de archivos): plan Oro o superior.
     'planes_premium' => ['oro', 'diamante', 'netherite', 'ghost-warrior'],
 
+    // Mercado Pago: MP_MODO decide el cobro (lo define el dueño). prueba exige un token TEST-, productivas uno APP_USR-.
     'mercadopago' => [
-        'token' => env('MERCADOPAGO_ACCESS_TOKEN'),
+        'modo' => env('MP_MODO', 'prueba'),
+        'access_token' => env('MP_ACCESS_TOKEN'),
+        'public_key' => env('MP_PUBLIC_KEY'),
         'webhook_secret' => env('MP_WEBHOOK_SECRET'),
         'tasa_ars' => env('MP_TASA_ARS'), // pesos por dólar que se cobran en Mercado Pago
     ],
 
-    'astropay' => [
-        'api_url' => env('ASTROPAY_API_URL'),
-        'client_id' => env('ASTROPAY_CLIENT_ID'),
-        'secret' => env('ASTROPAY_SECRET'),
-    ],
-
-    // Firma HMAC de webhooks de pago. Sin secret configurado, todo webhook se rechaza.
-    'webhooks' => [
-        'secret' => env('WEBHOOK_SECRET'),
-    ],
+    // Interruptor general de cobros online: apagado por defecto, lo enciende el dueño.
+    'pagos_activos' => (bool) env('PAGOS_ACTIVOS', false),
 
     // Prueba gratis: una sola por cuenta, sin cobro, solo en planes de entrada.
     'trial' => [
