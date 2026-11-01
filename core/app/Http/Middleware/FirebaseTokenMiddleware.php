@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 class FirebaseTokenMiddleware
 {
     /** Rutas que pueden usarse con 2FA pendiente (el login informa y verify lo resuelve). */
-    private const RUTAS_2FA = ['api/login', 'api/auth/login', 'api/2fa/verify'];
+    private const RUTAS_2FA = ['api/login', 'api/auth/login', 'api/2fa/verify', 'api/2fa/recuperacion/solicitar', 'api/2fa/recuperacion/canjear'];
 
     public function handle(Request $request, Closure $next): Response
     {

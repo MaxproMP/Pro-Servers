@@ -11,7 +11,7 @@ final class RecoveryMail extends CorreoBase
 {
     public function __construct(
         public string $nombre,
-        public string $modo,          // reset_2fa | reset_password | full_recovery
+        public string $modo,          // reset_password
         public string $loginUrl,
         public ?string $resetLink = null,
     ) {

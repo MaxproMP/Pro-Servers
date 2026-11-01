@@ -739,6 +739,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
   <input class="inp code-inp" id="twofa-code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" style="margin-top:16px" aria-label="Código">
   <p class="auth-msg err" id="twofa-err"></p>
   <button type="button" class="btn btn-ghost btn-sm" id="twofa-modo">Usar un código de respaldo</button>
+  <button type="button" class="btn btn-ghost btn-sm" id="twofa-perdi" style="margin-top:6px">Perdí mi teléfono y mis códigos</button>
   <div class="row"><button type="button" class="btn btn-ghost btn-sm" id="twofa-cancel">Cancelar</button><button type="button" class="btn btn-pri btn-sm" id="twofa-ok">Verificar</button></div>
 </dialog>
 <input type="file" id="file-up" class="hidden" multiple>
@@ -833,7 +834,33 @@ async function validarEnLaravel(user) {
   const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + await user.getIdToken() }, body: '{}' });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.message || data.error || 'Error ' + res.status), { status: res.status, data });
-  if (data.requires_2fa) await verificar2FA(user);
+  if (data.requires_2fa) {
+    if (tokenRecuperacion2fa()) await canjearRecuperacion2fa(user);
+    if (await requiere2fa(user)) await verificar2FA(user);
+  }
+}
+
+/* ===== Recuperación del 2FA con enlace del correo (un solo uso, 30 min, exige iniciar sesión de nuevo) ===== */
+// El token viaja en el fragmento (#recuperar2fa=…): no llega al servidor ni a los logs. Se guarda solo en esta pestaña.
+(function guardarTokenRecuperacion() {
+  const m = /^#recuperar2fa=([A-Za-z0-9]{20,100})$/.exec(location.hash);
+  if (!m) return;
+  try { sessionStorage.setItem('rec2fa', m[1]); } catch { /* sin almacenamiento: el enlace hay que abrirlo ya con la sesión iniciada */ window.__rec2fa = m[1]; }
+  history.replaceState(null, '', location.pathname + location.search);
+})();
+function tokenRecuperacion2fa() { try { return sessionStorage.getItem('rec2fa') || window.__rec2fa || null; } catch { return window.__rec2fa || null; } }
+function olvidarTokenRecuperacion() { try { sessionStorage.removeItem('rec2fa'); } catch { /* nada */ } window.__rec2fa = null; }
+async function requiere2fa(user) {
+  const r = await fetch('/api/2fa/status', { headers: { Accept: 'application/json', Authorization: 'Bearer ' + await user.getIdToken() } });
+  return r.status === 403; // 2fa_required: el segundo paso sigue pendiente
+}
+async function canjearRecuperacion2fa(user) {
+  const r = await fetch('/api/2fa/recuperacion/canjear', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + await user.getIdToken() }, body: JSON.stringify({ token: tokenRecuperacion2fa() }) });
+  const j = await r.json().catch(() => ({}));
+  if (r.ok) { olvidarTokenRecuperacion(); toast('Listo: se desactivó la verificación en dos pasos. Podés activarla de nuevo desde tu perfil.'); return; }
+  if (j.error === 'login_reciente_requerido') { await signOut(auth); throw new Error(j.message || 'Iniciá sesión de nuevo para confirmar que sos vos.'); } // el enlace sigue vigente
+  olvidarTokenRecuperacion(); // enlace inválido, vencido o usado: se sigue con el código normal
+  toast(j.error || 'No se pudo usar el enlace.', true);
 }
 
 /** "12345678" → "1234-5678" mientras se escribe. */
@@ -864,6 +891,17 @@ function verificar2FA(user) {
       } catch (e) { err.textContent = e.message; input.select(); }
     };
     $('twofa-ok').onclick = enviar;
+    $('twofa-perdi').onclick = async () => {
+      try {
+        const r = await fetch('/api/2fa/recuperacion/solicitar', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + await user.getIdToken() }, body: '{}' });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || j.message || 'No se pudo enviar el correo.');
+        err.textContent = ''; d.close();
+        await signOut(auth);
+        toast(`Te enviamos un enlace al correo registrado. Sirve una vez y vence en ${j.minutos ?? 30} minutos. Abrilo e iniciá sesión de nuevo para confirmar que sos vos.`);
+        reject(new Error('Revisá tu correo para continuar con la recuperación.'));
+      } catch (e) { err.textContent = e.message; }
+    };
     modoBtn.onclick = () => modo(!respaldo);
     input.oninput = () => { if (respaldo) input.value = formatoRespaldo(input.value); };
     input.onkeydown = (e) => { if (e.key === 'Enter') enviar(); };

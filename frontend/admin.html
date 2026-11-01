@@ -740,10 +740,9 @@ async function openClient(id) {
       ${ch('Pagos', c.pagos_count)}${ch('Tickets', `${c.tickets_count} (${c.tickets_abiertos} abiertos)`)}</div></div>
     <div class="dsec"><h4>Seguridad y recuperación</h4>
       <div style="margin-bottom:10px">${c.has_2fa ? '<span class="b ok">2FA activo</span>' : '<span class="b mu">sin 2FA</span>'} ${c.has_webauthn ? '<span class="b cy">passkeys registradas</span>' : '<span class="b mu">sin passkeys</span>'}</div>
-      <div class="row"><button class="btn am" data-act="recovery" data-mode="reset_2fa">Desactivar 2FA y passkeys</button>
-        <button class="btn cy" data-act="recovery" data-mode="reset_password">Enviar email de recovery</button>
-        <button class="btn pri" data-act="recovery" data-mode="full_recovery">Recovery completo</button></div>
-      <p class="sub" style="margin-top:8px">Cada acción avisa al cliente por correo y queda registrada en la auditoría.</p></div>
+      <div class="row">${c.has_2fa ? '<button class="btn am" data-act="recovery" data-mode="enviar_enlace_2fa">Enviar enlace de recuperación del 2FA</button>' : ''}
+        <button class="btn cy" data-act="recovery" data-mode="reset_password">Enviar email de recovery</button></div>
+      <p class="sub" style="margin-top:8px">Soporte no puede desactivar el 2FA: el enlace llega solo al correo del cliente, sirve una vez, vence a los 30 minutos y lo canjea el propio cliente tras volver a iniciar sesión. Cada acción queda registrada en la auditoría.</p></div>
     ${adm ? `<div class="dsec"><h4>Cuenta</h4><div class="grid2">
         <label class="f">Usuario<input id="e-user" value="${esc(c.username)}"></label>
         <label class="f">Correo<input id="e-mail" type="email" value="${esc(c.email)}"></label>
@@ -773,10 +772,10 @@ async function openClient(id) {
     try {
       const act = b.dataset.act;
       if (act === 'recovery') {
-        const mode = b.dataset.mode, t = { reset_2fa: 'Se eliminará el 2FA y las passkeys del cliente.', reset_password: 'Se generará un enlace de restablecimiento y se enviará por correo.', full_recovery: 'Se eliminará el 2FA y las passkeys, y se enviará el enlace de acceso por correo.' }[mode];
+        const mode = b.dataset.mode, t = { enviar_enlace_2fa: 'Se enviará al correo registrado un enlace de un solo uso (vence a los 30 minutos) para que el cliente recupere su 2FA. Si ya había uno, se reemplaza.', reset_password: 'Se generará un enlace de restablecimiento y se enviará por correo.' }[mode];
         if (!await ask('Recovery de cuenta', t + ' Se notificará a ' + c.email + '.', 'Ejecutar', 'pri')) return;
         const r = await api('POST', `/clients/${id}/recovery`, { mode });
-        toast([r['2fa_reseteado'] ? '2FA eliminado' : '', r.passkeys_eliminadas ? r.passkeys_eliminadas + ' passkeys eliminadas' : '', r.enlace_generado ? 'enlace generado' : '', r.correo_enviado ? 'correo enviado' : 'el correo NO se envió'].filter(Boolean).join(' · '), r.success ? 'ok' : 'am');
+        toast([r.enlace_generado ? 'enlace generado' : '', r.correo_enviado ? 'correo enviado' : 'el correo NO se envió'].filter(Boolean).join(' · '), r.success ? 'ok' : 'am');
         await refresh();
       }
       if (act === 'save') {
@@ -875,7 +874,7 @@ async function openTicket(id, silent = false) {
   $('#copilot').innerHTML = `
     <div class="dsec" style="padding:0 0 14px"><h4>Cliente</h4><div>${esc(c.username)}</div><div class="sub">${esc(c.email)}</div>
       <div style="margin:8px 0">${c.has_2fa ? '<span class="b ok">2FA activo</span>' : '<span class="b mu">sin 2FA</span>'}</div>
-      <div class="acts" style="justify-content:flex-start"><button class="btn sm am" data-act="tk-2fa" data-id="${c.id}">Resetear 2FA</button><button class="btn sm" data-act="tk-open" data-id="${c.id}">Abrir ficha</button></div></div>
+      <div class="acts" style="justify-content:flex-start">${c.has_2fa ? `<button class="btn sm am" data-act="tk-2fa" data-id="${c.id}">Enviar enlace de recuperación del 2FA</button>` : ""}<button class="btn sm" data-act="tk-open" data-id="${c.id}">Abrir ficha</button></div></div>
     <div class="dsec" style="padding:14px 0"><h4>Nodos del cliente</h4>${nodos.length ? nodos.map(s => `<div style="margin-bottom:8px"><b>${esc(s.name || s.id)}</b> <span class="b ${STATE[nodeState(s)][1]}">${STATE[nodeState(s)][0]}</span>
       <div class="acts" style="justify-content:flex-start;margin-top:5px"><button class="btn sm cy" data-act="tk-restart" data-id="${esc(s.id)}">Reiniciar</button>${t.estado === 'abierto' ? `<button class="btn sm pri" data-act="tk-diag" data-id="${esc(s.id)}">Diagnosticar con Mine AI</button>` : ''}</div></div>`).join('') : '<div class="sub">El cliente no tiene nodos desplegados.</div>'}</div>
     <div class="dsec" style="padding:14px 0;border:0"><h4>Diagnóstico de Mine AI</h4>${ia.length ? ia.map(m => `<div style="margin-bottom:12px"><div class="sub">${fdate(m.at)}</div><div style="white-space:pre-wrap">${esc(m.mensaje)}</div><pre class="log">${esc(m.log_analizado)}</pre></div>`).join('') : '<div class="sub">Sin diagnósticos todavía.</div>'}</div>`;
@@ -1119,8 +1118,8 @@ function bind() {
   $('#copilot').onclick = safe(async (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
     if (a === 'tk-open') return openClient(+b.dataset.id);
-    if (a === 'tk-2fa' && await ask('Resetear 2FA', 'Se eliminará el 2FA y las passkeys del cliente y se le avisará por correo.', 'Resetear', 'pri')) {
-      const r = await api('POST', `/clients/${b.dataset.id}/recovery`, { mode: 'reset_2fa' }); toast(r.success ? '2FA reseteado y cliente notificado.' : '2FA reseteado, pero el correo no se envió.', r.success ? 'ok' : 'am'); await openTicket(S.ticket.ticket.id);
+    if (a === 'tk-2fa' && await ask('Recuperación del 2FA', 'Soporte no puede desactivar el 2FA. Se enviará al correo registrado del cliente un enlace de un solo uso (vence a los 30 minutos) que él canjea tras volver a iniciar sesión.', 'Enviar enlace', 'pri')) {
+      const r = await api('POST', `/clients/${b.dataset.id}/recovery`, { mode: 'enviar_enlace_2fa' }); toast(r.success ? 'Enlace enviado al correo registrado del cliente.' : 'No se pudo enviar el correo. Probá de nuevo.', r.success ? 'ok' : 'am'); await openTicket(S.ticket.ticket.id);
     }
     if (a === 'tk-restart') { if (!await ask2('Reiniciar nodo', 'Se reiniciará el nodo del cliente y sus jugadores se desconectarán.', 'Reiniciar', 'am')) return; await api('POST', '/server-action', { serverId: b.dataset.id, action: 'restart' }); toast('Nodo reiniciado.', 'ok'); loadLive(); }
     if (a === 'tk-diag') { b.disabled = true; toast('Analizando el log con Mine AI…'); try { await api('POST', `/tickets/${S.ticket.ticket.id}/diagnose`, { serverId: b.dataset.id }); toast('Diagnóstico agregado al ticket.', 'ok'); await openTicket(S.ticket.ticket.id); } finally { b.disabled = false; } }

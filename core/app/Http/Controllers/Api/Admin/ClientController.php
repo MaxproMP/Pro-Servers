@@ -9,6 +9,7 @@ use App\Mail\RecoveryMail;
 use App\Models\AuditEvent;
 use App\Models\Cliente;
 use App\Models\Plan;
+use App\Models\Recuperacion2fa;
 use App\Models\Suscripcion;
 use App\Models\TicketSoporte;
 use Illuminate\Http\JsonResponse;
@@ -161,36 +162,52 @@ final class ClientController extends AdminController
         return response()->json(['success' => true, 'estado' => $c->estado, 'contenedores' => $nodo['data']], $nodo['ok'] ? 200 : 207);
     }
 
-    /** Caso Juan: reset de 2FA/passkeys y/o contraseña, con aviso por correo y auditoría. */
+    /** Acciones de soporte con aviso por correo y auditoría. */
+    private const MODOS_RECOVERY = ['reset_password', 'enviar_enlace_2fa'];
+
+    /** Modos que desactivaban el 2FA a pedido del operador: ya no existen (ver recovery()). */
+    private const MODOS_2FA_PROHIBIDOS = ['reset_2fa', 'full_recovery'];
+
+    /**
+     * Soporte puede restablecer la contraseña y enviar o reenviar el enlace de recuperación del 2FA, pero NO puede
+     * desactivar el 2FA: eso lo hace el propio usuario con el enlace del correo y un inicio de sesión reciente.
+     * Cada intento, también el rechazado, queda en la auditoría.
+     */
     public function recovery(Request $request, int $id): JsonResponse
     {
-        $modo = $request->validate(['mode' => ['required', Rule::in(['reset_2fa', 'reset_password', 'full_recovery'])]])['mode'];
+        $modo = $request->validate(['mode' => ['required', Rule::in([...self::MODOS_RECOVERY, ...self::MODOS_2FA_PROHIBIDOS])]])['mode'];
         $c = Cliente::findOrFail($id);
+
+        if (in_array($modo, self::MODOS_2FA_PROHIBIDOS, true)) {
+            $this->auditar('admin.recovery.2fa_desactivacion_rechazada', null, ['cliente_id' => $id, 'modo' => $modo]);
+
+            return response()->json([
+                'error' => 'Soporte no puede desactivar el 2FA de una cuenta. Enviá al usuario el enlace de recuperación: lo usa él, con su inicio de sesión.',
+            ], 403);
+        }
 
         if ($c->role === 'ceo' && !$this->esCeo()) {
             return response()->json(['error' => 'Solo el CEO puede recuperar su propia cuenta.'], 403);
         }
 
-        $resultado = ['2fa_reseteado' => false, 'passkeys_eliminadas' => 0, 'enlace_generado' => false, 'correo_enviado' => false];
-
-        if (in_array($modo, ['reset_2fa', 'full_recovery'], true)) {
-            $c->forceFill(['google2fa_secret' => null])->save();
-            TwoFactorController::olvidarSesiones($c->id);
-            if (Schema::hasTable('webauthn_credentials')) {
-                $resultado['passkeys_eliminadas'] = DB::table('webauthn_credentials')
-                    ->where('authenticatable_type', Cliente::class)->where('authenticatable_id', $c->id)->delete();
+        if ($modo === 'enviar_enlace_2fa') {
+            if (empty($c->google2fa_secret)) {
+                return response()->json(['error' => 'Esta cuenta no tiene el 2FA activo.'], 422);
             }
-            $resultado['2fa_reseteado'] = true;
+            // El enlace nunca se devuelve al operador: solo llega al correo registrado del cliente.
+            $enviado = TwoFactorController::enviarEnlaceRecuperacion($c, 'staff', (int) $this->actor()->id);
+            $this->auditar('admin.recovery.enviar_enlace_2fa', null, ['cliente_id' => $id, 'correo_enviado' => $enviado]);
+
+            return response()->json(['success' => $enviado, 'mode' => $modo, 'correo_enviado' => $enviado, 'minutos' => Recuperacion2fa::MINUTOS_VIGENCIA], $enviado ? 200 : 207);
         }
 
+        $resultado = ['enlace_generado' => false, 'correo_enviado' => false];
         $enlace = null;
-        if (in_array($modo, ['reset_password', 'full_recovery'], true)) {
-            try {
-                $enlace = Firebase::auth()->generatePasswordResetLink($c->email);
-                $resultado['enlace_generado'] = true;
-            } catch (\Throwable $e) {
-                report($e);
-            }
+        try {
+            $enlace = Firebase::auth()->generatePasswordResetLink($c->email);
+            $resultado['enlace_generado'] = true;
+        } catch (\Throwable $e) {
+            report($e);
         }
 
         try {
@@ -202,7 +219,7 @@ final class ClientController extends AdminController
 
         $this->auditar('admin.recovery.' . $modo, null, ['cliente_id' => $id] + $resultado);
 
-        $exito = ($modo === 'reset_2fa' || $resultado['enlace_generado']) && $resultado['correo_enviado'];
+        $exito = $resultado['enlace_generado'] && $resultado['correo_enviado'];
 
         return response()->json(['success' => $exito, 'mode' => $modo] + $resultado, $exito ? 200 : 207);
     }

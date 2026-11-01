@@ -63,7 +63,9 @@ it('todas las plantillas renderizan con el diseño y sin palabras de infraestruc
     $mails = [
         new VerifyEmailMail('Ana', 'https://x.test/v', $f, '1.2.x.x', 'Chrome en Windows'),
         new WelcomeMail('Ana', 'Oro'),
-        new RecoveryMail('ana', 'full_recovery', 'https://x.test/login', 'https://x.test/reset'),
+        new RecoveryMail('ana', 'reset_password', 'https://x.test/login', 'https://x.test/reset'),
+        new \App\Mail\Recuperacion2faMail('Ana', 'https://x.test/index.html#recuperar2fa=abc', 30),
+        new \App\Mail\Recuperacion2faMail('Ana', 'https://x.test/index.html#recuperar2fa=abc', 30, true),
         new PaymentReceiptMail('Ana', '#PS-1', $f, 'Tarjeta', 'Plan Oro', '$15.00 USD', '4242', '1 mes', ['32 GB de RAM']),
         new SecurityAlertMail('Ana', 'nuevo_dispositivo', $f, '1.2.x.x', 'Chrome en Windows'),
         new SecurityAlertMail('Ana', '2fa_desactivado', $f),

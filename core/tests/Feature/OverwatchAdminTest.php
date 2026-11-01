@@ -51,36 +51,26 @@ it('lista a todos los clientes aunque no tengan servidor ni plan', function () {
     expect(collect($res->json('clients'))->firstWhere('email', 'conplan@test.com')['plan']['nombre'])->toBe('redstone');
 });
 
-it('el recovery de 2FA limpia el secreto y avisa por correo', function () {
-    Mail::fake();
-    $juan = cliente('usuario', ['google2fa_secret' => Crypt::encryptString('SECRETO')]);
-
-    $this->actingAs(cliente('soporte'))
-        ->postJson("/api/admin/clients/{$juan->id}/recovery", ['mode' => 'reset_2fa'])
-        ->assertOk()->assertJson(['2fa_reseteado' => true, 'correo_enviado' => true]);
-
-    expect($juan->fresh()->google2fa_secret)->toBeNull();
-    Mail::assertSent(RecoveryMail::class, fn ($m) => $m->hasTo($juan->email) && $m->modo === 'reset_2fa');
-});
-
-it('el full_recovery genera enlace de Firebase y lo envía', function () {
+it('el reset de contraseña genera el enlace de Firebase y lo envía, sin tocar el 2FA', function () {
     Mail::fake();
     $auth = Mockery::mock();
     $auth->shouldReceive('generatePasswordResetLink')->once()->andReturn('https://firebase.test/reset');
     Firebase::shouldReceive('auth')->andReturn($auth);
-    $juan = cliente('usuario', ['google2fa_secret' => Crypt::encryptString('S')]);
+    $secreto = Crypt::encryptString('S');
+    $juan = cliente('usuario', ['google2fa_secret' => $secreto]);
 
     $this->actingAs(cliente('admin'))
-        ->postJson("/api/admin/clients/{$juan->id}/recovery", ['mode' => 'full_recovery'])
-        ->assertOk()->assertJson(['enlace_generado' => true, '2fa_reseteado' => true]);
+        ->postJson("/api/admin/clients/{$juan->id}/recovery", ['mode' => 'reset_password'])
+        ->assertOk()->assertJson(['enlace_generado' => true, 'correo_enviado' => true]);
 
     Mail::assertSent(RecoveryMail::class, fn ($m) => $m->resetLink === 'https://firebase.test/reset');
+    expect($juan->fresh()->google2fa_secret)->toBe($secreto);
 });
 
 it('un usuario común no puede usar el recovery', function () {
     $juan = cliente();
 
-    $this->actingAs(cliente('usuario'))->postJson("/api/admin/clients/{$juan->id}/recovery", ['mode' => 'reset_2fa'])->assertForbidden();
+    $this->actingAs(cliente('usuario'))->postJson("/api/admin/clients/{$juan->id}/recovery", ['mode' => 'reset_password'])->assertForbidden();
 });
 
 it('la compensación suma horas a la suscripción activa', function () {

@@ -5,13 +5,19 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\Recuperacion2faMail;
+use App\Mail\SecurityAlertMail;
+use App\Models\Cliente;
 use App\Models\CodigoRespaldo2fa;
+use App\Models\Recuperacion2fa;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use PragmaRX\Google2FA\Google2FA;
 
 class TwoFactorController extends Controller
@@ -24,7 +30,7 @@ class TwoFactorController extends Controller
     /** Para regenerar los códigos de respaldo el inicio de sesión de Firebase (auth_time) debe ser de hace menos de esto. */
     private const SEGUNDOS_LOGIN_RECIENTE = 300;
 
-    public function __construct(private Google2FA $google2fa)
+    public function __construct(private Google2FA $google2fa, private AuditLogService $audit)
     {
     }
 
@@ -143,6 +149,101 @@ class TwoFactorController extends Controller
         }
 
         return response()->json(['success' => true, 'codigos_respaldo' => CodigoRespaldo2fa::generar((int) $cliente->id)]);
+    }
+
+    /**
+     * Recuperación sin soporte: manda al correo registrado un enlace de un solo uso (vence a los 30 min).
+     * Se puede pedir con la sesión de Firebase ya iniciada aunque falte el segundo paso.
+     */
+    public function solicitarRecuperacion(): JsonResponse
+    {
+        $cliente = Auth::user();
+        if (empty($cliente->google2fa_secret)) {
+            return response()->json(['error' => 'Tu cuenta no tiene la verificación en dos pasos activa.'], 422);
+        }
+
+        $enviado = self::enviarEnlaceRecuperacion($cliente, 'usuario', null);
+        $this->auditar('2fa.recuperacion.solicitada', $cliente, 'cliente', ['correo_enviado' => $enviado]);
+
+        return response()->json(['success' => $enviado, 'minutos' => Recuperacion2fa::MINUTOS_VIGENCIA] + ($enviado ? [] : ['error' => 'No pudimos enviar el correo. Probá de nuevo en unos minutos.']), $enviado ? 200 : 502);
+    }
+
+    /**
+     * Canjea el enlace del correo y desactiva el 2FA. Exige un inicio de sesión de Firebase de menos de 5 minutos
+     * y que el enlace sea de esa misma cuenta: el correo solo no alcanza. Un enlace usado, vencido, inexistente o
+     * ajeno recibe la misma respuesta; el motivo exacto queda solo en la auditoría.
+     */
+    public function recuperar(Request $request): JsonResponse
+    {
+        $token = $request->validate(['token' => 'required|string|min:20|max:100'])['token'];
+        $cliente = Auth::user();
+
+        $authTime = (int) $request->attributes->get('auth_time', 0);
+        if ($authTime <= 0 || now()->timestamp - $authTime > self::SEGUNDOS_LOGIN_RECIENTE) {
+            // No se consume el enlace: el usuario vuelve a iniciar sesión y lo usa de nuevo.
+            $this->auditar('2fa.recuperacion.rechazada', $cliente, 'cliente', ['motivo' => 'login_no_reciente']);
+
+            return response()->json([
+                'error' => 'login_reciente_requerido',
+                'message' => 'Para confirmar que sos vos, iniciá sesión de nuevo y abrí otra vez el enlace.',
+            ], 403);
+        }
+
+        $resultado = Recuperacion2fa::canjear($token, (int) $cliente->id);
+        if ($resultado !== 'ok') {
+            $this->auditar('2fa.recuperacion.rechazada', $cliente, 'cliente', ['motivo' => $resultado]);
+
+            return response()->json(['error' => 'Este enlace no es válido, venció o ya se usó. Pedí uno nuevo.'], 422);
+        }
+
+        DB::transaction(function () use ($cliente) {
+            $cliente->forceFill(['google2fa_secret' => null])->save();
+            CodigoRespaldo2fa::olvidar((int) $cliente->id);
+        });
+        self::olvidarSesiones((int) $cliente->id);
+        $this->auditar('2fa.recuperacion.canjeada', $cliente, 'cliente', ['correo_aviso' => $this->avisarDesactivacion($cliente)]);
+
+        return response()->json(['success' => true]);
+    }
+
+    /** Crea el enlace y lo manda al correo registrado. Lo usan el usuario y el panel de soporte (reenvío). */
+    public static function enviarEnlaceRecuperacion(Cliente $cliente, string $origen, ?int $staffId): bool
+    {
+        $token = Recuperacion2fa::crear((int) $cliente->id, $origen, $staffId);
+        $enlace = rtrim((string) config('services.public_url'), '/') . '/index.html#recuperar2fa=' . $token;
+
+        try {
+            Mail::to($cliente->email)->send(new Recuperacion2faMail($cliente->nombre ?: $cliente->username, $enlace, Recuperacion2fa::MINUTOS_VIGENCIA, $origen === 'staff'));
+
+            return true;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
+    }
+
+    private function avisarDesactivacion(Cliente $cliente): bool
+    {
+        try {
+            Mail::to($cliente->email)->send(new SecurityAlertMail($cliente->nombre ?: $cliente->username, '2fa_desactivado', now()->format('d/m/Y H:i')));
+
+            return true;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
+    }
+
+    /** Auditoría de cada intento de recuperación; un fallo de MongoDB nunca rompe el flujo. */
+    private function auditar(string $evento, Cliente $cliente, string $actorType, array $payload = []): void
+    {
+        try {
+            $this->audit->record($evento, $actorType, (string) $cliente->id, null, ['cliente_id' => $cliente->id] + $payload);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /** @return array{code: ?string, backup_code: ?string} */
