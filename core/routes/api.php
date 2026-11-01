@@ -46,6 +46,7 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
     Route::post('/2fa/enable', [TwoFactorController::class, 'enable'])->middleware('throttle:10,1');
     Route::post('/2fa/verify', [TwoFactorController::class, 'verify'])->middleware('throttle:10,1');
     Route::post('/2fa/disable', [TwoFactorController::class, 'disable'])->middleware('throttle:10,1');
+    Route::post('/2fa/respaldo/regenerar', [TwoFactorController::class, 'regenerarRespaldo'])->middleware('throttle:10,1');
 
     // Soporte (lado cliente)
     Route::post('/support/chat', [SupportController::class, 'chat'])->middleware('throttle:sensible');

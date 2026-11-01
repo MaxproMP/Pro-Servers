@@ -271,6 +271,11 @@ details.logs summary{cursor:pointer;color:var(--mu);font-size:13px;font-weight:6
 .who span{color:var(--mu);font-size:13.5px}
 #qr{display:inline-block;padding:10px;background:#fff;border-radius:12px;margin-top:12px}
 .code-inp{text-align:center;letter-spacing:.4em;font:700 22px 'JetBrains Mono',monospace}
+.backup-grid{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;padding:0}
+.backup-grid li{background:var(--sf2);border:1px solid var(--bd2);border-radius:10px;padding:10px 6px;text-align:center;font:700 15px 'JetBrains Mono',monospace;letter-spacing:.06em;user-select:all}
+.tfa-sec{margin-top:18px;padding-top:16px;border-top:1px solid var(--bd)}
+.tfa-sec h3{font-size:15px;margin-bottom:4px}
+@media(max-width:380px){.cmd{flex-wrap:wrap}.cmd .btn{flex:1 1 100%}}
 /* Dock flotante inferior (macOS): anclado al viewport, la barra de vidrio tiene altura fija y los íconos
    crecen HACIA ARRIBA sin empujarla. view-transition-name lo saca del fundido de página: nunca parpadea. */
 .dock-wrap{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:45;max-width:calc(100% - 16px);view-transition-name:ps-dock}
@@ -730,9 +735,10 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
 
 <dialog id="confirm-dlg"><h3 id="cf-title"></h3><p id="cf-text"></p><form method="dialog" class="row"><button class="btn btn-ghost btn-sm" value="no">Cancelar</button><button class="btn btn-danger btn-sm" value="yes" id="cf-ok">Confirmar</button></form></dialog>
 <dialog id="prompt-dlg"><h3 id="pr-title"></h3><input class="inp mono" id="pr-in" maxlength="255" style="margin-top:12px" aria-label="Nombre"><form method="dialog" class="row"><button class="btn btn-ghost btn-sm" value="no">Cancelar</button><button class="btn btn-pri btn-sm" value="yes">Aceptar</button></form></dialog>
-<dialog id="twofa-dlg"><h3>Verificación en dos pasos</h3><p>Ingresá el código de 6 dígitos de tu app de autenticación.</p>
+<dialog id="twofa-dlg"><h3>Verificación en dos pasos</h3><p id="twofa-help">Ingresá el código de 6 dígitos de tu app de autenticación.</p>
   <input class="inp code-inp" id="twofa-code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" style="margin-top:16px" aria-label="Código">
   <p class="auth-msg err" id="twofa-err"></p>
+  <button type="button" class="btn btn-ghost btn-sm" id="twofa-modo">Usar un código de respaldo</button>
   <div class="row"><button type="button" class="btn btn-ghost btn-sm" id="twofa-cancel">Cancelar</button><button type="button" class="btn btn-pri btn-sm" id="twofa-ok">Verificar</button></div>
 </dialog>
 <input type="file" id="file-up" class="hidden" multiple>
@@ -740,7 +746,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
 
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, GithubAuthProvider, OAuthProvider, signInWithPopup, updateProfile, onAuthStateChanged, signOut, sendEmailVerification, sendPasswordResetEmail, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, GithubAuthProvider, OAuthProvider, signInWithPopup, updateProfile, onAuthStateChanged, signOut, sendEmailVerification, sendPasswordResetEmail, EmailAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup, updatePassword } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-auth.js";
 
 const auth = getAuth(getApps().length ? getApp() : initializeApp({
   apiKey: "AIzaSyAg-wvhB7iaHOF5UOSsOOOz6le1ZutVmMM",
@@ -830,20 +836,36 @@ async function validarEnLaravel(user) {
   if (data.requires_2fa) await verificar2FA(user);
 }
 
+/** "12345678" → "1234-5678" mientras se escribe. */
+function formatoRespaldo(v) { const d = v.replace(/\D/g, '').slice(0, 8); return d.length > 4 ? d.slice(0, 4) + '-' + d.slice(4) : d; }
+
 function verificar2FA(user) {
-  const d = $('twofa-dlg'), input = $('twofa-code'), err = $('twofa-err');
-  input.value = ''; err.textContent = ''; d.showModal(); input.focus();
+  const d = $('twofa-dlg'), input = $('twofa-code'), err = $('twofa-err'), modoBtn = $('twofa-modo');
+  let respaldo = false;
+  const modo = (r) => {
+    respaldo = r; input.value = ''; err.textContent = '';
+    input.maxLength = r ? 9 : 6; input.placeholder = r ? '0000-0000' : '000000';
+    $('twofa-help').textContent = r ? 'Ingresá uno de tus códigos de respaldo (formato 1234-5678). Cada uno sirve una sola vez.' : 'Ingresá el código de 6 dígitos de tu app de autenticación.';
+    modoBtn.textContent = r ? 'Usar el código de mi app' : 'Usar un código de respaldo';
+    input.focus();
+  };
+  modo(false); d.showModal();
   return new Promise((resolve, reject) => {
     const enviar = async () => {
       err.textContent = '';
       try {
-        const r = await fetch('/api/2fa/verify', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + await user.getIdToken() }, body: JSON.stringify({ code: input.value.trim() }) });
+        const cuerpo = respaldo ? { backup_code: input.value.trim() } : { code: input.value.trim() };
+        const r = await fetch('/api/2fa/verify', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + await user.getIdToken() }, body: JSON.stringify(cuerpo) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error || j.message || 'Código incorrecto');
-        d.close(); resolve();
+        d.close();
+        if (respaldo) toast(`Entraste con un código de respaldo. Te quedan ${j.codigos_respaldo_restantes ?? 0}; generá nuevos desde Ajustes si te quedan pocos.`);
+        resolve();
       } catch (e) { err.textContent = e.message; input.select(); }
     };
     $('twofa-ok').onclick = enviar;
+    modoBtn.onclick = () => modo(!respaldo);
+    input.oninput = () => { if (respaldo) input.value = formatoRespaldo(input.value); };
     input.onkeydown = (e) => { if (e.key === 'Enter') enviar(); };
     $('twofa-cancel').onclick = async () => { d.close(); await signOut(auth); reject(new Error('Verificación cancelada.')); };
   });
@@ -1503,13 +1525,21 @@ async function api2fa(path, body) { return api('/api/2fa/' + path, body === unde
 async function render2fa() {
   const box = $('tfa-box');
   try {
-    const { enabled } = await api2fa('status');
+    const { enabled, codigos_respaldo_restantes: quedan } = await api2fa('status');
     $('tfa-chip').className = 'chip ' + (enabled ? 'ok' : 'am'); $('tfa-chip').textContent = enabled ? 'Activa' : 'Inactiva';
     box.innerHTML = enabled
-      ? `<p class="desc">Para desactivarla, ingresá un código actual.</p><div class="cmd"><input class="inp code-inp" id="tfa-code" maxlength="6" inputmode="numeric" placeholder="000000" aria-label="Código"><button type="button" class="btn btn-danger" id="tfa-off">Desactivar</button></div>`
+      ? `<p class="desc">Para desactivarla, ingresá un código actual de tu app o un código de respaldo.</p><div class="cmd"><input class="inp code-inp" id="tfa-code" maxlength="9" inputmode="numeric" placeholder="000000" aria-label="Código"><button type="button" class="btn btn-danger" id="tfa-off">Desactivar</button></div>
+        <div class="tfa-sec"><h3>Códigos de respaldo</h3><p class="desc" id="tfa-quedan"></p>
+        <p class="desc">Si perdés el teléfono, cada código te deja entrar una vez. Para generar 10 nuevos (los anteriores dejan de servir) hace falta haber iniciado sesión hace menos de 5 minutos y un código actual de tu app.</p>
+        <div class="cmd"><input class="inp code-inp" id="tfa-regen-code" maxlength="6" inputmode="numeric" placeholder="000000" aria-label="Código de tu app"><button type="button" class="btn btn-ghost" id="tfa-regen">Generar nuevos</button></div></div>`
       : `<button type="button" class="btn btn-pri" id="tfa-on"><i data-feather="shield"></i>Activar verificación en dos pasos</button>`;
+    if (enabled) $('tfa-quedan').textContent = quedan > 0 ? `Te quedan ${quedan} de 10 códigos sin usar.` : 'No te quedan códigos de respaldo sin usar. Generá nuevos.';
     $('tfa-on')?.addEventListener('click', setup2fa);
-    $('tfa-off')?.addEventListener('click', async () => { try { await api2fa('disable', { code: $('tfa-code').value.trim() }); toast('Verificación en dos pasos desactivada.'); render2fa(); } catch (e) { toast(e.message, true); } });
+    $('tfa-off')?.addEventListener('click', async () => {
+      const v = $('tfa-code').value.trim();
+      try { await api2fa('disable', v.replace(/\D/g, '').length === 8 ? { backup_code: v } : { code: v }); toast('Verificación en dos pasos desactivada.'); render2fa(); } catch (e) { toast(e.message, true); }
+    });
+    $('tfa-regen')?.addEventListener('click', regenerarRespaldo);
     icons();
   } catch { box.textContent = 'No se pudo cargar el estado de la verificación.'; }
 }
@@ -1522,8 +1552,55 @@ async function setup2fa() {
       <div class="cmd"><input class="inp code-inp" id="tfa-code" maxlength="6" inputmode="numeric" placeholder="000000" aria-label="Código"><button type="button" class="btn btn-pri" id="tfa-confirm">Confirmar</button></div>`;
     $('tfa-secret').textContent = d.secret;
     new QRCode($('qr'), { text: d.otpauth_url, width: 168, height: 168 });
-    $('tfa-confirm').onclick = async () => { try { await api2fa('enable', { code: $('tfa-code').value.trim() }); toast('Verificación en dos pasos activada.'); render2fa(); } catch (e) { toast(e.message, true); } };
+    $('tfa-confirm').onclick = async () => {
+      try {
+        const r = await api2fa('enable', { code: $('tfa-code').value.trim() });
+        toast('Verificación en dos pasos activada.');
+        mostrarCodigosRespaldo(r.codigos_respaldo);
+      } catch (e) { toast(e.message, true); }
+    };
   } catch (e) { toast(e.message, true); }
+}
+
+/* Los 10 códigos de respaldo se muestran una sola vez: después el servidor solo conserva su hash. */
+function mostrarCodigosRespaldo(codigos) {
+  const email = auth.currentUser?.email || '';
+  $('tfa-chip').className = 'chip ok'; $('tfa-chip').textContent = 'Activa';
+  $('tfa-box').innerHTML = `<p class="desc"><b>Guardá estos 10 códigos ahora.</b> No se vuelven a mostrar. Cada uno sirve una sola vez para entrar si perdés el teléfono, con cualquier método de ingreso.</p>
+    <ol class="backup-grid">${codigos.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>
+    <div class="cmd"><button type="button" class="btn btn-pri" id="tfa-dl"><i data-feather="download"></i>Descargar .txt</button><button type="button" class="btn btn-ghost" id="tfa-listo">Ya los guardé</button></div>`;
+  $('tfa-dl').onclick = () => descargarCodigos(codigos, email);
+  $('tfa-listo').onclick = () => render2fa();
+  icons();
+}
+function descargarCodigos(codigos, email) {
+  const txt = ['ProServers · Códigos de respaldo de la verificación en dos pasos', 'Cuenta: ' + email, 'Generados: ' + new Date().toLocaleString('es-AR'), '',
+    'Cada código sirve una sola vez. Guardalos en un lugar seguro y no los compartas.', '', ...codigos.map((c, i) => `${String(i + 1).padStart(2, ' ')}. ${c}`), ''].join('\r\n');
+  const url = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: 'proservers-codigos-respaldo.txt' });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function regenerarRespaldo() {
+  try {
+    const r = await api2fa('respaldo/regenerar', { code: $('tfa-regen-code').value.trim() });
+    toast('Códigos nuevos generados. Los anteriores ya no sirven.');
+    mostrarCodigosRespaldo(r.codigos_respaldo);
+  } catch (e) {
+    if (e.data?.error === 'login_reciente_requerido') return reautenticar();
+    toast(e.message, true);
+  }
+}
+/** Pide un inicio de sesión nuevo (auth_time reciente). Con Google/GitHub se hace con la ventana; con contraseña, saliendo y volviendo a entrar. */
+async function reautenticar() {
+  const u = auth.currentUser, prov = u?.providerData[0]?.providerId;
+  const p = prov === 'google.com' ? new GoogleAuthProvider() : prov === 'github.com' ? new GithubAuthProvider() : null;
+  if (!p) return toast('Por seguridad, cerrá sesión, volvé a ingresar y probá de nuevo dentro de los 5 minutos.', true);
+  try {
+    await reauthenticateWithPopup(u, p); await u.getIdToken(true);
+    await verificar2FA(u); // el nuevo inicio de sesión también pide el segundo paso
+    toast('Listo. Esperá el siguiente código de tu app y tocá "Generar nuevos".');
+  } catch (e) { toast(e.message || 'No se pudo confirmar tu identidad.', true); }
 }
 
 /* --- Servidores y hojas --- */
