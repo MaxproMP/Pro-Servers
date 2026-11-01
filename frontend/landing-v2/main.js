@@ -110,7 +110,8 @@ if (!reduce && hasGSAP && cols.length) gsap.matchMedia().add({ desk: '(min-width
 });
 
 /* ================= Hero: video que avanza con el scroll ================= */
-const heroSec = $('#inicio'), vid = $('#heroVideo'), logo = $('#heroLogo');
+const heroSec = $('#inicio'), vid = $('#heroVideo'), logo = $('#heroLogo'), logoImg = $('img', logo), copy = $('#heroCopy'), veilTxt = $('#heroVeilText');
+window.__scrub = { seeks: [], lag: 0 };          // métricas para pruebas
 /* Logo sobre el sol: posición calculada sobre el área real del video (object-fit: cover, 1920×1080), no sobre la ventana */
 const SOL = { x: 0.5, y: 0.395, W: 1920, H: 1080 };
 function ubicarLogo() {
@@ -120,21 +121,33 @@ function ubicarLogo() {
 }
 ubicarLogo(); addEventListener('resize', ubicarLogo);
 (function hero() {
-  ubicarLogo();
-  if (reduce || navigator.connection?.saveData) return;       // movimiento reducido o ahorro de datos: queda poster.jpg
-  // El video lo define el administrador (Panel Admin → Personalización de Portada). Si no hay video o el pedido falla, queda poster.jpg.
-  fetch('/api/settings/video', { headers: { Accept: 'application/json' } })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((d) => {
-      const id = d?.video_id;
-      if (!/^[A-Za-z0-9_-]{11}$/.test(id || '')) return;
-      const f = document.createElement('iframe');
-      f.className = 'hero-yt'; f.title = 'Video de portada'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
-      f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.referrerPolicy = 'strict-origin-when-cross-origin';
-      f.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&playsinline=1&modestbranding=1&rel=0`;
-      vid.replaceChildren(f);
-    })
-    .catch(() => {});
+  if (reduce) { heroSec.classList.add('estatico'); ubicarLogo(); return; }       // poster, logo y texto estáticos: no se descarga el video
+  let listo = false, rafId = 0, visible = true;
+  const caer = () => { heroSec.classList.add('no-video'); };       // sin video: queda poster.jpg de fondo
+  vid.addEventListener('error', caer, true);
+  vid.addEventListener('loadedmetadata', () => { listo = Number.isFinite(vid.duration); }, { once: true });
+  vid.addEventListener('stalled', () => { if (!listo && vid.readyState < 1) vid.load(); });
+  let tSet = 0;
+  vid.addEventListener('seeking', () => { tSet = performance.now(); });
+  vid.addEventListener('seeked', () => { if (tSet && window.__scrub.seeks.length < 2000) window.__scrub.seeks.push(Math.round((performance.now() - tSet) * 10) / 10); });
+  vid.src = vid.dataset.src; vid.pause();
+  const cuadro = () => {
+    const top = heroSec.getBoundingClientRect().top + scrollY, max = heroSec.offsetHeight - innerHeight;
+    const p = max > 0 ? clamp01((scrollY - top) / max) : 0;
+    if (listo) {
+      const target = p * vid.duration;
+      if (Math.abs(vid.currentTime - target) >= 0.03) vid.currentTime = target;
+      window.__scrub.lag = Math.abs(vid.currentTime - target);
+    }
+    const lp = suave(clamp01((p - 0.62) / 0.22));                  // logo: aparece pasando 0,62 (escala 0,6 → 1)
+    logo.style.opacity = lp; logoImg.style.transform = `scale(${0.6 + 0.4 * lp})`;   // opacidad en el contenedor, escala en la imagen, sombra en un nodo aparte (CSS)
+    const cp = suave(clamp01((p - 0.8) / 0.15));                   // texto final: desde 0,8
+    copy.style.opacity = cp; copy.style.transform = `translateY(${(1 - cp) * 20}px)`; veilTxt.style.opacity = cp;
+    window.__scrub.p = p;
+    rafId = visible ? requestAnimationFrame(cuadro) : 0;
+  };
+  new IntersectionObserver((es) => { visible = es[0].isIntersecting; if (visible && !rafId) rafId = requestAnimationFrame(cuadro); }, { rootMargin: '20% 0px' }).observe(heroSec);
+  rafId = requestAnimationFrame(cuadro);
 })();
 
 /* ================= Aurora: un canvas WebGL por zona (consola y Cómo funciona), por tiempo (ciclo de 20 s), a media resolución y 30 fps ================= */
