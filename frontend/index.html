@@ -1022,7 +1022,7 @@ function mejora(cont, { titulo, texto, items, icono }) {
       <div class="controls" style="margin-top:0"><a class="btn btn-pri" href="${oro ? '/checkout.html?plan=oro' : '/planes.html'}"><i data-feather="arrow-up-circle"></i>Mejorar a Oro</a><a class="btn btn-ghost" href="/planes.html">Comparar planes</a></div></div>
     <ul>${items.map(i => `<li><i data-feather="check"></i><span>${i}</span></li>`).join('')}</ul></div>`;
 }
-const MINE_AI_ACTIVA = false;
+const MINE_AI_ACTIVA = true;
 function pintarPremium() {
   if (!ST.me.premium) {
     mejora($('ai-card'), { icono: 'cpu', titulo: 'Mine AI resuelve los crasheos por vos', texto: 'Disponible desde el Plan Oro. El acceso se valida en el servidor según tu suscripción.',
@@ -1043,7 +1043,7 @@ function pintarPremium() {
     $('btn-ai').onclick = analizar;
     bindArchivos();
   }
-  // Mine AI queda en "Próximamente" hasta cargar una clave válida del proveedor (poner MINE_AI_ACTIVA = true).
+  // Interruptor de emergencia: con MINE_AI_ACTIVA = false la tarjeta vuelve a mostrar "Próximamente" (p. ej. si el proveedor falla).
   if (!MINE_AI_ACTIVA) $('ai-card').innerHTML = `<h2><i data-feather="cpu"></i>Mine AI <span class="chip am">Próximamente</span></h2>
     <p class="desc">Estamos terminando Mine AI: leerá el registro de tu servidor, explicará el error y propondrá la solución. Pronto estará disponible.</p>`;
   icons();
