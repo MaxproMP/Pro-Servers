@@ -578,9 +578,8 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
           <div class="share-master hidden" id="share-master"><label class="toggle"><span><b>Compartir acceso al servidor</b><small id="share-state">—</small></span><input type="checkbox" role="switch" id="share-on" aria-describedby="share-state"></label></div>
           <p class="pend-note hidden" id="share-owner-only" role="note"><i data-feather="lock"></i><span>Solo el dueño del servidor administra el acceso compartido.</span></p>
           <p class="desc" id="share-desc">Agregá cuentas de ProServers para que te ayuden con este servidor.</p>
-          <div class="pend-note hidden" id="share-pend" role="note"><i data-feather="alert-triangle"></i><span><b>Pendiente (backend):</b> los permisos por persona aún no se aplican en el servidor. Los interruptores de permisos están deshabilitados.</span></div>
           <div id="share-add-box" class="hidden">
-            <label class="check resp-note"><input type="checkbox" id="share-ack"><span>Hasta que se implementen los permisos por persona, quien agregues tendrá control total de este servidor (iniciar, detener, consola, archivos y configuración). Como dueño, sos responsable de quién agregás y de lo que hagan. Entiendo y acepto.</span></label>
+            <label class="check resp-note"><input type="checkbox" id="share-ack"><span>Como dueño, sos responsable de a quién agregás y de los permisos que le des: lo que haga con ellos ocurre en tu servidor. Entiendo y acepto.</span></label>
             <form class="share-form" id="share-form" novalidate>
               <input class="inp" id="share-in" maxlength="255" autocomplete="off" spellcheck="false" placeholder="Usuario o correo" aria-label="Usuario o correo de la cuenta a agregar">
               <button class="btn btn-pri" id="share-add" disabled><i data-feather="user-plus"></i>Agregar</button>
@@ -1353,12 +1352,16 @@ const PERMISOS = [
   ['Opciones', [['opciones', 'Opciones del servidor'], ['tunel', 'Túnel y dirección'], ['reinstalar', 'Reinstalar'], ['duplicar', 'Duplicar'], ['compartir', 'Compartir acceso (solo el dueño)']]],
   ['Archivos', [['archivos', 'Archivos'], ['mundos', 'Mundos'], ['plugins', 'Plugins y mods'], ['respaldos', 'Respaldos'], ['software', 'Software']]],
 ];
-const TOTAL_PERMISOS = PERMISOS.reduce((n, [, l]) => n + l.length, 0);
-const permisosHtml = (uid) => PERMISOS.map(([g, lista]) => `<fieldset class="perm-grp"><legend>${g}</legend>
-    <div class="perm-all"><button type="button" class="btn btn-ghost btn-sm" disabled title="Pendiente (backend)">Denegar todo</button><button type="button" class="btn btn-ghost btn-sm" disabled title="Pendiente (backend)">Permitir todo</button></div>
-    ${lista.map(([k, n]) => `<label class="toggle perm"><span>${n}</span><input type="checkbox" role="switch" disabled aria-checked="false" aria-label="${n}: sin datos (pendiente en el servidor)" data-perm="${k}" data-uid="${esc(uid)}"></label>`).join('')}</fieldset>`).join('');
-/* Compartir acceso: solo el dueño decide. El flag de permisos por persona sale de la respuesta del servidor o de la configuración de la página (meta ps-permisos-aplicados). */
-const flagPermisos = (d) => typeof d.permisosAplicados === 'boolean' ? d.permisosAplicados : document.querySelector('meta[name="ps-permisos-aplicados"]')?.content === 'true';
+const NOMBRE_PERMISO = Object.fromEntries(PERMISOS.flatMap(([, l]) => l));
+/* Los permisos que el dueño no puede conceder los confirma el servidor en cada respuesta (soloDueno). */
+const esDelegable = (k) => !(ST.soloDueno || ['compartir', 'duplicar', 'reinstalar']).includes(k);
+const totalDelegables = () => Object.keys(NOMBRE_PERMISO).filter(esDelegable).length;
+const permisosHtml = (m) => PERMISOS.map(([g, lista]) => `<fieldset class="perm-grp"><legend>${g}</legend>
+    <div class="perm-all"><button type="button" class="btn btn-ghost btn-sm" data-all="0">Denegar todo</button><button type="button" class="btn btn-ghost btn-sm" data-all="1">Permitir todo</button></div>
+    ${lista.map(([k, n]) => esDelegable(k)
+      ? `<label class="toggle perm"><span>${n}</span><input type="checkbox" role="switch" ${m.permisos.includes(k) ? 'checked' : ''} aria-label="${n}" data-perm="${k}"></label>`
+      : `<label class="toggle perm"><span>${n}<small>Solo el dueño</small></span><input type="checkbox" role="switch" disabled aria-label="${n}: solo el dueño" data-perm="${k}"></label>`).join('')}</fieldset>`).join('');
+const resumenPermisos = (m) => m.permisos.length ? 'Puede: ' + m.permisos.map(k => NOMBRE_PERMISO[k] || k).join(', ').toLowerCase() : 'Solo puede ver el estado del servidor';
 const esDuenoReal = (d) => d.esDueno === true && ST.servers.some(x => x.id === ST.srv.id && !x.shared);
 const actualizarAgregar = () => { $('share-add').disabled = !(ST.canAdd && $('share-ack').checked); };
 function pintarMaestro(d) {
@@ -1369,7 +1372,6 @@ function pintarMaestro(d) {
   $('share-owner-only').classList.toggle('hidden', dueno);
   $('share-desc').classList.toggle('hidden', !dueno);
   $('share-add-box').classList.toggle('hidden', !abierto);
-  $('share-pend').classList.toggle('hidden', !dueno || flagPermisos(d));
   $('share-on').checked = abierto;
   $('share-state').textContent = abierto ? `Activo: ${n} ${n === 1 ? 'miembro' : 'miembros'} con acceso` : 'Apagado: solo vos podés usar este servidor';
   $('share-ack').checked = false; actualizarAgregar();
@@ -1379,35 +1381,49 @@ async function cambiarCompartir(on) {
   if (!on && !await confirmar2('Compartir acceso', 'Esto quita el acceso a todos los miembros.', 'Apagar')) { sw.checked = true; return; }
   try {
     if (ST.conFlagCompartir) await api('/api/server/members/sharing', { method: 'POST', body: JSON.stringify({ serverId: id, enabled: on }) });
-    else if (!on) for (const m of ST.members || []) await api('/api/server/members/remove', { method: 'POST', body: JSON.stringify({ serverId: id, memberUid: m.uid }) });
+    else if (!on) for (const m of ST.members || []) await api('/api/server/members/remove', { method: 'POST', body: JSON.stringify({ serverId: id, memberId: m.id }) });
     (ST.shareOpen ||= {})[id] = on;
     toast(on ? 'Compartir acceso activado.' : 'Compartir acceso apagado.');
   } catch (e) { sw.checked = !on; toast(e.message, true); }
   cargarMiembros();
 }
+const contarMarcados = (li) => li.querySelectorAll('[data-perm]:checked:not(:disabled)').length;
+function pintarLista(d) {
+  const list = $('share-list'), yo = d.members.find(m => m.yo);
+  if (!esDuenoReal(d)) {
+    list.innerHTML = yo ? `<li class="member"><div class="m-head"><span class="av" aria-hidden="true">${esc((yo.username || '?').slice(0, 2).toUpperCase())}</span><span class="m-who"><b>@${esc(yo.username)} (vos)</b><small>${esc(resumenPermisos(yo))}</small></span><button type="button" class="btn btn-ghost btn-sm" data-member="${Number(yo.id)}" data-name="${esc(yo.username)}" data-self="1">Salir del servidor</button></div></li>`
+      : `<li class="desc" style="justify-content:center">No tenés acceso a este servidor.</li>`;
+    return;
+  }
+  list.innerHTML = d.members.length ? d.members.map((m, i) => `<li class="member" data-id="${Number(m.id)}">
+      <div class="m-head"><span class="av" aria-hidden="true">${esc((m.username || '?').slice(0, 2).toUpperCase())}</span>
+        <button type="button" class="m-toggle" data-toggle aria-expanded="${ST.abrirMiembro === m.id}" aria-controls="perm-${i}"><b>@${esc(m.username)}</b><small>Agregado el ${new Date(m.agregado).toLocaleDateString('es-AR')}</small><i data-feather="chevron-down"></i></button>
+        <span class="chip" data-chip title="Permisos concedidos">${m.permisos.length}/${totalDelegables()}</span>
+        <button type="button" class="btn btn-ghost btn-icon" data-member="${Number(m.id)}" data-name="${esc(m.username)}" aria-label="Quitar acceso a @${esc(m.username)}" title="Quitar acceso"><i data-feather="trash-2"></i></button></div>
+      <div class="m-perms ${ST.abrirMiembro === m.id ? '' : 'hidden'}" id="perm-${i}"><p class="desc">${esc(resumenPermisos(m))}. Los cambios se aplican al instante.</p>${permisosHtml(m)}
+        <div class="m-act"><button type="button" class="btn btn-ghost btn-sm" data-cancel>Cancelar</button><button type="button" class="btn btn-pri btn-sm" data-save>Guardar</button></div></div></li>`).join('')
+    : `<li class="desc" style="justify-content:center">Todavía no agregaste a nadie.</li>`;
+  icons();
+}
 async function cargarMiembros() {
   const list = $('share-list'); if (!ST.srv) return;
   try {
     const d = await api(`/api/server/members?serverId=${encodeURIComponent(ST.srv.id)}`);
-    const yo = auth.currentUser?.uid;
-    $('share-count').textContent = `${d.members.length} / 10`;
+    ST.soloDueno = d.soloDueno; ST.datosMiembros = d;
+    $('share-count').textContent = `${d.members.length} / ${d.maximo || 10}`;
     pintarMaestro(d);
-    $('share-desc').textContent = 'Agregá cuentas de ProServers para que te ayuden con este servidor. Se busca por usuario o correo; solo se muestra el usuario.';
-    if (!esDuenoReal(d)) {
-      const mio = d.members.find(m => m.uid === yo);
-      list.innerHTML = mio ? `<li class="member"><div class="m-head"><span class="av" aria-hidden="true">${esc((mio.username || '?').slice(0, 2).toUpperCase())}</span><span class="m-who"><b>@${esc(mio.username)} (vos)</b><small>Sos miembro de este servidor</small></span><button type="button" class="btn btn-ghost btn-sm" data-member="${esc(mio.uid)}" data-name="${esc(mio.username)}">Salir del servidor</button></div></li>` : '';
-      $('share-count').textContent = '—'; return;
-    }
-    list.innerHTML = d.members.length ? d.members.map((m, i) => `<li class="member" data-uid="${esc(m.uid)}">
-        <div class="m-head"><span class="av" aria-hidden="true">${esc((m.username || '?').slice(0, 2).toUpperCase())}</span>
-          <button type="button" class="m-toggle" data-toggle aria-expanded="false" aria-controls="perm-${i}"><b>@${esc(m.username)}${m.uid === yo ? ' (vos)' : ''}</b><small>Agregado el ${new Date(m.addedAt).toLocaleDateString('es-AR')}</small><i data-feather="chevron-down"></i></button>
-          <span class="chip" title="Sin datos: el servidor aún no guarda permisos por miembro">—/${TOTAL_PERMISOS}</span>
-          ${d.esDueno || m.uid === yo ? `<button type="button" class="btn btn-ghost btn-icon" data-member="${esc(m.uid)}" data-name="${esc(m.username)}" aria-label="${m.uid === yo ? 'Salir del servidor' : 'Quitar acceso a @' + esc(m.username)}" title="${m.uid === yo ? 'Salir del servidor' : 'Quitar acceso'}"><i data-feather="trash-2"></i></button>` : ''}</div>
-        <div class="m-perms hidden" id="perm-${i}"><p class="desc">Permisos por persona: <b>Pendiente (backend)</b></p>${permisosHtml(m.uid)}
-          <div class="m-act"><button type="button" class="btn btn-ghost btn-sm" data-cancel>Cancelar</button><button type="button" class="btn btn-pri btn-sm" disabled title="Pendiente (backend)">Guardar</button></div></div></li>`).join('')
-      : `<li class="desc" style="justify-content:center">Todavía no agregaste a nadie.</li>`;
-    icons();
+    $('share-desc').textContent = 'Agregá cuentas de ProServers y elegí qué puede hacer cada una. Se busca por usuario o correo; solo se muestra el usuario.';
+    pintarLista(d);
+    if (!esDuenoReal(d)) $('share-count').textContent = '—';
   } catch (e) { list.innerHTML = `<li class="desc msg-err">${esc(e.message)}</li>`; }
+}
+async function guardarPermisos(li) {
+  const btn = li.querySelector('[data-save]'); btn.disabled = true;
+  const permisos = [...li.querySelectorAll('[data-perm]:checked:not(:disabled)')].map(i => i.dataset.perm);
+  try {
+    await api('/api/server/members/permissions', { method: 'POST', body: JSON.stringify({ serverId: ST.srv.id, memberId: Number(li.dataset.id), permisos }) });
+    ST.abrirMiembro = null; toast('Permisos guardados.'); await cargarMiembros();
+  } catch (e) { toast(e.message, true); btn.disabled = false; }
 }
 async function invitar(e) {
   e.preventDefault();
@@ -1417,15 +1433,16 @@ async function invitar(e) {
   const b = $('share-add'); b.disabled = true;
   try {
     const r = await api('/api/server/members/add', { method: 'POST', body: JSON.stringify({ serverId: ST.srv.id, usuario: v }) });
-    $('share-in').value = ''; $('share-ack').checked = false; toast(`@${r.member.username} se agregó al servidor.`); cargarMiembros();
+    $('share-in').value = ''; $('share-ack').checked = false; ST.abrirMiembro = r.member.id; // empieza sin permisos: se abre para elegirlos
+    toast(`@${r.member.username} se agregó. Elegí qué puede hacer.`); cargarMiembros();
   } catch (err) { msg.textContent = err.status === 404 && /cuenta/i.test(err.message) ? 'No hay una cuenta con ese usuario o correo.' : err.message; }
   actualizarAgregar();
 }
 async function quitarMiembro(btn) {
-  const propio = btn.dataset.member === auth.currentUser?.uid;
+  const propio = btn.dataset.self === '1';
   if (propio ? !await confirmar('Salir del servidor', 'Dejás de ver y administrar este servidor.') : !await confirmar2('Quitar acceso', `@${btn.dataset.name} deja de ver y administrar este servidor.`, 'Quitar acceso')) return;
   try {
-    await api('/api/server/members/remove', { method: 'POST', body: JSON.stringify({ serverId: ST.srv.id, memberUid: btn.dataset.member }) });
+    await api('/api/server/members/remove', { method: 'POST', body: JSON.stringify({ serverId: ST.srv.id, memberId: Number(btn.dataset.member) }) });
     if (propio) { sessionStorage.removeItem('selectedServer'); location.reload(); return; }
     toast('Acceso quitado.'); cargarMiembros();
   } catch (err) { toast(err.message, true); }
@@ -1968,8 +1985,18 @@ $('pf-form').addEventListener('submit', guardarPerfil);
 $('share-list').addEventListener('click', e => {
   const b = e.target.closest('[data-member]'); if (b) return quitarMiembro(b);
   const li = e.target.closest('li.member'); if (!li) return;
+  const todo = e.target.closest('[data-all]');
+  if (todo) { // "Denegar todo" / "Permitir todo": solo los permisos que el dueño puede conceder, solo de ese grupo
+    todo.closest('fieldset').querySelectorAll('[data-perm]:not(:disabled)').forEach(i => { i.checked = todo.dataset.all === '1'; });
+    li.querySelector('[data-chip]').textContent = `${contarMarcados(li)}/${totalDelegables()}`; return;
+  }
+  if (e.target.closest('[data-save]')) return guardarPermisos(li);
   const t = e.target.closest('[data-toggle]'), c = e.target.closest('[data-cancel]');
-  if (t || c) { const btn = li.querySelector('[data-toggle]'), open = t ? btn.getAttribute('aria-expanded') !== 'true' : false; btn.setAttribute('aria-expanded', String(open)); li.querySelector('.m-perms').classList.toggle('hidden', !open); }
+  if (c) { ST.abrirMiembro = null; return pintarLista(ST.datosMiembros); }   // descarta lo que se tocó sin guardar
+  if (t) { const open = t.getAttribute('aria-expanded') !== 'true'; t.setAttribute('aria-expanded', String(open)); li.querySelector('.m-perms').classList.toggle('hidden', !open); }
+});
+$('share-list').addEventListener('change', e => {
+  const li = e.target.closest('li.member'); if (li && e.target.matches('[data-perm]')) li.querySelector('[data-chip]').textContent = `${contarMarcados(li)}/${totalDelegables()}`;
 });
 $('cfg-reset').onclick = () => ST.settings && pintarAjustes(ST.settings);
 $('editor-save').onclick = guardarArchivo;
