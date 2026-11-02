@@ -122,4 +122,14 @@ function paraDescargar(base, rel) {
     return { abs, nombre: path.basename(abs), size: st.size };
 }
 
-module.exports = { resolver, listar, leerTexto, guardarTexto, subir, crearCarpeta, renombrar, borrar, paraDescargar, ErrorRuta, MAX_SUBIDA };
+/** Ruta relativa REAL (siguiendo enlaces simbólicos) dentro del servidor; null si no se puede resolver. Para clasificar permisos. */
+function rutaReal(base, rel, opciones) {
+    try {
+        const { abs, base: baseReal } = resolver(base, rel, opciones);
+        return path.relative(baseReal, abs).split(path.sep).join('/');
+    } catch {
+        return null; // la operación misma va a fallar con su error
+    }
+}
+
+module.exports = { normalizar, rutaReal, resolver, listar, leerTexto, guardarTexto, subir, crearCarpeta, renombrar, borrar, paraDescargar, ErrorRuta, MAX_SUBIDA };

@@ -6,6 +6,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Cliente;
+use App\Models\PermisosServidor;
+use App\Services\AccesoServidor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -16,6 +18,10 @@ use Illuminate\Support\Facades\Http;
  */
 class NodeProxyController extends Controller
 {
+    public function __construct(private AccesoServidor $accesos)
+    {
+    }
+
     private string $nodeUrl = 'http://minecraft-panel-backend:3000';
 
     /** Rutas que crean contenedores: reciben los límites del plan y exigen email verificado. */
@@ -65,6 +71,18 @@ class NodeProxyController extends Controller
             return response()->json(['success' => false, 'error' => 'Disponible desde el Plan Oro.'], 403);
         }
 
+        // Sin el secreto compartido el proxy queda cerrado antes de consultar nada al demonio.
+        if ((string) config('services.daemon.secret') === '') {
+            report(new \RuntimeException('NODE_SECRET_KEY no configurado: el proxy hacia Node queda cerrado.'));
+
+            return response()->json(['error' => 'Servicio no disponible.'], 503);
+        }
+
+        // Acceso a un servidor: dueño, invitado con el permiso exacto o ceo/admin. Cualquier otro caso se corta acá, con 403.
+        if (PermisosServidor::esRutaDeServidor($ruta) && ($bloqueo = $this->autorizarServidor($request, $user, $ruta))) {
+            return $bloqueo;
+        }
+
         // El uid, los límites y los invitados nunca los define el navegador.
         $data = $request->except(['uid', 'plan', 'invitado', 'duenoUsername']);
         if (in_array($ruta, self::RUTAS_DEPLOY, true)) {
@@ -78,35 +96,44 @@ class NodeProxyController extends Controller
     }
 
     /**
-     * Acceso compartido: el dueño invita por nombre de usuario o correo. La cuenta se resuelve acá, en SQL Server,
-     * y Node recibe solo el uid y el username verificados (Node valida además que quien invita sea el dueño).
+     * Quién puede actuar sobre un servidor. Un invitado solo hace lo que su fila de permisos autoriza (lo que no figura en la
+     * matriz se rechaza); quien no es invitado tiene que ser el dueño (lo sabe el demonio) o ceo/admin. Devuelve la respuesta 403
+     * (o 422 si el pedido es ambiguo) o null si puede seguir. El demonio vuelve a verificar todo con la cabecera x-accesos.
      */
-    public function agregarMiembro(Request $request)
+    private function autorizarServidor(Request $request, Cliente $user, string $ruta): ?\Illuminate\Http\JsonResponse
     {
-        /** @var Cliente $user */
-        $user = $request->user();
-        $data = $request->validate([
-            'serverId' => ['required', 'string', 'max:64', 'regex:/^[a-z0-9-]+$/'],
-            'usuario' => ['required', 'string', 'max:255'],
-        ]);
-
-        $q = strtolower(ltrim(trim($data['usuario']), '@'));
-        $invitado = Cliente::where(str_contains($q, '@') ? 'email' : 'username', $q)->first();
-        if (! $invitado || $invitado->estado === 'congelado' || blank($invitado->firebase_uid)) {
-            return response()->json(['success' => false, 'error' => 'No encontramos una cuenta activa con ese usuario o correo.'], 404);
+        $enQuery = $request->query('serverId');
+        $enCuerpo = $request->isJson() ? $request->json('serverId') : null;
+        if (is_string($enQuery) && is_string($enCuerpo) && $enQuery !== $enCuerpo) {
+            return response()->json(['success' => false, 'error' => 'serverId inconsistente.'], 422); // el demonio y Laravel tienen que leer el mismo
         }
-        if ($invitado->id === $user->id) {
-            return response()->json(['success' => false, 'error' => 'Ya sos el dueño de este servidor.'], 422);
+        $serverId = is_string($enCuerpo) ? $enCuerpo : (is_string($enQuery) ? $enQuery : '');
+        if ($serverId === '') {
+            return null; // sin serverId el demonio responde 400
+        }
+        if (in_array($user->role, ['ceo', 'admin'], true)) {
+            return null;
         }
 
-        $esStaff = in_array($user->role, ['ceo', 'admin', 'soporte'], true);
-        $plan = (string) $user->suscripcionActiva()->with('plan')->first()?->plan?->nombre;
+        $acceso = $this->accesos->acceso($user, $serverId);
+        if ($acceso) {
+            $exigidos = PermisosServidor::requeridos($request->method(), $ruta, $request->input() + $request->query());
+            if ($exigidos === null) {
+                return response()->json(['success' => false, 'error' => 'Solo el dueño del servidor puede hacer esto.'], 403);
+            }
+            if (! PermisosServidor::alcanza($exigidos, $acceso->permisosEfectivos())) {
+                return response()->json(['success' => false, 'error' => 'No tenés permiso para hacer esto en este servidor.'], 403);
+            }
 
-        return $this->reenviar($request, $user, 'api/server/members/add', [
-            'serverId' => $data['serverId'],
-            'invitado' => ['uid' => $invitado->firebase_uid, 'username' => $invitado->username],
-            'duenoUsername' => $user->username,
-        ], $esStaff, $plan);
+            return null;
+        }
+
+        $uidDueno = $this->accesos->duenoUid($serverId);
+        if ($uidDueno !== null && ! $this->accesos->esDueno($user, $serverId)) {
+            return response()->json(['success' => false, 'error' => 'No tenés permisos sobre este servidor.'], 403);
+        }
+
+        return null; // dueño, o el demonio no conoce el servidor (responde él)
     }
 
     private function reenviar(Request $request, Cliente $user, string $ruta, array $data, bool $esStaff, string $planNombre)
@@ -124,6 +151,7 @@ class NodeProxyController extends Controller
                 'x-daemon-secret' => $secret,
                 'x-staff-role' => $esStaff ? $user->role : 'usuario',
                 'x-plan' => (string) $planNombre,
+                'x-accesos' => $this->accesos->cabecera($user),
                 'X-Forwarded-For' => $request->ip(),
             ])
             ->timeout(60);

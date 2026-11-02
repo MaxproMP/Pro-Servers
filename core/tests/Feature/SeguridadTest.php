@@ -79,7 +79,8 @@ it('Mine AI pasa con Plan Oro o con rol de staff', function () {
     Cliente::where('firebase_uid', 'uid-s')->update(['role' => 'soporte']);
     $this->postJson('/api/server/mine-ai', ['serverId' => 'srv-s'], $h2)->assertOk();
 
-    Http::assertSentCount(2);
+    // Solo cuentan las órdenes reenviadas: la consulta interna por el dueño del servidor no es una orden.
+    expect(Http::recorded(fn ($r) => parse_url($r->url(), PHP_URL_PATH) !== '/api/internal/dueno')->count())->toBe(2);
 });
 
 it('el gestor de archivos exige plan Oro+ y reenvía la subida cruda a Node', function () {

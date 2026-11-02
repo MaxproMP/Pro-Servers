@@ -7,7 +7,9 @@ const os = require('os');
 const path = require('path');
 const dns = require('dns').promises;
 const net = require('net');
-const { secretoValido, puedeOperar, accesoPremium, crearLimitador, esMiembro, agregarMiembro, vistaCompartida } = require('./lib/acceso');
+const { secretoValido, puedeOperar, accesoPremium, crearLimitador, vistaCompartida } = require('./lib/acceso');
+const permisos = require('./lib/permisos');
+const { crearAutorizacion } = require('./lib/autorizacion');
 const mineAi = require('./lib/mineai');
 const ajustes = require('./lib/ajustes');
 const archivos = require('./lib/archivos');
@@ -128,6 +130,8 @@ const soloDesdeLaravel = (req, res, next) => {
     req.uid = req.user.uid;
     req.rol = String(req.headers['x-staff-role'] || 'usuario');
     req.planCliente = String(req.headers['x-plan'] || '');
+    // Invitados de la cuenta y sus permisos: salen de SQL Server vía Laravel y solo se aceptan con la firma de Laravel.
+    req.accesos = permisos.decodificarAccesos(req.headers['x-accesos']);
     if (req.body && typeof req.body === 'object') delete req.body.uid;
     next();
 };
@@ -147,25 +151,10 @@ for (const prefijo of ['/api/project', '/api/server', '/api/curseforge', '/api/m
     app.use(prefijo, verificarTokenFirebase, soloDesdeLaravel, limitarTasa);
 }
 
-// Propiedad: el servidor tiene que ser del usuario, de alguien que lo invitó (acceso compartido) o el actor es ceo/admin.
-const exigirPropiedad = (req, res, next) => {
-    const serverId = String(req.body?.serverId ?? req.query?.serverId ?? '');
-    if (!serverId) return res.status(400).json({ success: false, error: 'Falta serverId' });
-    const hit = ubicarServidor(serverId);
-    if (!hit) return res.status(404).json({ success: false, error: 'Servidor no encontrado.' });
-    const miembro = !puedeOperar(hit.uid, req.uid, req.rol) && esMiembro(hit.srv, req.uid);
-    if (!puedeOperar(hit.uid, req.uid, req.rol) && !miembro) {
-        return res.status(403).json({ success: false, error: 'No tenés permisos sobre este servidor.' });
-    }
-    req.serverId = serverId;
-    req.servidor = { ...hit, miembro }; // { uid del dueño, srv, miembro: true si es un invitado }
-    next();
-};
-// Borrar, clonar y administrar invitados: solo el dueño (o ceo/admin), nunca un invitado.
-const soloDueno = (req, res, next) => req.servidor?.miembro
-    ? res.status(403).json({ success: false, error: 'Solo el dueño del servidor puede hacer esto.' })
-    : next();
-app.use('/api/server', exigirPropiedad);
+// Autorización por servidor (dueño, invitado con permiso exacto o ceo/admin): lib/autorizacion.js.
+const baseArchivos = (req) => path.join(SERVERS_DIR, req.serverId);
+const { sinPermiso, exigirPropiedad, soloDueno, exigirPermiso, permitirArchivo, negarCambioDeSoftware } = crearAutorizacion({ ubicarServidor, puedeOperar, archivos, permisos, baseArchivos });
+app.use('/api/server', exigirPropiedad, exigirPermiso);
 
 // Gestor de archivos y Mine AI: plan Oro o superior (o staff), validado acá y en Laravel.
 const exigirPremium = (req, res, next) => accesoPremium(req.planCliente, req.rol)
@@ -173,8 +162,7 @@ const exigirPremium = (req, res, next) => accesoPremium(req.planCliente, req.rol
     : res.status(403).json({ success: false, error: 'Disponible desde el Plan Oro.' });
 
 // === GESTOR DE ARCHIVOS (plan Oro+): jaula en servers/<serverId>/, validada por lib/archivos ===
-app.use('/api/files', verificarTokenFirebase, soloDesdeLaravel, limitarTasa, exigirPropiedad, exigirPremium);
-const baseArchivos = (req) => path.join(SERVERS_DIR, req.serverId);
+app.use('/api/files', verificarTokenFirebase, soloDesdeLaravel, limitarTasa, exigirPropiedad, exigirPermiso, exigirPremium);
 const conArchivos = (fn) => async (req, res) => {
     try {
         await fn(req, res);
@@ -186,34 +174,41 @@ const conArchivos = (fn) => async (req, res) => {
 };
 const auditarArchivo = (req, accion, ruta) => void registrarAuditoria('files.' + accion, req.uid, req.serverId, { ruta });
 
-app.get('/api/files/list', conArchivos((req, res) => res.json({ success: true, ...archivos.listar(baseArchivos(req), req.query.path) })));
-app.get('/api/files/content', conArchivos((req, res) => res.json({ success: true, content: archivos.leerTexto(baseArchivos(req), req.query.path) })));
+app.get('/api/files/list', conArchivos((req, res) => { permitirArchivo(req, req.query.path); res.json({ success: true, ...archivos.listar(baseArchivos(req), req.query.path) }); }));
+app.get('/api/files/content', conArchivos((req, res) => { permitirArchivo(req, req.query.path); res.json({ success: true, content: archivos.leerTexto(baseArchivos(req), req.query.path) }); }));
 app.get('/api/files/download', conArchivos((req, res) => {
+    permitirArchivo(req, req.query.path);
     const f = archivos.paraDescargar(baseArchivos(req), req.query.path);
     res.setHeader('Content-Type', 'application/octet-stream');
     res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(f.nombre)}`);
     fs.createReadStream(f.abs).pipe(res);
 }));
 app.post('/api/files/save', conArchivos((req, res) => {
+    permitirArchivo(req, req.body.path, { crear: true });
     archivos.guardarTexto(baseArchivos(req), req.body.path, req.body.content);
     auditarArchivo(req, 'save', req.body.path);
     res.json({ success: true });
 }));
 app.post('/api/files/upload', express.raw({ type: '*/*', limit: archivos.MAX_SUBIDA }), conArchivos((req, res) => {
+    permitirArchivo(req, path.posix.join(String(req.query.path || ''), String(req.query.name || '')), { crear: true });
     archivos.subir(baseArchivos(req), req.query.path, String(req.query.name || ''), req.body);
     auditarArchivo(req, 'upload', `${req.query.path || ''}/${req.query.name || ''}`);
     res.json({ success: true });
 }));
 app.post('/api/files/mkdir', conArchivos((req, res) => {
+    permitirArchivo(req, req.body.path, { crear: true });
     archivos.crearCarpeta(baseArchivos(req), req.body.path);
     res.json({ success: true });
 }));
 app.post('/api/files/rename', conArchivos((req, res) => {
+    permitirArchivo(req, req.body.from);                      // de dónde sale
+    permitirArchivo(req, req.body.to, { crear: true });       // y adónde va: hacen falta los dos permisos
     archivos.renombrar(baseArchivos(req), req.body.from, req.body.to);
     auditarArchivo(req, 'rename', `${req.body.from} -> ${req.body.to}`);
     res.json({ success: true });
 }));
 app.post('/api/files/delete', conArchivos((req, res) => {
+    permitirArchivo(req, req.body.path);
     archivos.borrar(baseArchivos(req), req.body.path);
     auditarArchivo(req, 'delete', req.body.path);
     res.json({ success: true });
@@ -659,9 +654,9 @@ app.post('/api/admin/diagnose', verificarCerebro, async (req, res) => {
 app.get('/api/project/check', (req, res) => {
     const db = loadDB();
     const propios = db[req.uid]?.servers || [];
-    // Servidores ajenos donde el usuario fue invitado (sin datos personales del dueño).
+    // Servidores ajenos donde el usuario fue invitado (según Laravel; sin datos personales del dueño).
     const compartidos = Object.entries(db).filter(([uid]) => uid !== req.uid)
-        .flatMap(([, d]) => (d.servers || []).filter(s => esMiembro(s, req.uid)).map(s => vistaCompartida(s, s.ownerName)));
+        .flatMap(([, d]) => (d.servers || []).filter(s => req.accesos?.has(s.id)).map(s => vistaCompartida(s, req.accesos.get(s.id).owner)));
     const servers = [...propios, ...compartidos];
     res.json({ exists: servers.length > 0, servers });
 });
@@ -838,7 +833,7 @@ async function crearServidor(req, res) {
 app.post('/api/project/create', crearServidor);
 
 // --- Estado del deploy en progreso ---
-app.get('/api/project/deploy-status', exigirPropiedad, (req, res) => {
+app.get('/api/project/deploy-status', exigirPropiedad, exigirPermiso, (req, res) => {
     const serverId = req.serverId;
 
     if (deployStatus[serverId]) return res.json(deployStatus[serverId]);
@@ -920,7 +915,7 @@ app.post('/api/project/clone', exigirPropiedad, soloDueno, async (req, res) => {
 
 
 // --- Obtener IP del servidor ---
-app.post('/api/project/ip', exigirPropiedad, (req, res) => {
+app.post('/api/project/ip', exigirPropiedad, exigirPermiso, (req, res) => {
     const { srv } = req.servidor;
 
     // La IP pública del host + el puerto asignado
@@ -1077,38 +1072,8 @@ const MB = 1048576;
 const recrearMc = (serverId, envNuevo, memoryMb) => contenedor.recrear(docker, `mc-${serverId}`, envNuevo, memoryMb);
 
 // === ACCESO COMPARTIDO ===
-// El invitado (uid + username) lo resuelve Laravel desde su base; el navegador solo manda el usuario o correo.
-app.get('/api/server/members', (req, res) => {
-    const { srv, miembro } = req.servidor;
-    res.json({ success: true, esDueno: !miembro, owner: srv.ownerName || null, members: (srv.members || []).map(({ uid, username, addedAt }) => ({ uid, username, addedAt })) });
-});
-
-app.post('/api/server/members/add', soloDueno, (req, res) => {
-    const db = loadDB();
-    const reg = db[req.servidor.uid]?.servers.find(s => s.id === req.serverId);
-    if (!reg) return res.status(404).json({ success: false, error: 'Servidor no encontrado.' });
-    const r = agregarMiembro(reg, req.servidor.uid, req.body?.invitado);
-    if (r.error) return res.status(r.status).json({ success: false, error: r.error });
-    if (req.servidor.uid === req.uid && req.body?.duenoUsername) reg.ownerName = String(req.body.duenoUsername).slice(0, 64);
-    saveDB(db);
-    void registrarAuditoria('server.member.added', req.uid, req.serverId, { invitado: r.miembro.uid });
-    res.status(201).json({ success: true, member: { uid: r.miembro.uid, username: r.miembro.username, addedAt: r.miembro.addedAt } });
-});
-
-// El dueño quita a cualquiera; un invitado solo puede quitarse a sí mismo (salir del servidor).
-app.post('/api/server/members/remove', (req, res) => {
-    const objetivo = String(req.body?.memberUid || ''); // "uid" lo descarta el proxy: nunca lo define el navegador
-    if (req.servidor.miembro && objetivo !== req.uid) return res.status(403).json({ success: false, error: 'Solo el dueño del servidor puede quitar invitados.' });
-    const db = loadDB();
-    const reg = db[req.servidor.uid]?.servers.find(s => s.id === req.serverId);
-    const antes = reg?.members?.length || 0;
-    if (!reg || !antes) return res.status(404).json({ success: false, error: 'Ese usuario no tiene acceso.' });
-    reg.members = reg.members.filter(m => m.uid !== objetivo);
-    if (reg.members.length === antes) return res.status(404).json({ success: false, error: 'Ese usuario no tiene acceso.' });
-    saveDB(db);
-    void registrarAuditoria('server.member.removed', req.uid, req.serverId, { invitado: objetivo });
-    res.json({ success: true });
-});
+// Los invitados y sus permisos viven en SQL Server y los administra Laravel (/api/server/members*). Acá solo se aplican:
+// la cabecera x-accesos (firmada con el secreto) dice a qué servidores tiene acceso la cuenta y con qué permisos.
 
 app.get('/api/server/settings', async (req, res) => {
     try {
@@ -1132,6 +1097,9 @@ app.post('/api/server/settings', async (req, res) => {
         const info = await docker.getContainer(`mc-${serverId}`).inspect();
         const v = ajustes.validarAjustes(req.body, srv, info.Config.Env, topeRamMb());
         if (v.error) return res.status(422).json({ success: false, error: v.error });
+
+        // Cambiar la versión es tocar el software del servidor: un invitado necesita además el permiso "software".
+        if (negarCambioDeSoftware(req, v.cambios, ajustes.leerEnv(info.Config.Env).VERSION)) return sinPermiso(res);
 
         await recrearMc(serverId, ajustes.mezclarEnv(info.Config.Env, v.cambios), v.memoryMb);
 
@@ -1320,6 +1288,29 @@ app.post('/api/bot/servidores', crearListadorBot({
     listarServidores: (uid) => loadDB()[uid]?.servers || [],
 }));
 
+// === Acceso compartido: llamadas internas de Laravel (solo con el secreto compartido) ===
+// Quién es el dueño de un servidor: Laravel lo necesita para saber quién puede administrar el acceso.
+app.get('/api/internal/dueno', verificarCerebro, (req, res) => {
+    const hit = ubicarServidor(String(req.query.serverId || ''));
+    if (!hit) return res.status(404).json({ error: 'Servidor no encontrado.' });
+    res.json({ uid: hit.uid, nombre: hit.srv.ownerName || null });
+});
+// El acceso de una cuenta cambió o se quitó: se cortan ya sus consolas en vivo de ese servidor.
+app.post('/api/internal/acceso-cambiado', verificarCerebro, (req, res) => {
+    cortarConsolasDeInvitado(String(req.body?.serverId || ''), String(req.body?.uid || ''));
+    res.json({ success: true });
+});
+// Invitados que el acceso compartido anterior guardaba en projects.json: Laravel los importa a SQL Server una vez (accesos:importar-heredados).
+app.get('/api/internal/miembros-heredados', verificarCerebro, (req, res) => {
+    const servidores = [];
+    for (const [duenoUid, d] of Object.entries(loadDB())) {
+        for (const srv of d.servers || []) {
+            if (Array.isArray(srv.members) && srv.members.length) servidores.push({ serverId: srv.id, duenoUid, miembros: srv.members.map(m => ({ uid: String(m.uid) })) });
+        }
+    }
+    res.json({ servidores });
+});
+
 app.post('/daemon/server/start', verificarCerebro, recibirOrdenLaravel);
 app.post('/api/internal/deploy', verificarCerebro, recibirOrdenLaravel);
 app.post('/api/internal/upgrade-plan', verificarCerebro, recibirOrdenLaravel);
@@ -1460,13 +1451,64 @@ io.use(async (socket, next) => {
     }
 });
 
+// Consola en vivo de un invitado: la consola no pasa por Laravel, así que el demonio le pregunta a Laravel en cada conexión
+// (y cada 30 s mientras dure) qué permisos tiene. Si Laravel no responde, se corta: nunca se supone que sí.
+const PERMISO_REGISTRO = 'registro';
+const consolasDeInvitados = new Map(); // `${serverId}|${uid}` → sockets abiertos
+
+async function consultarAcceso(serverId, uid) {
+    if (!process.env.NODE_SECRET_KEY) return null;
+    try {
+        const r = await fetch('http://laravel-api/api/internal/acceso/consultar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-daemon-secret': process.env.NODE_SECRET_KEY },
+            body: JSON.stringify({ serverId, uid }),
+            signal: AbortSignal.timeout(5000),
+        });
+        if (!r.ok) return null;
+        const j = await r.json();
+        return Array.isArray(j.permisos) ? j.permisos.filter(k => permisos.DELEGABLES.includes(k)) : null;
+    } catch {
+        return null;
+    }
+}
+
+function cortarConsolasDeInvitado(serverId, uid) {
+    for (const sk of [...(consolasDeInvitados.get(`${serverId}|${uid}`) || [])]) {
+        sk.emit('error', 'Tu acceso a este servidor cambió. Volvé a entrar.');
+        sk.disconnect(true);
+    }
+}
+
 io.on('connection', async (socket) => {
     console.log('🌐 Cliente conectado al WebSocket (Consola)');
 
     const serverId = socket.handshake.query.serverId;
     if (serverId) {
-        const hit = ubicarServidor(String(serverId));
-        if (!hit || (hit.uid !== socket.user.uid && !esMiembro(hit.srv, socket.user.uid))) {
+        const id = String(serverId);
+        const hit = ubicarServidor(id);
+        const uid = socket.user.uid;
+        let permitido = Boolean(hit) && hit.uid === uid;
+        if (hit && !permitido) {
+            const concedidos = await consultarAcceso(id, uid);
+            permitido = Array.isArray(concedidos) && concedidos.includes(PERMISO_REGISTRO);
+            if (permitido) {
+                const clave = `${id}|${uid}`;
+                if (!consolasDeInvitados.has(clave)) consolasDeInvitados.set(clave, new Set());
+                consolasDeInvitados.get(clave).add(socket);
+                const revisar = setInterval(async () => {
+                    const p = await consultarAcceso(id, uid);
+                    if (!(Array.isArray(p) && p.includes(PERMISO_REGISTRO))) cortarConsolasDeInvitado(id, uid);
+                }, 30000);
+                socket.on('disconnect', () => {
+                    clearInterval(revisar);
+                    const set = consolasDeInvitados.get(clave);
+                    set?.delete(socket);
+                    if (set && !set.size) consolasDeInvitados.delete(clave);
+                });
+            }
+        }
+        if (!permitido) {
             socket.emit('error', 'No tenés permisos para ver este servidor.');
             return socket.disconnect(true);
         }

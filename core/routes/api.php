@@ -120,7 +120,11 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
     Route::post('/project/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', 'create|clone')->middleware('throttle:deploy');
     Route::any('/project/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', '.*');
     // Acceso compartido: antes del comodín para que el invitado lo resuelva Laravel y no el navegador.
-    Route::post('/server/members/add', [NodeProxyController::class, 'agregarMiembro'])->middleware('throttle:sensible');
+    // Acceso compartido (SQL Server): el dueño invita, cambia permisos y quita; un invitado ve su acceso y puede salir.
+    Route::get('/server/members', [\App\Http\Controllers\Api\AccesoCompartidoController::class, 'listar']);
+    Route::post('/server/members/add', [\App\Http\Controllers\Api\AccesoCompartidoController::class, 'invitar'])->middleware('throttle:sensible');
+    Route::post('/server/members/permissions', [\App\Http\Controllers\Api\AccesoCompartidoController::class, 'permisos'])->middleware('throttle:sensible');
+    Route::post('/server/members/remove', [\App\Http\Controllers\Api\AccesoCompartidoController::class, 'quitar'])->middleware('throttle:sensible');
     Route::any('/server/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', '.*');
     Route::any('/curseforge/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', '.*');
     Route::get('/modrinth/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', 'search|versions');
@@ -196,5 +200,6 @@ Route::get('/settings/video', [SitioController::class, 'video'])->middleware('th
 // Mercado Pago firma con su propio esquema (x-signature) y el pago se confirma contra su API.
 Route::post('/webhooks/mercadopago', [MercadoPagoWebhookController::class, 'handle'])->middleware('throttle:120,1');
 Route::post('/internal/audit', [AuditController::class, 'store']);
+Route::post('/internal/acceso/consultar', [\App\Http\Controllers\Api\AccesoInternoController::class, 'consultar'])->middleware('throttle:120,1');
 Route::post('/internal/bot/codigo-vinculacion', [\App\Http\Controllers\Api\BotVinculacionController::class, 'enviarCodigo'])->middleware('throttle:30,1');
 Route::post('/internal/bot/resolver-dueno', [\App\Http\Controllers\Api\BotVinculacionController::class, 'resolverDueno'])->middleware('throttle:60,1');
