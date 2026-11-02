@@ -167,6 +167,15 @@ pre.log{background:#000;border:1px solid var(--bd);border-radius:8px;padding:8px
 .term .t{color:var(--mu)}.term .e{color:var(--cy)}.term .a{color:var(--ceo)}
 
 @media (max-width:1700px){.mini{display:none}}
+.tv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:14px}
+.tv-list{display:flex;flex-direction:column;gap:8px}
+.tv-row{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--sf2);border:1px solid var(--bd);border-radius:10px}
+.tv-row .tx{flex:1;min-width:0}.tv-row .tx b{display:block;font-size:13px}.tv-row .tx span{font-size:12px;color:var(--mu);overflow-wrap:anywhere}
+.tv-row .go{flex:none}
+.tv-sev{width:9px;height:9px;border-radius:50%;flex:none;background:var(--mu)}
+.tv-sev.rd{background:var(--rd)}.tv-sev.am{background:var(--am)}.tv-sev.ok{background:var(--ok)}.tv-sev.cy{background:var(--cy)}
+.tv-svc{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:13px}
+.tv-svc:last-child{border-bottom:0}
 @media (max-width:1380px){.pills{display:none}}
 @media (max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.pills,.mini{display:none}.span7,.span5,.span6,.span8,.span4{grid-column:span 12}.desk{grid-template-columns:1fr;height:auto}.desk .card{min-height:360px}}
 @media (max-width:900px){
@@ -257,8 +266,8 @@ pre.log{background:#000;border:1px solid var(--bd);border-radius:8px;padding:8px
   <section class="sec" data-key="transversal" data-roles="ceo,admin,soporte" data-open="true">
     <button class="sec-head" type="button" aria-expanded="true" aria-controls="b-transversal">Transversal<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="sec-body" id="b-transversal"><div>
-      <button class="item" type="button" hidden style="display:none" data-item="notif" data-mod="m6" data-anchor="" data-roles="ceo,admin,soporte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10 21a2 2 0 004 0"/></svg><span>Notificaciones<small>Pendiente (backend)</small></span></button>
-      <button class="item" type="button" hidden style="display:none" data-item="seguridad" data-mod="m6" data-anchor="" data-roles="ceo,admin,soporte"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><span>Seguridad<small>Pendiente (backend)</small></span></button>
+      <button class="item" type="button" data-item="notif" data-mod="m6" data-anchor="" data-roles="ceo,admin,soporte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10 21a2 2 0 004 0"/></svg><span>Notificaciones</span></button>
+      <button class="item" type="button" data-item="seguridad" data-mod="m6" data-anchor="" data-roles="ceo,admin,soporte"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><span>Seguridad</span></button>
     </div></div>
   </section>
   </div>
@@ -1017,14 +1026,14 @@ function paintNodeFoot() {
 const PEND = {
   aprob: ['Aprobaciones pendientes', 'Solicitudes que esperan la decisión de la dirección.'],
   decis: ['Historial de decisiones', 'Registro de las aprobaciones y rechazos de la dirección.'],
-  plantillas: ['Plantillas de respuesta', 'Respuestas predefinidas para los tickets.'],
-  notif: ['Notificaciones', 'Nodo caído, cobro fallido y ticket sin respuesta.'],
-  seguridad: ['Seguridad', 'Sesiones activas y estado de 2FA para CEO y directores.']
+  plantillas: ['Plantillas de respuesta', 'Respuestas predefinidas para los tickets.']
 };
 const pendingCard = (what) => `<div class="card"><span class="b am">Pendiente (backend)</span><p style="margin-top:10px">${esc(what)}</p><p class="sub" style="margin-top:6px">El servidor todavía no ofrece este dato, por eso no se muestra nada simulado.</p><div class="empty">Sin datos</div></div>`;
 async function renderPanel(item) {
   const T = $('#v-title'), U = $('#v-sub'), B = $('#v-body');
   if (PEND[item]) { T.textContent = PEND[item][0]; U.textContent = 'Pendiente de desarrollo en el servidor.'; B.innerHTML = pendingCard(PEND[item][1]); return; }
+  if (item === 'notif') return renderNotif(T, U, B);
+  if (item === 'seguridad') return renderSeguridad(T, U, B);
   if (item === 'reportes') {
     T.textContent = 'Reportes'; U.textContent = 'Exportación CSV en el navegador, con los datos que ya devuelve el servidor.';
     B.innerHTML = `<div class="vgrid">${[['cuentas', 'Cuentas', 'Todas las cuentas con rol, estado, plan y seguridad.'], ['pagos', 'Pagos', 'Libro mayor de pagos.'], ['reembolsos', 'Reembolsos', 'Reembolsos solicitados y su estado.'], ['nodos', 'Nodos', 'Estado actual de los nodos.']]
@@ -1042,6 +1051,82 @@ async function renderPanel(item) {
     + t('Zona de Hielo', num(d.clientes.zona_hielo), 'cuentas congeladas')
     + t('MRR', f ? money(f.mrr) : 'Sin datos', f ? `Facturado este mes: ${money(f.facturado_mes)}` : '')
     + t('Eventos de auditoría (24 h)', d.auditoria_24h == null ? 'Sin datos' : num(d.auditoria_24h)) + '</div>';
+}
+/* ---------- Transversal: Notificaciones y Seguridad (solo datos reales ya expuestos por el servidor) ---------- */
+const tvCard = (title, inner, sub = '') => `<div class="card"><div class="chd"><h2>${title}</h2>${sub ? `<span class="sub">${sub}</span>` : ''}</div>${inner}</div>`;
+const tvDot = (c) => `<i class="tv-sev ${c}" aria-hidden="true"></i>`;
+const tvAgo = (iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000)); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
+function servicios() {
+  const l = S.live, up = (ok) => ok === null || ok === undefined ? ['mu', 'Sin datos'] : ok ? ['ok', 'En línea'] : ['rd', 'Sin respuesta'];
+  return [
+    ['Motor de contenedores', ...up(l ? l.dockerUp : (S.liveErr ? false : null)), l?.host?.dockerPingMs != null ? `${l.host.dockerPingMs} ms` : ''],
+    ['SQL Server', ...up(S.sqlOk ?? null), ''],
+    ['MongoDB Atlas', ...up(S.stats ? S.stats.auditoria_24h !== null : null), ''],
+    ['Demonio de nodos', ...up(S.ping ? S.ping.ok : null), S.ping?.ok ? `${S.ping.ms} ms` : '']
+  ];
+}
+function alertas() {
+  const out = [], sv = S.live?.servers || [];
+  for (const [n, c] of servicios()) if (c === 'rd') out.push({ sev: 'rd', t: `${n} sin respuesta`, d: 'El panel no pudo comunicarse con este servicio.', mod: 'm1', item: 'comando' });
+  for (const s of sv) {
+    const st = nodeState(s), nombre = esc(s.name || s.id);
+    if (st === 'stopped') out.push({ sev: 'rd', t: `Nodo detenido: ${nombre}`, d: `El contenedor mc-${esc(s.id)} está apagado (${esc(s.containerStatus || 'sin estado')}).`, mod: 'm1', item: 'servidores', anchor: 'c-fleet' });
+    else if (st === 'missing') out.push({ sev: 'am', t: `Nodo sin contenedor: ${nombre}`, d: 'El servidor figura registrado pero Docker no tiene su contenedor.', mod: 'm1', item: 'servidores', anchor: 'c-fleet' });
+    else if (st === 'frozen') out.push({ sev: 'cy', t: `Nodo en Zona de Hielo: ${nombre}`, d: 'La cuenta del dueño está congelada.', mod: 'm1', item: 'servidores', anchor: 'c-fleet' });
+    else if (heavy(s)) out.push({ sev: 'am', t: `Carga alta: ${nombre}`, d: `CPU ${num(s.cpuPct, 1)}% · RAM ${num(s.ramMb)} / ${num(s.ramLimitMb)} MB.`, mod: 'm1', item: 'servidores', anchor: 'c-fleet' });
+  }
+  const h = S.live?.host;
+  if (h && h.diskPct > 85) out.push({ sev: 'rd', t: 'Disco casi lleno', d: `El disco del host está al ${num(h.diskPct, 0)}%.`, mod: 'm1', item: 'comando' });
+  if (h && h.ramPct > 90) out.push({ sev: 'am', t: 'Memoria del host alta', d: `RAM al ${num(h.ramPct, 0)}%.`, mod: 'm1', item: 'comando' });
+  const tk = S.stats?.tickets?.abiertos;
+  if (tk > 0) out.push({ sev: 'am', t: `${tk} ${tk === 1 ? 'ticket abierto' : 'tickets abiertos'}`, d: 'Esperan una respuesta del equipo de soporte.', mod: 'm4', item: 'tickets' });
+  const zh = S.stats?.clientes?.zona_hielo;
+  if (zh > 0) out.push({ sev: 'cy', t: `${zh} ${zh === 1 ? 'cuenta' : 'cuentas'} en Zona de Hielo`, d: 'Cuentas congeladas por la dirección.', mod: 'm2', item: 'cuentas' });
+  const rank = { rd: 0, am: 1, cy: 2 };
+  return out.sort((a, b) => rank[a.sev] - rank[b.sev]);
+}
+async function renderNotif(T, U, B) {
+  T.textContent = 'Notificaciones'; U.textContent = 'Alertas calculadas con la telemetría y las estadísticas reales del servidor.';
+  B.innerHTML = '<div class="empty">Cargando…</div>';
+  await Promise.all([loadLive(), loadStats()]);
+  if (S.item !== 'notif') return;
+  if (!S.live && !S.stats) { B.innerHTML = tvCard('Sin conexión', `<div class="empty">No se pudieron leer la telemetría ni las estadísticas${S.liveErr ? ': ' + esc(S.liveErr) : ''}.</div>`); return; }
+  const a = alertas();
+  B.innerHTML = `<div class="tv-grid">`
+    + `<div class="card kpi"><div class="l">Alertas activas</div><div class="v num">${a.length}</div><div class="s">${a.filter(x => x.sev === 'rd').length} críticas</div></div>`
+    + `<div class="card kpi"><div class="l">Nodos en línea</div><div class="v num">${S.live ? S.live.servers.filter(s => s.isRunning).length + ' / ' + S.live.servers.length : '—'}</div><div class="s">${S.live ? 'telemetría en vivo' : 'sin telemetría'}</div></div>`
+    + `<div class="card kpi"><div class="l">Tickets abiertos</div><div class="v num">${S.stats ? num(S.stats.tickets.abiertos) : '—'}</div><div class="s">${S.stats ? S.stats.tickets.cerrados + ' cerrados' : 'sin estadísticas'}</div></div></div>`
+    + tvCard('Avisos', a.length ? `<div class="tv-list">${a.map((x, i) => `<div class="tv-row">${tvDot(x.sev)}<div class="tx"><b>${x.t}</b><span>${x.d}</span></div><button class="btn sm go" type="button" data-tv="${i}">Ver</button></div>`).join('')}</div>`
+      : '<div class="empty">Todo en orden: no hay nodos caídos, servicios sin respuesta ni tickets abiertos.</div>', 'se actualiza al abrir esta sección');
+  B.querySelectorAll('[data-tv]').forEach(b => b.addEventListener('click', () => { const x = a[+b.dataset.tv]; go(x.mod, x.item, x.anchor || ''); }));
+}
+async function renderSeguridad(T, U, B) {
+  T.textContent = 'Seguridad'; U.textContent = 'Estado de los servicios, auditoría reciente y equipo con acceso al panel.';
+  B.innerHTML = '<div class="empty">Cargando…</div>';
+  const pedidos = [loadLive(), loadStats()];
+  const ev = isAdmin() ? api('GET', '/audit').then(d => d.events || []).catch(e => ({ error: e.message })) : Promise.resolve(null);
+  const staff = isAdmin() ? api('GET', '/staff/list').then(d => d.staff || []).catch(e => ({ error: e.message })) : Promise.resolve(null);
+  await Promise.all(pedidos); const [eventos, equipo] = await Promise.all([ev, staff]);
+  if (S.item !== 'seguridad') return;
+  const svc = servicios().map(([n, c, txt, ms]) => `<div class="tv-svc"><span>${tvDot(c)} ${n}</span><span><span class="b ${c}">${txt}</span>${ms ? ` <span class="sub num">${ms}</span>` : ''}</span></div>`).join('');
+  const errBox = (e) => `<div class="empty">No disponible: ${esc(e.error)}</div>`;
+  let audit = '<div class="empty">La auditoría solo la ven ceo y admin.</div>', audSub = '';
+  if (eventos) {
+    if (eventos.error) audit = errBox(eventos);
+    else {
+      const ult = eventos.slice(0, 12);
+      audSub = `${eventos.length} eventos recientes`;
+      audit = ult.length ? `<div class="tv-list">${ult.map(e => `<div class="tv-row">${tvDot(/denegado/i.test(e.event) ? 'rd' : /^admin\./.test(e.event) ? 'am' : 'cy')}<div class="tx"><b class="mono">${esc(e.event)}</b><span>${esc(e.actor_type)}${e.actor_id ? ':' + esc(e.actor_id) : ''}${e.server_id ? ' · ' + esc(e.server_id) : ''} · ${esc(tvAgo(e.created_at))}</span></div></div>`).join('')}</div>`
+        : '<div class="empty">Sin eventos registrados.</div>';
+    }
+  }
+  let eq = '<div class="empty">El equipo solo lo ven ceo y admin.</div>';
+  if (equipo) {
+    eq = equipo.error ? errBox(equipo) : `<div class="tv-svc"><span>${esc(CEO_EMAIL)}</span><span class="b ceo">ceo</span></div>` + equipo.map(s => `<div class="tv-svc"><span>${esc(s.email)}</span><span class="b ${ROLE_B[s.role] || 'mu'}">${esc(s.role)}</span></div>`).join('');
+  }
+  B.innerHTML = `<div class="tv-grid">${tvCard('Servicios', svc, 'estado actual')}${tvCard('Equipo con acceso', eq, 'roles de staff')}</div>`
+    + tvCard('Auditoría reciente', audit, audSub)
+    + `<div class="card" style="margin-top:14px"><span class="b mu">No disponible</span><p class="sub" style="margin-top:8px">Sesiones activas y estado de 2FA del staff: el servidor todavía no expone esos datos, por eso no se muestran.</p></div>`;
 }
 const csvCell = (v) => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
 function downloadCsv(name, head, rows) {
