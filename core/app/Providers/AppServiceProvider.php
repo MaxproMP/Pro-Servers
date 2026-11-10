@@ -22,6 +22,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Idioma por defecto del producto: español. IdiomaPeticion lo cambia por petición (X-Lang) y ->locale() por correo.
+        app()->setLocale('es');
+
         // Antes de autenticar: corta bots por IP real (nginx resuelve CF-Connecting-IP).
         RateLimiter::for('ip', fn (Request $r) => Limit::perMinute(300)->by('ip:'.$r->ip()));
         // Acciones sensibles por cuenta: soporte, checkout, reembolsos.
@@ -31,7 +34,7 @@ class AppServiceProvider extends ServiceProvider
 
         \Illuminate\Auth\Notifications\ResetPassword::toMailUsing(function (object $notifiable, string $token) {
             return (new \Illuminate\Notifications\Messages\MailMessage)
-                ->subject('Recuperación de cuenta / cambio de contraseña')
+                ->subject(\App\Support\Idioma::t('Recuperación de cuenta / cambio de contraseña'))
                 ->replyTo((string) config('mail.reply_to.address'), (string) config('mail.reply_to.name'))
                 ->view('emails.reset-password', [
                     'enlace' => url(route('password.reset', [

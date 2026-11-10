@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\Idioma;
 use App\Http\Controllers\Controller;
 use App\Mail\VinculacionCodigoMail;
 use App\Models\Cliente;
@@ -33,7 +34,7 @@ final class BotVinculacionController extends Controller
         $cliente = Cliente::where('email', $data['email'])->first();
         if ($cliente) {
             try {
-                Mail::to($cliente->email)->send(new VinculacionCodigoMail((string) ($cliente->username ?: 'cliente'), $data['codigo']));
+                Mail::to($cliente->email)->locale(Idioma::de($cliente))->send(new VinculacionCodigoMail((string) ($cliente->username ?: 'cliente'), $data['codigo']));
             } catch (\Throwable $e) {
                 Log::warning('No se pudo enviar el código de vinculación', ['cliente' => $cliente->id, 'error' => $e->getMessage()]);
             }

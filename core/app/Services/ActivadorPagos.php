@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Support\Idioma;
 use App\Mail\PaymentReceiptMail;
 use App\Models\Pago;
 use App\Models\Suscripcion;
@@ -55,21 +56,23 @@ final class ActivadorPagos
             return;
         }
         $meses = (int) $s->ciclo_meses;
+        // El webhook de la pasarela no trae idioma: se usa el que la cuenta eligió (columna idioma).
+        $idioma = Idioma::de($cliente);
         try {
-            Mail::to($cliente->email)->send(new PaymentReceiptMail(
+            Idioma::con($idioma, fn () => Mail::to($cliente->email)->locale($idioma)->send(new PaymentReceiptMail(
                 nombre: (string) ($cliente->username ?: 'cliente'),
                 factura: '#PS-'.str_pad((string) $pago->id, 6, '0', STR_PAD_LEFT),
                 fecha: CorreoFormato::fecha($pago->fecha_transaccion),
-                metodo: ucfirst((string) ($pago->medio_pago ?: $pago->pasarela_pago)),
-                plan: 'Plan '.ucfirst($s->plan->nombre),
+                metodo: Idioma::t(ucfirst((string) ($pago->medio_pago ?: $pago->pasarela_pago))),
+                plan: Idioma::t('Plan :nombre', [':nombre' => ucfirst($s->plan->nombre)]),
                 precio: '$'.number_format((float) $pago->monto, 2, '.', '').' USD',
-                periodo: $meses.' '.($meses === 1 ? 'mes' : 'meses'),
+                periodo: Idioma::t($meses === 1 ? ':n mes' : ':n meses', [':n' => $meses]),
                 incluye: array_values(array_filter([
-                    $s->plan->memoria_mb ? ($s->plan->memoria_mb / 1024).' GB de RAM' : null,
-                    $s->plan->cpu_cores ? $s->plan->cpu_cores.' vCPU' : null,
-                    $s->plan->almacenamiento_gb ? $s->plan->almacenamiento_gb.' GB de disco' : null,
+                    $s->plan->memoria_mb ? Idioma::t(':n GB de RAM', [':n' => $s->plan->memoria_mb / 1024]) : null,
+                    $s->plan->cpu_cores ? Idioma::t(':n vCPU', [':n' => $s->plan->cpu_cores]) : null,
+                    $s->plan->almacenamiento_gb ? Idioma::t(':n GB de disco', [':n' => $s->plan->almacenamiento_gb]) : null,
                 ])),
-            ));
+            )));
         } catch (\Throwable $e) {
             Log::warning('No se pudo enviar el comprobante de pago', ['pago' => $pago->id, 'error' => $e->getMessage()]);
         }

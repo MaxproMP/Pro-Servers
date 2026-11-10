@@ -40,7 +40,7 @@ final class CorreoFormato
             str_contains($ua, 'Firefox/') => 'Firefox',
             str_contains($ua, 'Chrome/') => 'Chrome',
             str_contains($ua, 'Safari/') => 'Safari',
-            default => 'Navegador',
+            default => Idioma::t('Navegador'),
         };
         $so = match (true) {
             str_contains($ua, 'Windows') => 'Windows',
@@ -48,14 +48,17 @@ final class CorreoFormato
             str_contains($ua, 'iPhone') || str_contains($ua, 'iPad') => 'iOS',
             str_contains($ua, 'Mac OS') => 'macOS',
             str_contains($ua, 'Linux') => 'Linux',
-            default => 'sistema desconocido',
+            default => Idioma::t('sistema desconocido'),
         };
 
-        return "{$nav} en {$so}";
+        return Idioma::t(':nav en :so', [':nav' => $nav, ':so' => $so]);
     }
 
     public static function fecha(?\DateTimeInterface $d = null): string
     {
-        return \Carbon\Carbon::instance($d ?? now())->timezone('America/Argentina/Buenos_Aires')->locale('es')->translatedFormat('d \d\e F \d\e Y, H:i').' (hora de Argentina)';
+        $l = Idioma::actual();
+        $formato = ['es' => 'd \d\e F \d\e Y, H:i', 'en' => 'F j, Y, H:i', 'zh' => 'Y年n月j日 H:i'][$l];
+
+        return \Carbon\Carbon::instance($d ?? now())->timezone('America/Argentina/Buenos_Aires')->locale($l)->translatedFormat($formato).Idioma::t(' (hora de Argentina)');
     }
 }

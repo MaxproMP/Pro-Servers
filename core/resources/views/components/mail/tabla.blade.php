@@ -1,3 +1,4 @@
+@use('App\Support\Idioma', 'I')
 @props(['titulo', 'filas' => []])
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:20px 0;border-collapse:collapse;border:1px solid #0f3c2c;border:1px solid rgba(16,185,129,0.25);">
   <tr><td colspan="2" align="center" bgcolor="#10241c" style="background-color:#10241c;border:1px solid #0f3c2c;padding:12px 14px;font-size:13px;font-weight:700;letter-spacing:1px;color:#34d399;text-transform:uppercase;">{{ $titulo }}</td></tr>

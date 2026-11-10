@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\Idioma;
 use App\Http\Controllers\Controller;
 use App\Mail\Recuperacion2faMail;
 use App\Mail\SecurityAlertMail;
@@ -213,7 +214,7 @@ class TwoFactorController extends Controller
         $enlace = rtrim((string) config('services.public_url'), '/') . '/index.html#recuperar2fa=' . $token;
 
         try {
-            Mail::to($cliente->email)->send(new Recuperacion2faMail($cliente->nombre ?: $cliente->username, $enlace, Recuperacion2fa::MINUTOS_VIGENCIA, $origen === 'staff'));
+            Mail::to($cliente->email)->locale(Idioma::de($cliente))->send(new Recuperacion2faMail($cliente->nombre ?: $cliente->username, $enlace, Recuperacion2fa::MINUTOS_VIGENCIA, $origen === 'staff'));
 
             return true;
         } catch (\Throwable $e) {
@@ -226,7 +227,7 @@ class TwoFactorController extends Controller
     private function avisarDesactivacion(Cliente $cliente): bool
     {
         try {
-            Mail::to($cliente->email)->send(new SecurityAlertMail($cliente->nombre ?: $cliente->username, '2fa_desactivado', now()->format('d/m/Y H:i')));
+            Mail::to($cliente->email)->locale(Idioma::de($cliente))->send(new SecurityAlertMail($cliente->nombre ?: $cliente->username, '2fa_desactivado', now()->format('d/m/Y H:i')));
 
             return true;
         } catch (\Throwable $e) {

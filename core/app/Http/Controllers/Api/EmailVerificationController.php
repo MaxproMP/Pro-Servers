@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\Idioma;
 use App\Http\Controllers\Controller;
 use App\Mail\VerifyEmailMail;
 use App\Support\CorreoFormato;
@@ -35,7 +36,7 @@ final class EmailVerificationController extends Controller
                 'continueUrl' => rtrim((string) config('services.public_url'), '/').'/index.html',
             ], 'es');
 
-            Mail::to($cliente->email)->send(new VerifyEmailMail(
+            Mail::to($cliente->email)->locale(Idioma::de($cliente))->send(new VerifyEmailMail(
                 $cliente->nombre ?: ($cliente->username ?: 'Usuario'),
                 $enlace,
                 CorreoFormato::fecha(),

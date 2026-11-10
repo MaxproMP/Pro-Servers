@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Support\Idioma;
 use App\Http\Controllers\Api\TwoFactorController;
 use App\Mail\RecoveryMail;
 use App\Models\AuditEvent;
@@ -208,7 +209,7 @@ final class ClientController extends AdminController
         }
 
         try {
-            Mail::to($c->email)->send(new RecoveryMail($c->nombre ?: $c->username, $modo, rtrim((string) config('services.public_url'), '/') . '/index.html', $enlace));
+            Mail::to($c->email)->locale(Idioma::de($c))->send(new RecoveryMail($c->nombre ?: $c->username, $modo, rtrim((string) config('services.public_url'), '/') . '/index.html', $enlace));
             $resultado['correo_enviado'] = true;
         } catch (\Throwable $e) {
             report($e);

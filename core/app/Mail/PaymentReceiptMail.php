@@ -26,7 +26,7 @@ final class PaymentReceiptMail extends CorreoBase
 
     public function envelope(): Envelope
     {
-        return $this->sobre("Comprobante de pago {$this->factura} · Professional Servers");
+        return $this->sobre('Comprobante de pago :factura · Professional Servers', [':factura' => $this->factura]);
     }
 
     public function content(): Content

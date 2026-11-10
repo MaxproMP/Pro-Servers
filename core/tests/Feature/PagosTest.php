@@ -296,6 +296,18 @@ it('al aprobarse el pago se envía el comprobante una sola vez, aunque MP reinte
     Mail::assertSent(PaymentReceiptMail::class, fn ($m) => $m->hasTo('pay@gmail.com'));
 });
 
+it('el comprobante llega en el idioma que eligió la cuenta, aunque el aviso venga del webhook', function () {
+    Mail::fake();
+    $pago = iniciarMp(3);
+    Cliente::where('email', 'pay@gmail.com')->update(['idioma' => 'en']);
+    mpPago($this->mp, '556', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 40500.0]);
+    Http::fake(['*' => Http::response(['success' => true])]);
+
+    notificarMp('556')->assertOk();
+
+    Mail::assertSent(PaymentReceiptMail::class, fn ($m) => $m->locale === 'en' && str_starts_with($m->plan, 'Plan ') && str_contains($m->periodo, 'month') && $m->envelope()->subject === 'Payment receipt '.$m->factura.' · Professional Servers');
+});
+
 it('un pago rechazado o pendiente en MP no activa nada ni envía comprobante', function (string $estadoMp) {
     Mail::fake();
     $pago = iniciarMp(3);

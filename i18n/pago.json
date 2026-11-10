@@ -1,0 +1,50 @@
+{
+ "Recibimos tu pago · ProServers": [
+  "We received your payment · ProServers",
+  "我们已收到您的付款 · ProServers"
+ ],
+ "Recibimos tu pago": [
+  "We received your payment",
+  "我们已收到您的付款"
+ ],
+ "Mercado Pago nos avisa apenas se acredita y tu plan se activa solo. Te enviamos el comprobante por correo. Esta página solo informa: no activa nada.": [
+  "Mercado Pago notifies us as soon as the payment clears, and your plan activates by itself. We emailed you the receipt. This page is informational only: it does not activate anything.",
+  "付款一经到账，Mercado Pago 会立即通知我们，您的套餐将自动开通。我们已通过邮件发送收据。本页面仅作提示，不会开通任何内容。"
+ ],
+ "Ir a mi panel": [
+  "Go to my panel",
+  "前往我的面板"
+ ],
+ "Tu pago está pendiente · ProServers": [
+  "Your payment is pending · ProServers",
+  "您的付款待处理 · ProServers"
+ ],
+ "Tu pago está pendiente": [
+  "Your payment is pending",
+  "您的付款待处理"
+ ],
+ "Mercado Pago todavía está procesando el pago. Cuando se acredite, tu plan se activa solo; no hace falta pagar de nuevo.": [
+  "Mercado Pago is still processing the payment. Once it clears, your plan activates by itself; you don't need to pay again.",
+  "Mercado Pago 仍在处理该笔付款。到账后您的套餐将自动开通，无需再次付款。"
+ ],
+ "No se completó el pago · ProServers": [
+  "Payment not completed · ProServers",
+  "付款未完成 · ProServers"
+ ],
+ "No se completó el pago": [
+  "Payment not completed",
+  "付款未完成"
+ ],
+ "El pago fue rechazado o cancelado y no se cobró nada. Podés intentarlo de nuevo cuando quieras.": [
+  "The payment was declined or cancelled and you were not charged. You can try again whenever you like.",
+  "付款被拒绝或已取消，未扣除任何费用。您可以随时重新尝试。"
+ ],
+ "Volver a los planes": [
+  "Back to plans",
+  "返回套餐"
+ ],
+ "Volver a pagar": [
+  "Pay again",
+  "重新付款"
+ ]
+}

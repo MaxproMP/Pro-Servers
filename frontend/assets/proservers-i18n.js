@@ -4,7 +4,7 @@
    Se carga en <head> sin defer para empezar antes del primer pintado. Con español no hace nada. */
 (() => {
   'use strict';
-  const VERSION = '1';
+  const VERSION = '2';
   const IDIOMAS = {
     es: { locale: 'es-AR', html: 'es-419', nombre: 'Español (LatAm)' },
     en: { locale: 'en-US', html: 'en', nombre: 'English' },
@@ -145,6 +145,59 @@
   } else {
     resolver();
   }
+
+  // El idioma viaja en cada llamada a /api: Laravel lo usa para responder, y para los correos y facturas de la cuenta.
+  const fetchOriginal = window.fetch;
+  if (typeof fetchOriginal === 'function') {
+    window.fetch = function (entrada, opciones) {
+      try {
+        const url = new URL(typeof entrada === 'string' ? entrada : (entrada && entrada.url) || '', location.href);
+        if (url.origin === location.origin && url.pathname.startsWith('/api/')) {
+          const cabeceras = new Headers((opciones && opciones.headers) || (entrada && entrada.headers) || undefined);
+          if (!cabeceras.has('X-Lang')) cabeceras.set('X-Lang', lang);
+          opciones = Object.assign({}, opciones, { headers: cabeceras });
+        }
+      } catch { /* si algo falla, la llamada sigue sin la cabecera */ }
+      return fetchOriginal.call(this, entrada, opciones);
+    };
+  }
+
+  // Selector flotante: está en todas las pantallas (login, planes, panel, admin…), además del que hay en el pie.
+  const CSS_SELECTOR = `
+.psl{position:fixed;left:16px;bottom:16px;z-index:2147482000;font:600 13px/1 'Plus Jakarta Sans',system-ui,sans-serif}
+.psl-b{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 12px;border-radius:999px;cursor:pointer;color:#e8eaf0;
+  background:rgba(11,13,19,.88);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.45);
+  font:inherit;transition:border-color .18s,background .18s}
+.psl-b:hover{border-color:rgba(255,255,255,.3);background:rgba(20,24,34,.94)}
+.psl-b svg{width:16px;height:16px;flex:none;color:#10B981}
+.psl-m{position:absolute;left:0;bottom:calc(100% + 8px);margin:0;padding:6px;list-style:none;min-width:190px;border-radius:14px;
+  background:rgba(11,13,19,.97);border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.psl-m[hidden]{display:none}
+.psl-o{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:0;border-radius:9px;background:transparent;color:#e8eaf0;cursor:pointer;font:inherit;text-align:left}
+.psl-o:hover{background:rgba(255,255,255,.07)}
+.psl-o[aria-selected="true"]{color:#10B981}
+.psl-o[aria-selected="true"]::after{content:'✓'}
+.psl-b:focus-visible,.psl-o:focus-visible{outline:2px solid #10B981;outline-offset:2px}
+@media (max-width:720px){.psl{left:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
+@media print{.psl{display:none}}`;
+  const GLOBO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+  const CORTO = { es: 'ES', en: 'EN', zh: '中文' };
+  const montarSelector = () => {
+    if (document.querySelector('.psl') || !document.body) return;
+    const st = document.createElement('style'); st.textContent = CSS_SELECTOR; document.head.appendChild(st);
+    const caja = document.createElement('div');
+    caja.className = 'psl'; caja.setAttribute('translate', 'no'); caja.setAttribute('data-no-i18n', '');
+    caja.innerHTML = `<button type="button" class="psl-b" aria-haspopup="listbox" aria-expanded="false" aria-label="Idioma / Language / 语言">${GLOBO}<span>${CORTO[lang]}</span></button>`
+      + `<ul class="psl-m" role="listbox" hidden>${Object.keys(IDIOMAS).map((l) => `<li role="presentation"><button type="button" class="psl-o" role="option" lang="${IDIOMAS[l].html}" data-l="${l}" aria-selected="${l === lang}">${IDIOMAS[l].nombre}</button></li>`).join('')}</ul>`;
+    document.body.appendChild(caja);
+    const b = caja.querySelector('.psl-b'), m = caja.querySelector('.psl-m');
+    const abrir = (si) => { m.hidden = !si; b.setAttribute('aria-expanded', String(si)); if (si) (m.querySelector('[aria-selected="true"]') || m.querySelector('.psl-o')).focus(); };
+    b.addEventListener('click', () => abrir(m.hidden));
+    m.addEventListener('click', (e) => { const o = e.target.closest('.psl-o'); if (o) window.PSI18N.setLang(o.dataset.l); });
+    document.addEventListener('click', (e) => { if (!m.hidden && !caja.contains(e.target)) abrir(false); });
+    caja.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !m.hidden) { abrir(false); b.focus(); } });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montarSelector, { once: true }); else montarSelector();
 
   window.PSI18N = {
     lang, listo, idiomas: IDIOMAS, locale: IDIOMAS[lang].locale,

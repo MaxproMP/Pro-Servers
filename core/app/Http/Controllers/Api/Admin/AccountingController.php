@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Support\Idioma;
 use App\Models\AuditoriaReembolso;
 use App\Models\Pago;
 use App\Models\Suscripcion;
@@ -145,6 +146,10 @@ final class AccountingController extends AdminController
     {
         $pago = Pago::with(['suscripcion.cliente', 'suscripcion.plan'])->findOrFail($id);
 
-        return TicketAdminController::renderPdf(view('pdf.invoice', ['pago' => $pago])->render(), "factura-{$pago->id}.pdf");
+        // La tipografía del PDF (DejaVu Sans) no incluye caracteres chinos: en chino la factura sale en inglés.
+        $idioma = Idioma::actual() === 'zh' ? 'en' : Idioma::actual();
+        $html = Idioma::con($idioma, fn () => view('pdf.invoice', ['pago' => $pago])->render());
+
+        return TicketAdminController::renderPdf($html, "factura-{$pago->id}.pdf");
     }
 }
