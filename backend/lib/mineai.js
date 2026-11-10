@@ -9,12 +9,21 @@ function modelos(env = process.env) {
     return [...new Set([propio, ...MODELOS_RESPALDO].filter(Boolean))];
 }
 
-const PROMPT = 'Analiza este log de Minecraft como ingeniero de infraestructura. Responde en español rioplatense. '
+// Idioma de la respuesta: lista cerrada (el valor llega del navegador y nunca se interpola sin validar).
+const IDIOMAS = {
+    es: 'Responde en español rioplatense.',
+    en: 'Respond in clear, simple English.',
+    zh: 'Respond in Simplified Chinese (简体中文).',
+};
+const idiomaValido = (v) => (Object.prototype.hasOwnProperty.call(IDIOMAS, v) ? v : 'es');
+
+const promptPara = (idioma) => 'Analiza este log de Minecraft como ingeniero de infraestructura. ' + IDIOMAS[idiomaValido(idioma)] + ' '
     + 'Devuelve únicamente JSON válido con las claves mensaje (string), hay_que_borrar (boolean), archivo_a_borrar (string o null), '
-    + 'paso_a_paso (array de strings) y mod_alternativo (string o null). No ordenes borrar archivos si no hay evidencia clara.\n\nLOG:\n';
+    + 'paso_a_paso (array de strings) y mod_alternativo (string o null). Las claves van tal cual, sin traducir; solo el contenido de los textos va en el idioma pedido. '
+    + 'No ordenes borrar archivos si no hay evidencia clara.\n\nLOG:\n';
 
 /** @returns {Promise<{ok: true, analysis: object, modelo: string} | {ok: false, status: number, error: string}>} */
-async function diagnosticar(logText, { env = process.env, fetchFn = fetch } = {}) {
+async function diagnosticar(logText, { env = process.env, fetchFn = fetch, idioma = 'es' } = {}) {
     const key = (env.GROQ_API_KEY || '').replace(/^"|"$/g, '').trim();
     if (!key) return { ok: false, status: 503, error: 'Mine AI no está configurada en el servidor.' };
 
@@ -27,7 +36,7 @@ async function diagnosticar(logText, { env = process.env, fetchFn = fetch } = {}
                 headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     model: modelo,
-                    messages: [{ role: 'user', content: PROMPT + logText }],
+                    messages: [{ role: 'user', content: promptPara(idioma) + logText }],
                     temperature: 0.1,
                     response_format: { type: 'json_object' },
                 }),
@@ -54,4 +63,4 @@ async function diagnosticar(logText, { env = process.env, fetchFn = fetch } = {}
     return { ok: false, status: 502, error: ultimo };
 }
 
-module.exports = { diagnosticar, modelos };
+module.exports = { diagnosticar, modelos, idiomaValido, promptPara };

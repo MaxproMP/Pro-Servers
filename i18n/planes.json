@@ -1,0 +1,226 @@
+{
+ "Planes · ProServers": [
+  "Plans · ProServers",
+  "套餐 · ProServers"
+ ],
+ "PLANES": [
+  "PLANS",
+  "套餐"
+ ],
+ "Panel Admin": [
+  "Admin Panel",
+  "管理面板"
+ ],
+ "Desplegar": [
+  "Deploy",
+  "部署"
+ ],
+ "Perfil": [
+  "Profile",
+  "个人资料"
+ ],
+ "Escala de rendimiento": [
+  "Performance scale",
+  "性能阶梯"
+ ],
+ "Un plan para cada mundo.": [
+  "A plan for every world.",
+  "每个世界都有合适的套餐。"
+ ],
+ "Escalá cuando quieras.": [
+  "Scale whenever you want.",
+  "随时升级扩容。"
+ ],
+ "Servidores aislados con RAM, CPU y almacenamiento dedicados, y un límite de jugadores claro en cada plan.": [
+  "Isolated servers with dedicated RAM, CPU and storage, and a clear player limit on every plan.",
+  "独立隔离的服务器，配备专属内存、CPU 和存储，每个套餐都有明确的玩家上限。"
+ ],
+ "15 días de prueba gratis en planes de entrada · sin tarjeta": [
+  "15-day free trial on entry plans · no card required",
+  "入门套餐享 15 天免费试用 · 无需绑定银行卡"
+ ],
+ "Mensual": [
+  "Monthly",
+  "按月"
+ ],
+ "Trimestral": [
+  "Quarterly",
+  "按季度"
+ ],
+ "Semestral": [
+  "Every 6 months",
+  "按半年"
+ ],
+ "Anual": [
+  "Annual",
+  "按年"
+ ],
+ "Facturación mensual, sin descuento.": [
+  "Billed monthly, no discount.",
+  "按月计费，无折扣。"
+ ],
+ "Ciclo de facturación": [
+  "Billing cycle",
+  "计费周期"
+ ],
+ "Prueba ya usada": [
+  "Trial already used",
+  "试用已使用"
+ ],
+ "USD / mes": [
+  "USD / month",
+  "美元 / 月"
+ ],
+ "Ilimitados": [
+  "Unlimited",
+  "不限"
+ ],
+ "hasta {0}": [
+  "up to {0}",
+  "最多 {0}"
+ ],
+ "{0} días gratis": [
+  "{0} days free",
+  "免费 {0} 天"
+ ],
+ "{0} cada {1} meses": [
+  "{0} every {1} months",
+  "每 {1} 个月 {0}"
+ ],
+ "Probar {0} días gratis": [
+  "Try {0} days free",
+  "免费试用 {0} 天"
+ ],
+ "Contratar {0}": [
+  "Subscribe to {0}",
+  "订购 {0}"
+ ],
+ "Enterprise": [
+  "Enterprise",
+  "企业版"
+ ],
+ "A medida": [
+  "Custom",
+  "定制"
+ ],
+ "Para comunidades grandes, redes de servidores o proyectos que necesitan recursos exclusivos.": [
+  "For large communities, server networks or projects that need dedicated resources.",
+  "适用于大型社区、服务器网络或需要独占资源的项目。"
+ ],
+ "Presupuesto a medida": [
+  "Custom quote",
+  "定制报价"
+ ],
+ "Configuraciones desde 256 GB de RAM y jugadores ilimitados, a cotizar.": [
+  "Configurations from 256 GB of RAM and unlimited players, quoted on request.",
+  "配置从 256 GB 内存起，玩家数量不限，按需报价。"
+ ],
+ "Servidor dedicado exclusivo bajo pedido.": [
+  "Exclusive dedicated server on request.",
+  "可按需提供独享专用服务器。"
+ ],
+ "Presupuesto personalizado antes de contratar.": [
+  "A personalized quote before you commit.",
+  "订购前提供个性化报价。"
+ ],
+ "Seguimiento directo del equipo de soporte por ticket.": [
+  "Direct follow-up from the support team via ticket.",
+  "支持团队通过工单直接跟进。"
+ ],
+ "Contanos qué necesitás: jugadores, modpacks, cantidad de servidores, plazos.": [
+  "Tell us what you need: players, modpacks, number of servers, deadlines.",
+  "请告诉我们您的需求：玩家数量、整合包、服务器数量、时间安排。"
+ ],
+ "Solicitar presupuesto": [
+  "Request a quote",
+  "申请报价"
+ ],
+ "Se abre un ticket real; te respondemos desde el Centro de ayuda.": [
+  "A real ticket is opened; we reply from the Help Center.",
+  "将创建一个真实工单；我们会在帮助中心回复您。"
+ ],
+ "Ej: red de 3 servidores Paper para ~300 jugadores, con un modpack Forge aparte…": [
+  "E.g. a network of 3 Paper servers for ~300 players, plus a separate Forge modpack…",
+  "例如：3 个 Paper 服务器组成的网络，容纳约 300 名玩家，另加一个 Forge 整合包…"
+ ],
+ "Ideal para jugar con un amigo.": [
+  "Ideal for playing with a friend.",
+  "适合和一位朋友一起玩。"
+ ],
+ "Para tu grupo de amigos.": [
+  "For your group of friends.",
+  "适合您的朋友小组。"
+ ],
+ "Comunidades chicas con plugins.": [
+  "Small communities with plugins.",
+  "带插件的小型社区。"
+ ],
+ "Modpacks medianos y comunidades activas.": [
+  "Medium modpacks and active communities.",
+  "中型整合包和活跃社区。"
+ ],
+ "Modpacks pesados y redes en crecimiento.": [
+  "Heavy modpacks and growing networks.",
+  "大型整合包和不断成长的网络。"
+ ],
+ "Servidores grandes de alto rendimiento.": [
+  "Large, high-performance servers.",
+  "高性能大型服务器。"
+ ],
+ "El tope de la escala, sin límite de jugadores.": [
+  "The top of the scale, with no player limit.",
+  "最高档位，玩家数量不限。"
+ ],
+ "Plan personalizado.": [
+  "Custom plan.",
+  "定制套餐。"
+ ],
+ "Un pago cada 3 meses · ahorrás 10%.": [
+  "One payment every 3 months · you save 10%.",
+  "每 3 个月付款一次 · 立省 10%。"
+ ],
+ "Un pago cada 6 meses · ahorrás 15%.": [
+  "One payment every 6 months · you save 15%.",
+  "每 6 个月付款一次 · 立省 15%。"
+ ],
+ "Un pago anual · ahorrás 20%.": [
+  "One annual payment · you save 20%.",
+  "每年付款一次 · 立省 20%。"
+ ],
+ "No hay planes publicados en este momento.": [
+  "There are no published plans right now.",
+  "目前没有已发布的套餐。"
+ ],
+ "Iniciá sesión para continuar. Te llevamos al acceso…": [
+  "Sign in to continue. Taking you to the sign-in page…",
+  "请登录后继续。正在带您前往登录页…"
+ ],
+ "Contanos un poco más (mínimo 10 caracteres).": [
+  "Tell us a bit more (minimum 10 characters).",
+  "请再多说一点（至少 10 个字符）。"
+ ],
+ "Solicitud enviada. Seguí la respuesta en el Centro de ayuda.": [
+  "Request sent. Follow the reply in the Help Center.",
+  "请求已发送。请在帮助中心查看回复。"
+ ],
+ "No se pudo enviar: {0}": [
+  "Could not send: {0}",
+  "发送失败：{0}"
+ ],
+ "No se pudo enviar:": [
+  "Could not send:",
+  "发送失败："
+ ],
+ "No pudimos cargar el catálogo de planes.": [
+  "We couldn't load the plan catalog.",
+  "无法加载套餐目录。"
+ ],
+ "Reintentar": [
+  "Retry",
+  "重试"
+ ],
+ "Muy pronto: estamos preparando este canal.": [
+  "Coming very soon: we're preparing this channel.",
+  "即将推出：我们正在准备此渠道。"
+ ]
+}

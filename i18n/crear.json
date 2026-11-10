@@ -1,0 +1,450 @@
+{
+ "Desplegar Servidor · ProServers": [
+  "Deploy Server · ProServers",
+  "部署服务器 · ProServers"
+ ],
+ "DEPLOY": [
+  "DEPLOY",
+  "部署"
+ ],
+ "Salir": [
+  "Sign out",
+  "退出"
+ ],
+ "Centro de despliegue": [
+  "Deployment center",
+  "部署中心"
+ ],
+ "Levantá tu servidor": [
+  "Launch your server",
+  "启动您的服务器"
+ ],
+ "en tres pasos.": [
+  "in three steps.",
+  "只需三步。"
+ ],
+ "Elegí nombre, edición y motor. Opcionalmente sumá un modpack o tu propio ZIP. Los recursos los define tu plan.": [
+  "Choose a name, edition and engine. Optionally add a modpack or your own ZIP. Resources are defined by your plan.",
+  "选择名称、版本类型和引擎。可选择添加整合包或您自己的 ZIP。资源由您的套餐决定。"
+ ],
+ "01 / IDENTIDAD": [
+  "01 / IDENTITY",
+  "01 / 标识"
+ ],
+ "Nombre": [
+  "Name",
+  "名称"
+ ],
+ "02 / MOTOR": [
+  "02 / ENGINE",
+  "02 / 引擎"
+ ],
+ "Edición y versión": [
+  "Edition and version",
+  "版本类型与游戏版本"
+ ],
+ "03 / CONTENIDO": [
+  "03 / CONTENT",
+  "03 / 内容"
+ ],
+ "Modpack o URL": [
+  "Modpack or URL",
+  "整合包或 URL"
+ ],
+ "Tu flota": [
+  "Your servers",
+  "您的服务器"
+ ],
+ "Identidad del servidor": [
+  "Server identity",
+  "服务器标识"
+ ],
+ "Cómo lo van a ver vos y tus jugadores.": [
+  "How you and your players will see it.",
+  "您和玩家看到的样子。"
+ ],
+ "Nombre del servidor": [
+  "Server name",
+  "服务器名称"
+ ],
+ "3 a 32 caracteres: letras, números, espacios, _ . -": [
+  "3 to 32 characters: letters, numbers, spaces, _ . -",
+  "3 到 32 个字符：字母、数字、空格、_ . -"
+ ],
+ "MOTD (mensaje en la lista)": [
+  "MOTD (message in the server list)",
+  "MOTD（服务器列表中的消息）"
+ ],
+ "Motor del servidor": [
+  "Server engine",
+  "服务器引擎"
+ ],
+ "Edición, software y versión.": [
+  "Edition, software and version.",
+  "版本类型、服务端软件与游戏版本。"
+ ],
+ "Mobile · Win11 · Consolas": [
+  "Mobile · Win11 · Consoles",
+  "手机 · Win11 · 主机"
+ ],
+ "Versión": [
+  "Version",
+  "游戏版本"
+ ],
+ "Modpacks o URL personalizada": [
+  "Modpacks or custom URL",
+  "整合包或自定义 URL"
+ ],
+ "Opcional. Solo disponible en Java Edition.": [
+  "Optional. Only available on Java Edition.",
+  "可选。仅限 Java 版。"
+ ],
+ "Limpio": [
+  "Clean",
+  "纯净"
+ ],
+ "Instalación limpia": [
+  "Clean install",
+  "纯净安装"
+ ],
+ "El servidor arranca sin mods con el motor elegido.": [
+  "The server starts without mods using the chosen engine.",
+  "服务器将使用所选引擎在无模组的情况下启动。"
+ ],
+ "Versión del modpack": [
+  "Modpack version",
+  "整合包版本"
+ ],
+ "Instalación por URL / archivo externo": [
+  "Install from URL / external file",
+  "通过 URL / 外部文件安装"
+ ],
+ "Enlace directo al .zip (modpack o mapa)": [
+  "Direct link to the .zip (modpack or map)",
+  "指向 .zip 的直接链接（整合包或地图）"
+ ],
+ "Solo HTTPS y archivos .zip de hasta 2 GB.": [
+  "HTTPS only and .zip files up to 2 GB.",
+  "仅支持 HTTPS，以及不超过 2 GB 的 .zip 文件。"
+ ],
+ "Se valida el destino (bloquea redes privadas) antes de descargar.": [
+  "The destination is validated (private networks are blocked) before downloading.",
+  "下载前会验证目标地址（会阻止私有网络）。"
+ ],
+ "Se descomprime en el volumen persistente de tu servidor.": [
+  "It is unzipped into your server's persistent volume.",
+  "将解压到您服务器的持久卷中。"
+ ],
+ "Resumen de despliegue": [
+  "Deployment summary",
+  "部署摘要"
+ ],
+ "Revisá antes de lanzar.": [
+  "Review before launching.",
+  "启动前请检查。"
+ ],
+ "Edición": [
+  "Edition",
+  "版本类型"
+ ],
+ "Motor": [
+  "Engine",
+  "引擎"
+ ],
+ "Contenido": [
+  "Content",
+  "内容"
+ ],
+ "Red": [
+  "Network",
+  "网络"
+ ],
+ "Recursos": [
+  "Resources",
+  "资源"
+ ],
+ "Según plan": [
+  "Per plan",
+  "按套餐"
+ ],
+ "Completá el nombre para continuar.": [
+  "Enter a name to continue.",
+  "请填写名称后继续。"
+ ],
+ "Preparando tu servidor": [
+  "Preparing your server",
+  "正在准备您的服务器"
+ ],
+ "Enviando la orden…": [
+  "Sending the order…",
+  "正在发送指令…"
+ ],
+ "Eliminar servidor": [
+  "Delete server",
+  "删除服务器"
+ ],
+ "Se elimina el servidor y": [
+  "This deletes the server and",
+  "将删除服务器以及"
+ ],
+ "todo el progreso del mundo": [
+  "all world progress",
+  "所有世界进度"
+ ],
+ ". Esta acción no se puede deshacer.": [
+  ". This action cannot be undone.",
+  "。此操作无法撤销。"
+ ],
+ "Cancelar": [
+  "Cancel",
+  "取消"
+ ],
+ "Eliminar": [
+  "Delete",
+  "删除"
+ ],
+ "Centro de ayuda": [
+  "Help Center",
+  "帮助中心"
+ ],
+ "Un administrador te responde por acá.": [
+  "An administrator replies to you here.",
+  "管理员会在这里回复您。"
+ ],
+ "Contanos qué necesitás: dudas de planes, errores de despliegue o configuración.": [
+  "Tell us what you need: plan questions, deployment errors or configuration.",
+  "请告诉我们您的需求：套餐问题、部署错误或配置问题。"
+ ],
+ "Cerrar sesión": [
+  "Sign out",
+  "退出登录"
+ ],
+ "Progreso": [
+  "Progress",
+  "进度"
+ ],
+ "Ej: Survival Tierra Media": [
+  "E.g. Middle-earth Survival",
+  "例如：中土世界生存"
+ ],
+ "Buscar modpacks: ATM, RLCraft, Create…": [
+  "Search modpacks: ATM, RLCraft, Create…",
+  "搜索整合包：ATM、RLCraft、Create…"
+ ],
+ "Escribí tu consulta…": [
+  "Write your question…",
+  "请输入您的问题…"
+ ],
+ "Enviar": [
+  "Send",
+  "发送"
+ ],
+ "Puerto {0}": [
+  "Port {0}",
+  "端口 {0}"
+ ],
+ "Túnel playit.gg": [
+  "playit.gg tunnel",
+  "playit.gg 隧道"
+ ],
+ "Volumen persistente": [
+  "Persistent volume",
+  "持久卷"
+ ],
+ "{0} descargas": [
+  "{0} downloads",
+  "{0} 次下载"
+ ],
+ "Sin resultados para “{0}”.": [
+  "No results for “{0}”.",
+  "没有找到“{0}”的结果。"
+ ],
+ "No se pudo consultar el catálogo: {0}": [
+  "Could not query the catalog: {0}",
+  "无法查询目录：{0}"
+ ],
+ "Última versión publicada": [
+  "Latest published version",
+  "最新发布版本"
+ ],
+ "Entrar": [
+  "Enter",
+  "进入"
+ ],
+ "Servidor oficial de Mojang, sin modificaciones.": [
+  "Official Mojang server, unmodified.",
+  "Mojang 官方服务端，未经修改。"
+ ],
+ "Alto rendimiento y plugins Bukkit/Spigot.": [
+  "High performance and Bukkit/Spigot plugins.",
+  "高性能，支持 Bukkit/Spigot 插件。"
+ ],
+ "Fork de Paper con configuración extendida.": [
+  "Paper fork with extended configuration.",
+  "Paper 的分支，提供更丰富的配置。"
+ ],
+ "El cargador de mods clásico.": [
+  "The classic mod loader.",
+  "经典的模组加载器。"
+ ],
+ "Mods livianos y actualizaciones rápidas.": [
+  "Lightweight mods and fast updates.",
+  "轻量模组，更新迅速。"
+ ],
+ "Bedrock Oficial": [
+  "Official Bedrock",
+  "官方基岩版"
+ ],
+ "Bedrock Dedicated Server de Mojang.": [
+  "Mojang's Bedrock Dedicated Server.",
+  "Mojang 的基岩版专用服务器。"
+ ],
+ "LATEST · estable": [
+  "LATEST · stable",
+  "LATEST · 稳定版"
+ ],
+ "PREVIEW · beta": [
+  "PREVIEW · beta",
+  "PREVIEW · 测试版"
+ ],
+ "Bedrock se actualiza automáticamente al iniciar.": [
+  "Bedrock updates automatically on start.",
+  "基岩版会在启动时自动更新。"
+ ],
+ "Cargando versiones…": [
+  "Loading versions…",
+  "正在加载版本…"
+ ],
+ "última estable": [
+  "latest stable",
+  "最新稳定版"
+ ],
+ "LATEST · última estable": [
+  "LATEST · latest stable",
+  "LATEST · 最新稳定版"
+ ],
+ "No se pudo consultar el catálogo; se usará la última estable.": [
+  "Could not query the catalog; the latest stable version will be used.",
+  "无法查询目录；将使用最新稳定版。"
+ ],
+ "Solo se aceptan enlaces HTTPS.": [
+  "Only HTTPS links are accepted.",
+  "仅接受 HTTPS 链接。"
+ ],
+ "El enlace debe apuntar a un .zip.": [
+  "The link must point to a .zip.",
+  "链接必须指向 .zip 文件。"
+ ],
+ "Formato válido. Se verificará el destino al desplegar.": [
+  "Valid format. The destination will be checked on deploy.",
+  "格式有效。部署时将检查目标地址。"
+ ],
+ "Definida por el pack": [
+  "Defined by the pack",
+  "由整合包决定"
+ ],
+ "Puerto": [
+  "Port",
+  "端口"
+ ],
+ "Completá un nombre válido para continuar.": [
+  "Enter a valid name to continue.",
+  "请填写有效的名称后继续。"
+ ],
+ "Elegí un modpack de la lista o volvé a instalación limpia.": [
+  "Pick a modpack from the list or go back to a clean install.",
+  "请从列表中选择整合包，或改回纯净安装。"
+ ],
+ "Corregí la URL externa.": [
+  "Fix the external URL.",
+  "请修正外部 URL。"
+ ],
+ "Todo listo para desplegar.": [
+  "Everything is ready to deploy.",
+  "一切就绪，可以部署。"
+ ],
+ "En línea": [
+  "Online",
+  "在线"
+ ],
+ "Desplegando": [
+  "Deploying",
+  "部署中"
+ ],
+ "Error": [
+  "Error",
+  "错误"
+ ],
+ "Detenido": [
+  "Stopped",
+  "已停止"
+ ],
+ "Congelado": [
+  "Frozen",
+  "已冻结"
+ ],
+ "Desconocido": [
+  "Unknown",
+  "未知"
+ ],
+ "No se pudo cargar tu flota:": [
+  "Could not load your servers:",
+  "无法加载您的服务器："
+ ],
+ "No se pudo cargar tu flota: {0}": [
+  "Could not load your servers: {0}",
+  "无法加载您的服务器：{0}"
+ ],
+ "El despliegue falló": [
+  "The deployment failed",
+  "部署失败"
+ ],
+ "Validando enlace externo y enviando orden…": [
+  "Validating external link and sending the order…",
+  "正在验证外部链接并发送指令…"
+ ],
+ "No se recibió el servidor creado.": [
+  "The created server was not received.",
+  "未收到已创建的服务器。"
+ ],
+ "Se superaron los 15 minutos. Revisá el estado en tu flota en unos minutos.": [
+  "15 minutes elapsed. Check the status in your servers in a few minutes.",
+  "已超过 15 分钟。请几分钟后在您的服务器列表中查看状态。"
+ ],
+ "Servidor listo": [
+  "Server ready",
+  "服务器已就绪"
+ ],
+ "Redirigiendo al panel del servidor…": [
+  "Redirecting to the server panel…",
+  "正在跳转到服务器面板…"
+ ],
+ "Se perdió la conexión:": [
+  "Connection lost:",
+  "连接已断开："
+ ],
+ "Se perdió la conexión: {0}": [
+  "Connection lost: {0}",
+  "连接已断开：{0}"
+ ],
+ "No se pudo eliminar:": [
+  "Could not delete:",
+  "无法删除："
+ ],
+ "No se pudo eliminar: {0}": [
+  "Could not delete: {0}",
+  "无法删除：{0}"
+ ],
+ "{0} versiones disponibles, sincronizadas en vivo.": [
+  "{0} versions available, synced live.",
+  "共 {0} 个可用版本，实时同步。"
+ ],
+ "{0} servidores": [
+  "{0} servers",
+  "{0} 台服务器"
+ ],
+ "{0} servidor": [
+  "{0} server",
+  "{0} 台服务器"
+ ]
+}

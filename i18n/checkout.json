@@ -1,0 +1,234 @@
+{
+ "Checkout · ProServers": [
+  "Checkout · ProServers",
+  "结账 · ProServers"
+ ],
+ "Volver a planes": [
+  "Back to plans",
+  "返回套餐"
+ ],
+ "Contratar plan": [
+  "Subscribe to a plan",
+  "订购套餐"
+ ],
+ "Elegí el ciclo y el medio de pago. El total lo calcula el servidor con los precios publicados.": [
+  "Choose the billing cycle and payment method. The server calculates the total using the published prices.",
+  "选择计费周期和支付方式。总价由服务器按公布价格计算。"
+ ],
+ "Plan": [
+  "Plan",
+  "套餐"
+ ],
+ "Ciclo": [
+  "Cycle",
+  "周期"
+ ],
+ "Medio de pago": [
+  "Payment method",
+  "支付方式"
+ ],
+ "Activación": [
+  "Activation",
+  "激活"
+ ],
+ "Prueba gratis de 15 días": [
+  "15-day free trial",
+  "15 天免费试用"
+ ],
+ "Sin tarjeta y sin cobro. Una prueba por cuenta: se activa al instante sobre este plan y vence sola a los 15 días. Requiere el correo verificado.": [
+  "No card and no charge. One trial per account: it activates instantly on this plan and expires on its own after 15 days. Requires a verified email.",
+  "无需银行卡，不收取费用。每个账户限一次试用：立即在此套餐上生效，15 天后自动到期。需要已验证的邮箱。"
+ ],
+ "He leído y acepto los": [
+  "I have read and accept the",
+  "我已阅读并接受"
+ ],
+ "Términos y Condiciones": [
+  "Terms and Conditions",
+  "服务条款"
+ ],
+ "y la": [
+  "and the",
+  "以及"
+ ],
+ "Política de Privacidad": [
+  "Privacy Policy",
+  "隐私政策"
+ ],
+ "Activar prueba gratis": [
+  "Start free trial",
+  "开始免费试用"
+ ],
+ "Prefiero pagar ahora": [
+  "I'd rather pay now",
+  "我想现在付款"
+ ],
+ "Resumen": [
+  "Summary",
+  "摘要"
+ ],
+ "Precio mensual": [
+  "Monthly price",
+  "月价"
+ ],
+ "Descuento": [
+  "Discount",
+  "折扣"
+ ],
+ "Total": [
+  "Total",
+  "总计"
+ ],
+ "Elegí un medio de pago": [
+  "Choose a payment method",
+  "请选择支付方式"
+ ],
+ "ProServers no ve ni guarda los datos de tu tarjeta. La suscripción se activa cuando el cobro queda confirmado.": [
+  "ProServers never sees or stores your card details. The subscription is activated once the payment is confirmed.",
+  "ProServers 不会查看或保存您的银行卡信息。付款确认后，订阅才会生效。"
+ ],
+ "Contratá tu plan de ProServers: elegí el ciclo de facturación y pagá con tarjeta de crédito o débito, Google Pay, Mercado Pago, Ualá Bis o transferencia.": [
+  "Subscribe to your ProServers plan: choose the billing cycle and pay by credit or debit card, Google Pay, Mercado Pago, Ualá Bis or bank transfer.",
+  "订购您的 ProServers 套餐：选择计费周期，并通过信用卡或借记卡、Google Pay、Mercado Pago、Ualá Bis 或银行转账付款。"
+ ],
+ "el link de pago de {0}": [
+  "the {0} payment link",
+  "{0} 的付款链接"
+ ],
+ "15 días gratis disponible": [
+  "15-day free trial available",
+  "可免费试用 15 天"
+ ],
+ "Pago online": [
+  "Online payment",
+  "在线支付"
+ ],
+ "Próximamente": [
+  "Coming soon",
+  "即将推出"
+ ],
+ "Te llevamos a {0} para pagar con su checkout seguro.": [
+  "We'll take you to {0} to pay through its secure checkout.",
+  "我们将带您前往 {0}，通过其安全结账页面付款。"
+ ],
+ "Al aprobarse, la pasarela nos avisa y tu plan se activa solo.": [
+  "Once approved, the gateway notifies us and your plan activates automatically.",
+  "支付通过后，支付网关会通知我们，您的套餐将自动激活。"
+ ],
+ "Este medio de pago estará disponible próximamente.": [
+  "This payment method will be available soon.",
+  "此支付方式即将开放。"
+ ],
+ "≈ {0} en Mercado Pago (US$ 1 = {1})": [
+  "≈ {0} on Mercado Pago (US$ 1 = {1})",
+  "≈ 在 Mercado Pago 支付 {0}（1 美元 = {1}）"
+ ],
+ "Pagar con {0}": [
+  "Pay with {0}",
+  "使用 {0} 付款"
+ ],
+ "Prueba activada hasta el {0}. Te llevamos a desplegar tu servidor…": [
+  "Trial activated until {0}. Taking you to deploy your server…",
+  "试用已激活，有效期至 {0}。正在带您去部署服务器…"
+ ],
+ "Listo: el plan {0} está activo.": [
+  "Done: the {0} plan is active.",
+  "完成：{0} 套餐已激活。"
+ ],
+ "Tarjeta de crédito o débito": [
+  "Credit or debit card",
+  "信用卡或借记卡"
+ ],
+ "Visa, Mastercard, American Express, Naranja y más, por el checkout seguro de Mercado Pago.": [
+  "Visa, Mastercard, American Express, Naranja and more, through Mercado Pago's secure checkout.",
+  "Visa、Mastercard、American Express、Naranja 等，通过 Mercado Pago 安全结账页面支付。"
+ ],
+ "Pagás con la tarjeta que tenés en Google Pay.": [
+  "You pay with the card you have in Google Pay.",
+  "使用您 Google Pay 中的银行卡付款。"
+ ],
+ "Tarjetas, dinero en cuenta y efectivo. Cobra en pesos.": [
+  "Cards, account balance and cash. Charged in Argentine pesos.",
+  "银行卡、账户余额和现金。以阿根廷比索收款。"
+ ],
+ "Link de cobro de Ualá: tarjeta de débito, crédito o saldo Ualá.": [
+  "Ualá payment link: debit card, credit card or Ualá balance.",
+  "Ualá 收款链接：借记卡、信用卡或 Ualá 余额。"
+ ],
+ "Transferencia bancaria": [
+  "Bank transfer",
+  "银行转账"
+ ],
+ "CBU/CVU o alias.": [
+  "CBU/CVU or alias.",
+  "CBU/CVU 或别名。"
+ ],
+ "los datos de transferencia": [
+  "the transfer details",
+  "转账信息"
+ ],
+ "un link de pago seguro con tarjeta": [
+  "a secure card payment link",
+  "安全的银行卡付款链接"
+ ],
+ "un link de pago seguro para usar la tarjeta de tu Google Pay": [
+  "a secure payment link to use your Google Pay card",
+  "使用您的 Google Pay 银行卡的安全付款链接"
+ ],
+ "Tildá la casilla para aceptar los Términos y la Política de Privacidad.": [
+  "Tick the box to accept the Terms and the Privacy Policy.",
+  "请勾选复选框以接受服务条款和隐私政策。"
+ ],
+ "Conectando con la pasarela…": [
+  "Connecting to the payment gateway…",
+  "正在连接支付网关…"
+ ],
+ "La pasarela rechazó o canceló el pago. No se cobró nada; podés intentar de nuevo.": [
+  "The gateway declined or cancelled the payment. Nothing was charged; you can try again.",
+  "支付网关拒绝或取消了此次付款。未产生任何扣款，您可以重试。"
+ ],
+ "El pago quedó pendiente en la pasarela. Lo activamos apenas se acredite.": [
+  "The payment is pending at the gateway. We'll activate it as soon as it clears.",
+  "付款在支付网关处待处理。到账后我们会立即激活。"
+ ],
+ "Pago recibido. Esperando la confirmación de la pasarela…": [
+  "Payment received. Waiting for the gateway's confirmation…",
+  "已收到付款。正在等待支付网关确认…"
+ ],
+ "La confirmación está tardando. Tu pago no se pierde: el plan se activa apenas se acredite, no hace falta pagar de nuevo.": [
+  "The confirmation is taking a while. Your payment is not lost: the plan activates as soon as it clears, no need to pay again.",
+  "确认耗时较长。您的付款不会丢失：到账后套餐会立即激活，无需重复付款。"
+ ],
+ "Activá tu prueba sin tarjeta. Cuando termine, elegís si seguís con el plan.": [
+  "Activate your trial with no card. When it ends, you choose whether to continue with the plan.",
+  "无需银行卡即可激活试用。试用结束后，由您决定是否继续使用该套餐。"
+ ],
+ "Tu cuenta ya usó la prueba gratis. Podés contratar el plan con descuento por ciclo.": [
+  "Your account has already used the free trial. You can subscribe to the plan with a billing-cycle discount.",
+  "您的账户已使用过免费试用。您可以订购套餐并享受计费周期折扣。"
+ ],
+ "No pudimos cargar el plan. Recargá la página.": [
+  "We couldn't load the plan. Reload the page.",
+  "无法加载套餐。请刷新页面。"
+ ],
+ "nodo actual: hasta {0} GB": [
+  "current node: up to {0} GB",
+  "当前节点：最多 {0} GB"
+ ],
+ "nodo actual: hasta {0}": [
+  "current node: up to {0}",
+  "当前节点：最多 {0}"
+ ],
+ "Ahorrás {0}%": [
+  "You save {0}%",
+  "立省 {0}%"
+ ],
+ "{0} mes": [
+  "{0} month",
+  "{0} 个月"
+ ],
+ "{0} meses": [
+  "{0} months",
+  "{0} 个月"
+ ]
+}

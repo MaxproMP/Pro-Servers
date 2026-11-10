@@ -2,6 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<script src="/assets/proservers-i18n.js?v=1"></script>
+<link rel="stylesheet" href="/assets/proservers-consent.css?v=1">
+<script src="/assets/proservers-consent.js?v=1" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Desplegar Servidor · ProServers</title>
 <link rel="icon" type="image/x-icon" href="/img/favicon.ico">
@@ -525,7 +528,7 @@ async function searchPacks() {
     box.innerHTML = items.length ? items.map((m, i) => `
       <button type="button" class="pack" role="radio" aria-checked="false" data-i="${i}">
         <img src="${esc(m.icon || '/img/logo-minecraft.ico')}" alt="" loading="lazy">
-        <div><b>${esc(m.title)}</b><p>${esc(m.desc)}</p><small>${Number(m.dl || 0).toLocaleString('es-AR')} descargas</small></div>
+        <div><b>${esc(m.title)}</b><p>${esc(m.desc)}</p><small>${Number(m.dl || 0).toLocaleString((window.PSI18N?.locale || 'es-AR'))} descargas</small></div>
       </button>`).join('') : `<div class="empty" style="grid-column:1/-1"><i data-feather="search"></i>Sin resultados para “${esc(q)}”.</div>`;
   } catch (e) {
     if (seq !== searchSeq) return;
@@ -630,7 +633,7 @@ function ovLog(text, cls = '') {
   if (log.lastElementChild?.dataset.t === text) return;
   const row = document.createElement('div');
   row.dataset.t = text;
-  row.innerHTML = `<span class="k">${new Date().toLocaleTimeString('es-AR')}</span> <span class="${cls}">${esc(text)}</span>`;
+  row.innerHTML = `<span class="k">${new Date().toLocaleTimeString((window.PSI18N?.locale || 'es-AR'))}</span> <span class="${cls}">${esc(text)}</span>`;
   log.appendChild(row); log.scrollTop = log.scrollHeight;
 }
 let ring = null;

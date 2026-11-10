@@ -1,0 +1,166 @@
+{
+ "Plataforma": [
+  "Platform",
+  "平台"
+ ],
+ "Panel de control": [
+  "Control panel",
+  "控制面板"
+ ],
+ "Desplegar servidor": [
+  "Deploy a server",
+  "部署服务器"
+ ],
+ "Planes y precios": [
+  "Plans and pricing",
+  "套餐与价格"
+ ],
+ "Mi cuenta": [
+  "My account",
+  "我的账户"
+ ],
+ "Soporte": [
+  "Support",
+  "支持"
+ ],
+ "Abrir un ticket": [
+  "Open a ticket",
+  "提交工单"
+ ],
+ "Comunidad en Discord": [
+  "Community on Discord",
+  "Discord 社区"
+ ],
+ "Uso aceptable": [
+  "Acceptable use",
+  "可接受使用政策"
+ ],
+ "Legal": [
+  "Legal",
+  "法律信息"
+ ],
+ "Términos de servicio": [
+  "Terms of service",
+  "服务条款"
+ ],
+ "Privacidad": [
+  "Privacy",
+  "隐私政策"
+ ],
+ "Licencia (EULA)": [
+  "License (EULA)",
+  "许可协议（EULA）"
+ ],
+ "Botón de Arrepentimiento": [
+  "Withdrawal button",
+  "撤销购买按钮"
+ ],
+ "Estado del servicio": [
+  "Service status",
+  "服务状态"
+ ],
+ "Servicio": [
+  "Service",
+  "服务"
+ ],
+ "Operativo": [
+  "Operational",
+  "运行正常"
+ ],
+ "Sin datos": [
+  "No data",
+  "暂无数据"
+ ],
+ "© {0} ProServers · Professional Servers. Todos los derechos reservados. Minecraft es marca de Mojang AB; no afiliado.": [
+  "© {0} ProServers · Professional Servers. All rights reserved. Minecraft is a trademark of Mojang AB; not affiliated.",
+  "© {0} ProServers · Professional Servers。保留所有权利。Minecraft 是 Mojang AB 的商标，与其无关联。"
+ ],
+ "Gestionar cookies": [
+  "Manage cookies",
+  "管理 Cookie"
+ ],
+ "Idioma": [
+  "Language",
+  "语言"
+ ],
+ "ProServers en {0} (abre en una pestaña nueva)": [
+  "ProServers on {0} (opens in a new tab)",
+  "ProServers 的 {0} 页面（在新标签页打开）"
+ ],
+ "Tu privacidad, tu elección": [
+  "Your privacy, your choice",
+  "您的隐私，由您选择"
+ ],
+ "Usamos almacenamiento propio para que el panel funcione (sesión y seguridad). Con tu permiso también recordamos tus preferencias y cargamos contenido de terceros, como videos de YouTube. Podés cambiarlo cuando quieras desde el pie de página.": [
+  "We use our own storage so the panel works (session and security). With your permission we also remember your preferences and load third-party content, such as YouTube videos. You can change this at any time from the footer.",
+  "我们使用自有存储来保证面板正常运行（登录会话和安全）。经您允许，我们还会记住您的偏好并加载第三方内容，例如 YouTube 视频。您可以随时在页脚更改设置。"
+ ],
+ "Política de privacidad": [
+  "Privacy policy",
+  "隐私政策"
+ ],
+ "Aceptar todas": [
+  "Accept all",
+  "全部接受"
+ ],
+ "Solo necesarias": [
+  "Necessary only",
+  "仅必要项"
+ ],
+ "Configurar": [
+  "Customize",
+  "设置"
+ ],
+ "Configurar cookies y almacenamiento": [
+  "Cookie and storage settings",
+  "Cookie 与存储设置"
+ ],
+ "Elegí qué categorías querés permitir. Podés cambiarlo cuando quieras desde \"Gestionar cookies\", en el pie de página.": [
+  "Choose which categories you want to allow. You can change this at any time from \"Manage cookies\" in the footer.",
+  "选择您要允许的类别。您可以随时通过页脚的“管理 Cookie”更改。"
+ ],
+ "Necesarias": [
+  "Necessary",
+  "必要"
+ ],
+ "Siempre activas": [
+  "Always on",
+  "始终启用"
+ ],
+ "Mantienen tu sesión iniciada (Firebase), protegen el sitio contra abusos (Cloudflare) y recuerdan esta elección. Sin ellas el sitio no funciona.": [
+  "They keep you signed in (Firebase), protect the site against abuse (Cloudflare) and remember this choice. The site does not work without them.",
+  "它们用于保持您的登录状态（Firebase）、防止网站被滥用（Cloudflare）并记住此选择。没有它们，网站无法运行。"
+ ],
+ "Preferencias": [
+  "Preferences",
+  "偏好设置"
+ ],
+ "Recuerdan entre visitas tu idioma y el estado de los menús del panel. Si las rechazás, el idioma vale solo durante esta sesión.": [
+  "They remember your language and the state of the panel menus between visits. If you decline them, your language applies only for this session.",
+  "它们会在多次访问之间记住您的语言和面板菜单状态。如果拒绝，语言设置仅在本次会话内有效。"
+ ],
+ "Contenido de terceros": [
+  "Third-party content",
+  "第三方内容"
+ ],
+ "Permite mostrar el video de YouTube del fondo de la pantalla de ingreso. YouTube puede guardar sus propias cookies.": [
+  "Allows showing the YouTube background video on the sign-in screen. YouTube may store its own cookies.",
+  "允许在登录页面显示 YouTube 背景视频。YouTube 可能会存储自己的 Cookie。"
+ ],
+ "Analíticas": [
+  "Analytics",
+  "分析"
+ ],
+ "Hoy no usamos herramientas de análisis. Si las incorporamos, solo se activarán con tu permiso.": [
+  "We currently use no analytics tools. If we add any, they will only be enabled with your permission.",
+  "目前我们不使用任何分析工具。如果将来使用，只有在您允许后才会启用。"
+ ],
+ "Guardar selección": [
+  "Save selection",
+  "保存所选项"
+ ],
+ "Cerrar": [
+  "Close",
+  "关闭"
+ ]
+}

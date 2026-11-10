@@ -2,6 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<script src="/assets/proservers-i18n.js?v=1"></script>
+<link rel="stylesheet" href="/assets/proservers-consent.css?v=1">
+<script src="/assets/proservers-consent.js?v=1" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Checkout · ProServers</title>
 <meta name="description" content="Contratá tu plan de ProServers: elegí el ciclo de facturación y pagá con tarjeta de crédito o débito, Google Pay, Mercado Pago, Ualá Bis o transferencia.">
@@ -185,7 +188,7 @@ const auth = getAuth(getApps().length ? getApp() : initializeApp({
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const money = (n) => 'US$ ' + Number(n).toFixed(2);
-const ars = (n) => '$ ' + Number(n).toLocaleString('es-AR', { maximumFractionDigits: 0 });
+const ars = (n) => '$ ' + Number(n).toLocaleString((window.PSI18N?.locale || 'es-AR'), { maximumFractionDigits: 0 });
 async function api(path, opts = {}) {
   const res = await fetch(path, { ...opts, headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: 'Bearer ' + await auth.currentUser.getIdToken(), ...(opts.headers || {}) } });
   const data = await res.json().catch(() => null);
@@ -278,7 +281,7 @@ async function activarPrueba() {
   $('btn-trial').disabled = true; $('trial-err').textContent = '';
   try {
     const d = await api('/api/trial/start', { method: 'POST', body: JSON.stringify({ plan_nombre: S.plan.nombre }) });
-    mostrarEstado('ok', `Prueba activada hasta el ${new Date(d.suscripcion.trial_ends_at).toLocaleDateString('es-AR')}. Te llevamos a desplegar tu servidor…`);
+    mostrarEstado('ok', `Prueba activada hasta el ${new Date(d.suscripcion.trial_ends_at).toLocaleDateString((window.PSI18N?.locale || 'es-AR'))}. Te llevamos a desplegar tu servidor…`);
     setTimeout(() => location.href = '/crear.html', 1600);
   } catch (e) { $('trial-err').textContent = e.message; $('btn-trial').disabled = false; }
 }

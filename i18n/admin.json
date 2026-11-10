@@ -1,0 +1,1470 @@
+{
+ "ProServers Panel Admin": [
+  "ProServers Admin Panel",
+  "ProServers 管理面板"
+ ],
+ "Verificando credenciales…": [
+  "Verifying credentials…",
+  "正在验证凭据…"
+ ],
+ "Motor de contenedores": [
+  "Container engine",
+  "容器引擎"
+ ],
+ "SQL Server 3FN": [
+  "SQL Server 3NF",
+  "SQL Server 3NF"
+ ],
+ "Aviso": [
+  "Notice",
+  "通知"
+ ],
+ "Alerta": [
+  "Warning",
+  "警告"
+ ],
+ "Crítico": [
+  "Critical",
+  "严重"
+ ],
+ "Emitir": [
+  "Send",
+  "发送"
+ ],
+ "Sync Mongo / Purgar": [
+  "Sync Mongo / Purge",
+  "同步 Mongo / 清理"
+ ],
+ "Desplegar nodo": [
+  "Deploy node",
+  "部署节点"
+ ],
+ "Modo usuario": [
+  "User mode",
+  "用户模式"
+ ],
+ "Dirección": [
+  "Management",
+  "管理层"
+ ],
+ "Resumen ejecutivo": [
+  "Executive summary",
+  "执行摘要"
+ ],
+ "Reportes (CSV)": [
+  "Reports (CSV)",
+  "报表（CSV）"
+ ],
+ "Aprobaciones pendientes": [
+  "Pending approvals",
+  "待审批事项"
+ ],
+ "Pendiente (backend)": [
+  "Pending (backend)",
+  "待开发（后端）"
+ ],
+ "Historial de decisiones": [
+  "Decision history",
+  "决策记录"
+ ],
+ "Operación": [
+  "Operations",
+  "运营"
+ ],
+ "Servidores": [
+  "Servers",
+  "服务器"
+ ],
+ "Cuentas": [
+  "Accounts",
+  "账户"
+ ],
+ "Catálogo y precios": [
+  "Catalog and pricing",
+  "目录与价格"
+ ],
+ "Administración": [
+  "Administration",
+  "行政管理"
+ ],
+ "Staff y permisos": [
+  "Staff and permissions",
+  "员工与权限"
+ ],
+ "Auditoría": [
+  "Audit",
+  "审计"
+ ],
+ "Mantenimiento": [
+  "Maintenance",
+  "维护"
+ ],
+ "Finanzas": [
+  "Finance",
+  "财务"
+ ],
+ "Contabilidad": [
+  "Accounting",
+  "会计"
+ ],
+ "Tickets por estado y prioridad": [
+  "Tickets by status and priority",
+  "按状态和优先级查看工单"
+ ],
+ "Ficha rápida del cliente": [
+  "Quick customer profile",
+  "客户快速档案"
+ ],
+ "Nodos (solo lectura)": [
+  "Nodes (read-only)",
+  "节点（只读）"
+ ],
+ "Plantillas de respuesta": [
+  "Reply templates",
+  "回复模板"
+ ],
+ "Transversal": [
+  "Cross-cutting",
+  "通用"
+ ],
+ "Notificaciones": [
+  "Notifications",
+  "通知"
+ ],
+ "Seguridad": [
+  "Security",
+  "安全"
+ ],
+ "Demonio de nodos": [
+  "Node daemon",
+  "节点守护进程"
+ ],
+ "Nodos en línea": [
+  "Nodes online",
+  "在线节点"
+ ],
+ "Detenidos": [
+  "Stopped",
+  "已停止"
+ ],
+ "Última revisión": [
+  "Last check",
+  "上次检查"
+ ],
+ "Rol (solo desarrollo)": [
+  "Role (development only)",
+  "角色（仅开发环境）"
+ ],
+ "admin (director)": [
+  "admin (director)",
+  "admin（总监）"
+ ],
+ "soporte": [
+  "support",
+  "客服"
+ ],
+ "Centro de comando": [
+  "Command center",
+  "指挥中心"
+ ],
+ "Telemetría real del host, los contenedores y SQL Server.": [
+  "Real telemetry of the host, containers and SQL Server.",
+  "主机、容器和 SQL Server 的实时遥测数据。"
+ ],
+ "Núcleo de flota": [
+  "Fleet core",
+  "集群核心"
+ ],
+ "Carga alta": [
+  "High load",
+  "高负载"
+ ],
+ "Zona de Hielo": [
+  "Ice Zone",
+  "冰封区"
+ ],
+ "Arrastra para girar, rueda para acercar, clic en un nodo para inspeccionar.": [
+  "Drag to rotate, scroll to zoom, click a node to inspect it.",
+  "拖动旋转，滚轮缩放，点击节点查看详情。"
+ ],
+ "Consumo del clúster": [
+  "Cluster usage",
+  "集群资源使用情况"
+ ],
+ "últimos 5 minutos": [
+  "last 5 minutes",
+  "最近 5 分钟"
+ ],
+ "Ingresos, últimos 6 meses": [
+  "Revenue, last 6 months",
+  "收入（最近 6 个月）"
+ ],
+ "pagos completados": [
+  "completed payments",
+  "已完成的付款"
+ ],
+ "Suscripciones por plan": [
+  "Subscriptions by plan",
+  "按套餐统计的订阅"
+ ],
+ "Flota de nodos": [
+  "Node fleet",
+  "节点集群"
+ ],
+ "Todos": [
+  "All",
+  "全部"
+ ],
+ "Sin contenedor": [
+  "No container",
+  "无容器"
+ ],
+ "Nodo": [
+  "Node",
+  "节点"
+ ],
+ "Dueño": [
+  "Owner",
+  "所有者"
+ ],
+ "Directorio de cuentas": [
+  "Account directory",
+  "账户目录"
+ ],
+ "Todos los clientes de SQL Server, tengan o no plan o servidor.": [
+  "All SQL Server customers, whether or not they have a plan or server.",
+  "SQL Server 中的所有客户，无论是否有套餐或服务器。"
+ ],
+ "Todos los roles": [
+  "All roles",
+  "所有角色"
+ ],
+ "usuario": [
+  "user",
+  "用户"
+ ],
+ "Todo estado": [
+  "Any status",
+  "所有状态"
+ ],
+ "Activo": [
+  "Active",
+  "活跃"
+ ],
+ "Eliminado": [
+  "Deleted",
+  "已删除"
+ ],
+ "Toda seguridad": [
+  "Any security",
+  "所有安全状态"
+ ],
+ "2FA activo": [
+  "2FA on",
+  "已启用 2FA"
+ ],
+ "Sin 2FA": [
+  "No 2FA",
+  "未启用 2FA"
+ ],
+ "Todo plan": [
+  "Any plan",
+  "所有套餐"
+ ],
+ "Rol": [
+  "Role",
+  "角色"
+ ],
+ "Pagos": [
+  "Payments",
+  "付款"
+ ],
+ "Tickets": [
+  "Tickets",
+  "工单"
+ ],
+ "Alta": [
+  "Joined",
+  "注册"
+ ],
+ "Libro mayor de pagos y reembolsos, cruzado por suscripción, cliente y plan.": [
+  "Ledger of payments and refunds, cross-referenced by subscription, customer and plan.",
+  "付款与退款总账，按订阅、客户和套餐交叉对照。"
+ ],
+ "Registrar pago manual": [
+  "Record manual payment",
+  "登记人工付款"
+ ],
+ "Libro mayor de pagos": [
+  "Payments ledger",
+  "付款总账"
+ ],
+ "Fecha": [
+  "Date",
+  "日期"
+ ],
+ "Cliente": [
+  "Customer",
+  "客户"
+ ],
+ "Pasarela": [
+  "Gateway",
+  "支付网关"
+ ],
+ "Medio": [
+  "Method",
+  "方式"
+ ],
+ "Monto": [
+  "Amount",
+  "金额"
+ ],
+ "Reembolsos": [
+  "Refunds",
+  "退款"
+ ],
+ "Pago": [
+  "Payment",
+  "付款"
+ ],
+ "Motivo": [
+  "Reason",
+  "原因"
+ ],
+ "Mesa de soporte": [
+  "Support desk",
+  "客服台"
+ ],
+ "Tickets, chat con el cliente y diagnóstico de Mine AI.": [
+  "Tickets, customer chat and Mine AI diagnosis.",
+  "工单、客户聊天和 Mine AI 诊断。"
+ ],
+ "Abiertos": [
+  "Open",
+  "未关闭"
+ ],
+ "Cerrados": [
+  "Closed",
+  "已关闭"
+ ],
+ "Selecciona un ticket": [
+  "Select a ticket",
+  "请选择一个工单"
+ ],
+ "Mine AI y ficha del cliente": [
+  "Mine AI and customer profile",
+  "Mine AI 与客户档案"
+ ],
+ "Abre un ticket para ver el diagnóstico y la ficha.": [
+  "Open a ticket to see the diagnosis and the profile.",
+  "打开工单即可查看诊断和档案。"
+ ],
+ "Catálogo, staff y sistema": [
+  "Catalog, staff and system",
+  "目录、员工与系统"
+ ],
+ "Oferta comercial en vivo, roles, auditoría y mantenimiento.": [
+  "Live commercial offer, roles, audit and maintenance.",
+  "实时商业方案、角色、审计与维护。"
+ ],
+ "Planes (SQL Server)": [
+  "Plans (SQL Server)",
+  "套餐（SQL Server）"
+ ],
+ "Los cambios se aplican al guardar cada fila. Historial de cambios de precios:": [
+  "Changes apply when each row is saved. Price change history:",
+  "每行保存后更改即生效。价格变更记录："
+ ],
+ "Precio USD/mes": [
+  "Price USD/month",
+  "价格 美元/月"
+ ],
+ "RAM MB": [
+  "RAM MB",
+  "内存 MB"
+ ],
+ "Disco GB": [
+  "Disk GB",
+  "磁盘 GB"
+ ],
+ "Visible": [
+  "Visible",
+  "可见"
+ ],
+ "Personalización de Portada": [
+  "Cover customization",
+  "封面自定义"
+ ],
+ "Video de fondo del login y de la landing. Sin valor: login con video local y landing con imagen.": [
+  "Background video for the login and the landing page. Empty: login with local video and landing with an image.",
+  "登录页和首页的背景视频。留空：登录页使用本地视频，首页使用图片。"
+ ],
+ "Video de fondo del login (link de YouTube)": [
+  "Login background video (YouTube link)",
+  "登录页背景视频（YouTube 链接）"
+ ],
+ "Guardar video": [
+  "Save video",
+  "保存视频"
+ ],
+ "Quitar video": [
+  "Remove video",
+  "移除视频"
+ ],
+ "La vista previa es contenido de YouTube (un tercero). Activá \"Contenido de terceros\" en": [
+  "The preview is YouTube content (a third party). Turn on \"Third-party content\" in",
+  "预览内容来自 YouTube（第三方）。请在"
+ ],
+ "para verla.": [
+  "to see it.",
+  "中启用“第三方内容”后查看。"
+ ],
+ "Admin": [
+  "Admin",
+  "管理员"
+ ],
+ "Asignar": [
+  "Assign",
+  "分配"
+ ],
+ "Auditoría en vivo (MongoDB)": [
+  "Live audit (MongoDB)",
+  "实时审计（MongoDB）"
+ ],
+ "Los filtros se aplican sobre los eventos ya cargados. Filtros en el servidor:": [
+  "Filters apply to the events already loaded. Server-side filters:",
+  "筛选仅针对已加载的事件。服务器端筛选："
+ ],
+ "Purgar imágenes huérfanas": [
+  "Purge orphan images",
+  "清理孤立镜像"
+ ],
+ "Datos de prueba en SQL Server": [
+  "Test data in SQL Server",
+  "SQL Server 中的测试数据"
+ ],
+ "Eventos huérfanos en MongoDB": [
+  "Orphan events in MongoDB",
+  "MongoDB 中的孤立事件"
+ ],
+ "La purga solo elimina imágenes sin etiqueta y nunca toca contenedores ni volúmenes de clientes. Backups:": [
+  "The purge only removes untagged images and never touches customers' containers or volumes. Backups:",
+  "清理仅会删除无标签镜像，绝不会触碰客户的容器或卷。备份："
+ ],
+ "Abrir menú": [
+  "Open menu",
+  "打开菜单"
+ ],
+ "Ir a crear un servidor": [
+  "Go to create a server",
+  "前往创建服务器"
+ ],
+ "Megáfono global: mensaje para todos los clientes": [
+  "Global megaphone: message for all customers",
+  "全局广播：发给所有客户的消息"
+ ],
+ "Mensaje global": [
+  "Global message",
+  "全局消息"
+ ],
+ "Nivel": [
+  "Level",
+  "级别"
+ ],
+ "Módulos": [
+  "Modules",
+  "模块"
+ ],
+ "Estado de los nodos": [
+  "Node status",
+  "节点状态"
+ ],
+ "Rol para ver el menú": [
+  "Role to view the menu",
+  "查看菜单的角色"
+ ],
+ "Buscar nodo, dueño o plan": [
+  "Search node, owner or plan",
+  "搜索节点、所有者或套餐"
+ ],
+ "Buscar nodo": [
+  "Search node",
+  "搜索节点"
+ ],
+ "Usuario, correo o UID": [
+  "Username, email or UID",
+  "用户名、邮箱或 UID"
+ ],
+ "Buscar cliente, plan, pasarela o transacción": [
+  "Search customer, plan, gateway or transaction",
+  "搜索客户、套餐、支付网关或交易"
+ ],
+ "Buscar cliente": [
+  "Search customer",
+  "搜索客户"
+ ],
+ "Buscar pago": [
+  "Search payment",
+  "搜索付款"
+ ],
+ "Estado del ticket": [
+  "Ticket status",
+  "工单状态"
+ ],
+ "Escribe una respuesta": [
+  "Write a reply",
+  "输入回复"
+ ],
+ "Respuesta": [
+  "Reply",
+  "回复"
+ ],
+ "Vista previa del video de portada": [
+  "Cover video preview",
+  "封面视频预览"
+ ],
+ "persona@correo.com": [
+  "person@email.com",
+  "person@email.com"
+ ],
+ "Usuario o actor": [
+  "User or actor",
+  "用户或操作者"
+ ],
+ "Filtrar por usuario": [
+  "Filter by user",
+  "按用户筛选"
+ ],
+ "Acción": [
+  "Action",
+  "操作"
+ ],
+ "Filtrar por acción": [
+  "Filter by action",
+  "按操作筛选"
+ ],
+ "Desde": [
+  "From",
+  "起始"
+ ],
+ "Hasta": [
+  "To",
+  "截止"
+ ],
+ "Escribe": [
+  "Type",
+  "请输入"
+ ],
+ "para {0}.": [
+  "to {0}.",
+  "以{0}。"
+ ],
+ "para eliminar.": [
+  "to delete.",
+  "以删除。"
+ ],
+ "para reiniciar.": [
+  "to restart.",
+  "以重启。"
+ ],
+ "para eliminar cuenta.": [
+  "to delete the account.",
+  "以删除账户。"
+ ],
+ "para borrado físico.": [
+  "to permanently erase.",
+  "以彻底删除。"
+ ],
+ "para congelar.": [
+  "to freeze.",
+  "以冻结。"
+ ],
+ "para purgar.": [
+  "to purge.",
+  "以清理。"
+ ],
+ "Confirmación": [
+  "Confirmation",
+  "确认"
+ ],
+ "{0} · CPU {1}% · {2} MB": [
+  "{0} · CPU {1}% · {2} MB",
+  "{0} · CPU {1}% · {2} MB"
+ ],
+ "Facturado este mes: {0}": [
+  "Billed this month: {0}",
+  "本月已开票：{0}"
+ ],
+ "Telemetría no disponible: {0}": [
+  "Telemetry unavailable: {0}",
+  "遥测数据不可用：{0}"
+ ],
+ "Uptime del host": [
+  "Host uptime",
+  "主机运行时间"
+ ],
+ "Latencia del motor": [
+  "Engine latency",
+  "引擎延迟"
+ ],
+ "sin dueño en SQL": [
+  "no owner in SQL",
+  "SQL 中无所有者"
+ ],
+ "{0} / {1} MB": [
+  "{0} / {1} MB",
+  "{0} / {1} MB"
+ ],
+ "Se detendrá {0}.": [
+  "{0} will be stopped.",
+  "将停止 {0}。"
+ ],
+ "Se eliminarán los contenedores y los datos de {0}. No se puede deshacer.": [
+  "The containers and data of {0} will be deleted. This can't be undone.",
+  "将删除 {0} 的容器和数据。此操作无法撤销。"
+ ],
+ "Se reiniciará {0} y los jugadores conectados se desconectarán.": [
+  "{0} will be restarted and connected players will be disconnected.",
+  "将重启 {0}，在线玩家将被断开连接。"
+ ],
+ "sin plan": [
+  "no plan",
+  "无套餐"
+ ],
+ "sin servidor": [
+  "no server",
+  "无服务器"
+ ],
+ "2FA": [
+  "2FA",
+  "2FA"
+ ],
+ "sin 2FA": [
+  "no 2FA",
+  "无 2FA"
+ ],
+ "passkey": [
+  "passkey",
+  "通行密钥"
+ ],
+ "Alta: {0}": [
+  "Joined: {0}",
+  "注册时间：{0}"
+ ],
+ "Cadena relacional": [
+  "Relational chain",
+  "关联链"
+ ],
+ "Seguridad y recuperación": [
+  "Security and recovery",
+  "安全与恢复"
+ ],
+ "passkeys registradas": [
+  "registered passkeys",
+  "已注册的通行密钥"
+ ],
+ "sin passkeys": [
+  "no passkeys",
+  "无通行密钥"
+ ],
+ "Enviar enlace de recuperación del 2FA": [
+  "Send 2FA recovery link",
+  "发送 2FA 恢复链接"
+ ],
+ "Enviar email de recovery": [
+  "Send recovery email",
+  "发送恢复邮件"
+ ],
+ "Soporte no puede desactivar el 2FA: el enlace llega solo al correo del cliente, sirve una vez, vence a los 30 minutos y lo canjea el propio cliente tras volver a iniciar sesión. Cada acción queda registrada en la auditoría.": [
+  "Support cannot turn off 2FA: the link goes only to the customer's email, works once, expires after 30 minutes and is redeemed by the customer after signing in again. Every action is recorded in the audit log.",
+  "客服无法关闭 2FA：链接只会发送到客户的邮箱，仅可使用一次，30 分钟后失效，并由客户本人重新登录后兑换。每项操作都会记录在审计日志中。"
+ ],
+ "+{0} h aplicadas a la suscripción.": [
+  "+{0} h applied to the subscription.",
+  "已为订阅增加 {0} 小时。"
+ ],
+ "Descargar factura PDF": [
+  "Download PDF invoice",
+  "下载 PDF 发票"
+ ],
+ "Monto (USD)": [
+  "Amount (USD)",
+  "金额（美元）"
+ ],
+ "transferencia": [
+  "transfer",
+  "转账"
+ ],
+ "tarjeta": [
+  "card",
+  "银行卡"
+ ],
+ "saldo": [
+  "balance",
+  "余额"
+ ],
+ "efectivo": [
+  "cash",
+  "现金"
+ ],
+ "Nota (opcional)": [
+  "Note (optional)",
+  "备注（选填）"
+ ],
+ "Confirmá solo después de ver el dinero acreditado en {0}. Activa el plan por su ciclo y aplica los límites al instante.": [
+  "Confirm only after seeing the money credited in {0}. It activates the plan for its cycle and applies the limits instantly.",
+  "请在确认 {0} 已到账后再确认。将按其周期激活套餐并立即应用限额。"
+ ],
+ "Monto esperado": [
+  "Expected amount",
+  "预期金额"
+ ],
+ "Monto a devolver (máx. {0})": [
+  "Amount to refund (max. {0})",
+  "退款金额（最多 {0}）"
+ ],
+ "El reembolso se registra en SQL Server. La devolución en la pasarela se hace desde su consola.": [
+  "The refund is recorded in SQL Server. The refund at the gateway is done from its console.",
+  "退款记录保存在 SQL Server 中。网关侧的退款需在其控制台中完成。"
+ ],
+ "{0} msg": [
+  "{0} msg",
+  "{0} 条消息"
+ ],
+ "· {0} msg": [
+  "· {0} msg",
+  "· {0} 条消息"
+ ],
+ "ticket #{0} · {1}": [
+  "ticket #{0} · {1}",
+  "工单 #{0} · {1}"
+ ],
+ "Exportar PDF": [
+  "Export PDF",
+  "导出 PDF"
+ ],
+ "Cerrar ticket": [
+  "Close ticket",
+  "关闭工单"
+ ],
+ "cerrado": [
+  "closed",
+  "已关闭"
+ ],
+ "Abrir ficha": [
+  "Open profile",
+  "打开档案"
+ ],
+ "Nodos del cliente": [
+  "Customer nodes",
+  "客户的节点"
+ ],
+ "Diagnosticar con Mine AI": [
+  "Diagnose with Mine AI",
+  "用 Mine AI 诊断"
+ ],
+ "El cliente no tiene nodos desplegados.": [
+  "The customer has no deployed nodes.",
+  "该客户没有已部署的节点。"
+ ],
+ "Diagnóstico de Mine AI": [
+  "Mine AI diagnosis",
+  "Mine AI 诊断"
+ ],
+ "Sin diagnósticos todavía.": [
+  "No diagnoses yet.",
+  "暂无诊断。"
+ ],
+ "Activo: video de YouTube. ID extraído: {0}": [
+  "Active: YouTube video. Extracted ID: {0}",
+  "已启用：YouTube 视频。提取的 ID：{0}"
+ ],
+ "Guardado. ID extraído: {0}. El login ya usa este video y lo conserva hasta que guardes otro link.": [
+  "Saved. Extracted ID: {0}. The login already uses this video and keeps it until you save another link.",
+  "已保存。提取的 ID：{0}。登录页已使用此视频，并会保留到您保存其他链接为止。"
+ ],
+ "MongoDB no disponible: {0}": [
+  "MongoDB unavailable: {0}",
+  "MongoDB 不可用：{0}"
+ ],
+ "Aplicar ({0})": [
+  "Apply ({0})",
+  "应用（{0}）"
+ ],
+ "Se aplicarán {0} cambios. {1}": [
+  "{0} changes will be applied. {1}",
+  "将应用 {0} 项更改。{1}"
+ ],
+ "En línea · {0} ms": [
+  "Online · {0} ms",
+  "在线 · {0} 毫秒"
+ ],
+ "El servidor todavía no ofrece este dato, por eso no se muestra nada simulado.": [
+  "The server doesn't provide this data yet, so nothing simulated is shown.",
+  "服务器尚未提供此数据，因此不会显示任何模拟内容。"
+ ],
+ "El contenedor mc-{0} está apagado ({1}).": [
+  "The container mc-{0} is off ({1}).",
+  "容器 mc-{0} 已关闭（{1}）。"
+ ],
+ "Nodo sin contenedor: {0}": [
+  "Node without container: {0}",
+  "节点无容器：{0}"
+ ],
+ "Nodo en Zona de Hielo: {0}": [
+  "Node in the Ice Zone: {0}",
+  "冰封区中的节点：{0}"
+ ],
+ "El disco del host está al {0}%.": [
+  "The host disk is at {0}%.",
+  "主机磁盘已使用 {0}%。"
+ ],
+ "RAM al {0}%.": [
+  "RAM at {0}%.",
+  "内存使用率 {0}%。"
+ ],
+ "No se pudieron leer la telemetría ni las estadísticas{0}.": [
+  "Could not read telemetry or statistics{0}.",
+  "无法读取遥测数据和统计信息{0}。"
+ ],
+ "Alertas activas": [
+  "Active alerts",
+  "活跃告警"
+ ],
+ "{0} críticas": [
+  "{0} critical",
+  "{0} 条严重"
+ ],
+ "Tickets abiertos": [
+  "Open tickets",
+  "未关闭的工单"
+ ],
+ "No disponible: {0}": [
+  "Unavailable: {0}",
+  "不可用：{0}"
+ ],
+ "Sesiones activas y estado de 2FA del staff: el servidor todavía no expone esos datos, por eso no se muestran.": [
+  "Active sessions and 2FA status of the staff: the server doesn't expose this data yet, so it isn't shown.",
+  "员工的活跃会话和 2FA 状态：服务器尚未提供这些数据，因此不予显示。"
+ ],
+ "Se enviará a todos los clientes conectados y al canal de Discord: «{0}»": [
+  "It will be sent to all connected customers and to the Discord channel: «{0}»",
+  "将发送给所有在线客户和 Discord 频道：「{0}」"
+ ],
+ "ID extraído: {0}": [
+  "Extracted ID: {0}",
+  "提取的 ID：{0}"
+ ],
+ "Purga completa: {0} imágenes, {1} MB liberados.": [
+  "Purge complete: {0} images, {1} MB freed.",
+  "清理完成：{0} 个镜像，释放 {1} MB。"
+ ],
+ "· paso 2 de 2": [
+  "· step 2 of 2",
+  "· 第 2 步（共 2 步）"
+ ],
+ "Escribe CONFIRMAR": [
+  "Type CONFIRMAR",
+  "请输入 CONFIRMAR"
+ ],
+ "No se pudo generar el PDF (HTTP": [
+  "Could not generate the PDF (HTTP",
+  "无法生成 PDF（HTTP"
+ ],
+ "No se pudo cargar Three.js.": [
+  "Could not load Three.js.",
+  "无法加载 Three.js。"
+ ],
+ "WebGL no está disponible en este navegador.": [
+  "WebGL is not available in this browser.",
+  "此浏览器不支持 WebGL。"
+ ],
+ "Suscripciones activas": [
+  "Active subscriptions",
+  "有效订阅"
+ ],
+ "Sin ingresos registrados.": [
+  "No revenue recorded.",
+  "暂无收入记录。"
+ ],
+ "Sin suscripciones activas.": [
+  "No active subscriptions.",
+  "暂无有效订阅。"
+ ],
+ "sin datos": [
+  "no data",
+  "无数据"
+ ],
+ "Sin nodos registrados": [
+  "No nodes registered",
+  "暂无已登记的节点"
+ ],
+ "Aún no hay servidores desplegados": [
+  "No servers deployed yet",
+  "尚无已部署的服务器"
+ ],
+ "CPU (carga / núcleos)": [
+  "CPU (load / cores)",
+  "CPU（负载 / 核心）"
+ ],
+ "Espiar RCON": [
+  "Spy on RCON",
+  "查看 RCON"
+ ],
+ "Descongelar": [
+  "Unfreeze",
+  "解冻"
+ ],
+ "Ningún nodo coincide con el filtro.": [
+  "No node matches the filter.",
+  "没有符合筛选条件的节点。"
+ ],
+ "No hay nodos desplegados.": [
+  "There are no deployed nodes.",
+  "没有已部署的节点。"
+ ],
+ "Descongelar cuenta": [
+  "Unfreeze account",
+  "解冻账户"
+ ],
+ "Se bloqueará la cuenta y se detendrán los contenedores de": [
+  "The account will be locked and the containers of",
+  "将锁定该账户并停止其容器："
+ ],
+ "Se reactivará la cuenta de": [
+  "The account of",
+  "将重新激活该账户："
+ ],
+ "Congelar": [
+  "Freeze",
+  "冻结"
+ ],
+ "Detener nodo": [
+  "Stop node",
+  "停止节点"
+ ],
+ "Eliminar nodo": [
+  "Delete node",
+  "删除节点"
+ ],
+ "Reiniciar nodo": [
+  "Restart node",
+  "重启节点"
+ ],
+ "Acción aplicada:": [
+  "Action applied:",
+  "已执行操作："
+ ],
+ "Contenedor": [
+  "Container",
+  "容器"
+ ],
+ "Ninguna cuenta coincide con los filtros.": [
+  "No account matches the filters.",
+  "没有符合筛选条件的账户。"
+ ],
+ "Aún no hay cuentas registradas.": [
+  "No accounts registered yet.",
+  "尚无已注册的账户。"
+ ],
+ "sin UID": [
+  "no UID",
+  "无 UID"
+ ],
+ "sin suscripción activa": [
+  "no active subscription",
+  "无有效订阅"
+ ],
+ "Tiene historial de pagos: solo se permite el borrado lógico para conservar la contabilidad.": [
+  "Has payment history: only logical deletion is allowed to preserve the accounting.",
+  "有付款记录：为保留会计数据，仅允许逻辑删除。"
+ ],
+ "Sin pagos: puede eliminarse físicamente (solo CEO).": [
+  "No payments: it can be physically deleted (CEO only).",
+  "无付款记录：可以彻底删除（仅限 CEO）。"
+ ],
+ "Borrado físico total": [
+  "Complete physical deletion",
+  "彻底删除全部数据"
+ ],
+ "Se enviará al correo registrado un enlace de un solo uso (vence a los 30 minutos) para que el cliente recupere su 2FA. Si ya había uno, se reemplaza.": [
+  "A one-time link (expires in 30 minutes) will be sent to the registered email so the customer can recover their 2FA. If there was one already, it is replaced.",
+  "将向注册邮箱发送一个一次性链接（30 分钟后失效），供客户恢复其 2FA。如已存在旧链接，将被替换。"
+ ],
+ "Se generará un enlace de restablecimiento y se enviará por correo.": [
+  "A reset link will be generated and sent by email.",
+  "将生成重置链接并通过邮件发送。"
+ ],
+ "Recovery de cuenta": [
+  "Account recovery",
+  "账户恢复"
+ ],
+ "Se notificará a": [
+  "It will notify",
+  "将通知"
+ ],
+ "Ejecutar": [
+  "Run",
+  "执行"
+ ],
+ "el correo NO se envió": [
+  "the email was NOT sent",
+  "邮件未发送"
+ ],
+ "Borrado físico": [
+  "Physical deletion",
+  "彻底删除"
+ ],
+ "Eliminar cuenta": [
+  "Delete account",
+  "删除账户"
+ ],
+ "Se borrará al cliente de SQL Server, MongoDB y Firebase. No se puede deshacer.": [
+  "The customer will be deleted from SQL Server, MongoDB and Firebase. This can't be undone.",
+  "将从 SQL Server、MongoDB 和 Firebase 中删除该客户。此操作无法撤销。"
+ ],
+ "La cuenta se desactiva y se detiene su infraestructura.": [
+  "The account is deactivated and its infrastructure is stopped.",
+  "账户将被停用，其基础设施也将停止。"
+ ],
+ "Ingresos totales": [
+  "Total revenue",
+  "总收入"
+ ],
+ "Facturado este mes": [
+  "Billed this month",
+  "本月已开票"
+ ],
+ "Total reembolsado": [
+  "Total refunded",
+  "退款总额"
+ ],
+ "Ticket promedio": [
+  "Average ticket",
+  "平均客单价"
+ ],
+ "Sin reembolsos registrados.": [
+  "No refunds recorded.",
+  "暂无退款记录。"
+ ],
+ "No hay pagos que coincidan.": [
+  "No payments match.",
+  "没有匹配的付款。"
+ ],
+ "Aún no hay pagos registrados.": [
+  "No payments recorded yet.",
+  "尚无付款记录。"
+ ],
+ "No hay clientes con suscripción activa.": [
+  "There are no customers with an active subscription.",
+  "没有拥有有效订阅的客户。"
+ ],
+ "Registrar pago": [
+  "Record payment",
+  "登记付款"
+ ],
+ "Ingresa un monto mayor a cero.": [
+  "Enter an amount greater than zero.",
+  "请输入大于零的金额。"
+ ],
+ "N° de operación en la pasarela": [
+  "Operation no. at the gateway",
+  "网关交易编号"
+ ],
+ "Confirmar y activar": [
+  "Confirm and activate",
+  "确认并激活"
+ ],
+ "Reembolsar": [
+  "Refund",
+  "退款"
+ ],
+ "Describe el motivo (mínimo 5 caracteres).": [
+  "Describe the reason (minimum 5 characters).",
+  "请说明原因（至少 5 个字符）。"
+ ],
+ "Staff": [
+  "Staff",
+  "员工"
+ ],
+ "No hay tickets en esta bandeja.": [
+  "There are no tickets in this tray.",
+  "此分类中没有工单。"
+ ],
+ "Sin mensajes.": [
+  "No messages.",
+  "暂无消息。"
+ ],
+ "Sin video: el login muestra la imagen de portada. Pegá un link de YouTube y guardalo; queda guardado en la base de datos hasta que lo cambies.": [
+  "No video: the login shows the cover image. Paste a YouTube link and save it; it stays saved in the database until you change it.",
+  "无视频：登录页显示封面图片。请粘贴 YouTube 链接并保存；它会一直保存在数据库中，直到您更改。"
+ ],
+ "Enlace no válido. Usá youtube.com/watch?v=…, youtu.be/…, youtube.com/embed/… o youtube-nocookie.com.": [
+  "Invalid link. Use youtube.com/watch?v=…, youtu.be/…, youtube.com/embed/… or youtube-nocookie.com.",
+  "链接无效。请使用 youtube.com/watch?v=…、youtu.be/…、youtube.com/embed/… 或 youtube-nocookie.com。"
+ ],
+ "Guardado sin video: el login muestra la imagen de portada.": [
+  "Saved without a video: the login shows the cover image.",
+  "已保存为无视频：登录页显示封面图片。"
+ ],
+ "Sin eventos registrados.": [
+  "No events recorded.",
+  "暂无事件记录。"
+ ],
+ "Cuentas de prueba (Faker y admin sembrado) sin pagos, con sus suscripciones y servidores. Borrado físico en SQL Server.": [
+  "Test accounts (Faker and seeded admin) without payments, with their subscriptions and servers. Physical deletion in SQL Server.",
+  "无付款记录的测试账户（Faker 和预置管理员），含其订阅和服务器。在 SQL Server 中彻底删除。"
+ ],
+ "Eventos de pruebas o de clientes y servidores que ya no existen. Eliminación definitiva.": [
+  "Test events or events of customers and servers that no longer exist. Permanent deletion.",
+  "测试事件，或已不存在的客户和服务器的事件。将永久删除。"
+ ],
+ "Sincronización y purga": [
+  "Synchronization and purge",
+  "同步与清理"
+ ],
+ "Nada que limpiar": [
+  "Nothing to clean up",
+  "无需清理"
+ ],
+ "No se pueden deshacer.": [
+  "They can't be undone.",
+  "这些操作无法撤销。"
+ ],
+ "Sin respuesta": [
+  "No response",
+  "无响应"
+ ],
+ "Solicitudes que esperan la decisión de la dirección.": [
+  "Requests waiting for management's decision.",
+  "等待管理层决定的申请。"
+ ],
+ "Registro de las aprobaciones y rechazos de la dirección.": [
+  "Record of management's approvals and rejections.",
+  "管理层的批准与拒绝记录。"
+ ],
+ "Respuestas predefinidas para los tickets.": [
+  "Predefined replies for tickets.",
+  "工单的预设回复。"
+ ],
+ "Pendiente de desarrollo en el servidor.": [
+  "Pending development on the server.",
+  "服务器端尚待开发。"
+ ],
+ "Reportes": [
+  "Reports",
+  "报表"
+ ],
+ "Exportación CSV en el navegador, con los datos que ya devuelve el servidor.": [
+  "CSV export in the browser, with the data the server already returns.",
+  "在浏览器中导出 CSV，使用服务器已返回的数据。"
+ ],
+ "Todas las cuentas con rol, estado, plan y seguridad.": [
+  "All accounts with role, status, plan and security.",
+  "所有账户及其角色、状态、套餐和安全信息。"
+ ],
+ "Libro mayor de pagos.": [
+  "Payments ledger.",
+  "付款总账。"
+ ],
+ "Reembolsos solicitados y su estado.": [
+  "Requested refunds and their status.",
+  "已申请的退款及其状态。"
+ ],
+ "Nodos": [
+  "Nodes",
+  "节点"
+ ],
+ "Estado actual de los nodos.": [
+  "Current status of the nodes.",
+  "节点的当前状态。"
+ ],
+ "Solo datos reales de SQL Server, MongoDB y la telemetría.": [
+  "Only real data from SQL Server, MongoDB and telemetry.",
+  "仅包含来自 SQL Server、MongoDB 和遥测的真实数据。"
+ ],
+ "Cargando…": [
+  "Loading…",
+  "加载中…"
+ ],
+ "Clientes": [
+  "Customers",
+  "客户"
+ ],
+ "Eventos de auditoría (24 h)": [
+  "Audit events (24 h)",
+  "审计事件（24 小时）"
+ ],
+ "El panel no pudo comunicarse con este servicio.": [
+  "The panel could not communicate with this service.",
+  "面板无法与此服务通信。"
+ ],
+ "sin estado": [
+  "no status",
+  "无状态"
+ ],
+ "El servidor figura registrado pero Docker no tiene su contenedor.": [
+  "The server is registered but Docker doesn't have its container.",
+  "该服务器已登记，但 Docker 中没有其容器。"
+ ],
+ "La cuenta del dueño está congelada.": [
+  "The owner's account is frozen.",
+  "所有者的账户已被冻结。"
+ ],
+ "Disco casi lleno": [
+  "Disk almost full",
+  "磁盘几乎已满"
+ ],
+ "Memoria del host alta": [
+  "High host memory",
+  "主机内存占用高"
+ ],
+ "Esperan una respuesta del equipo de soporte.": [
+  "They are waiting for a reply from the support team.",
+  "它们正在等待客服团队的回复。"
+ ],
+ "Cuentas congeladas por la dirección.": [
+  "Accounts frozen by management.",
+  "被管理层冻结的账户。"
+ ],
+ "Alertas calculadas con la telemetría y las estadísticas reales del servidor.": [
+  "Alerts calculated from the server's real telemetry and statistics.",
+  "根据服务器真实的遥测数据和统计信息计算的告警。"
+ ],
+ "telemetría en vivo": [
+  "live telemetry",
+  "实时遥测"
+ ],
+ "sin telemetría": [
+  "no telemetry",
+  "无遥测数据"
+ ],
+ "sin estadísticas": [
+  "no statistics",
+  "无统计数据"
+ ],
+ "Avisos": [
+  "Notices",
+  "提示"
+ ],
+ "Todo en orden: no hay nodos caídos, servicios sin respuesta ni tickets abiertos.": [
+  "All good: there are no down nodes, unresponsive services or open tickets.",
+  "一切正常：没有宕机节点、无响应的服务或未关闭的工单。"
+ ],
+ "se actualiza al abrir esta sección": [
+  "updates when this section is opened",
+  "打开此部分时更新"
+ ],
+ "Estado de los servicios, auditoría reciente y equipo con acceso al panel.": [
+  "Service status, recent audit and the team with access to the panel.",
+  "服务状态、近期审计以及有权访问面板的团队。"
+ ],
+ "La auditoría solo la ven ceo y admin.": [
+  "Only ceo and admin can see the audit.",
+  "只有 ceo 和 admin 可以查看审计。"
+ ],
+ "El equipo solo lo ven ceo y admin.": [
+  "Only ceo and admin can see the team.",
+  "只有 ceo 和 admin 可以查看团队。"
+ ],
+ "Servicios": [
+  "Services",
+  "服务"
+ ],
+ "Equipo con acceso": [
+  "Team with access",
+  "有访问权限的团队"
+ ],
+ "roles de staff": [
+  "staff roles",
+  "员工角色"
+ ],
+ "Auditoría reciente": [
+  "Recent audit",
+  "近期审计"
+ ],
+ "Sin datos para exportar.": [
+  "No data to export.",
+  "没有可导出的数据。"
+ ],
+ "dueño": [
+  "owner",
+  "所有者"
+ ],
+ "en línea": [
+  "online",
+  "在线"
+ ],
+ "Megáfono global": [
+  "Global megaphone",
+  "全局广播"
+ ],
+ "El ticket pasará a la bandeja de cerrados.": [
+  "The ticket will move to the closed tray.",
+  "该工单将移至已关闭分类。"
+ ],
+ "Recuperación del 2FA": [
+  "2FA recovery",
+  "2FA 恢复"
+ ],
+ "Soporte no puede desactivar el 2FA. Se enviará al correo registrado del cliente un enlace de un solo uso (vence a los 30 minutos) que él canjea tras volver a iniciar sesión.": [
+  "Support cannot turn off 2FA. A one-time link (expires in 30 minutes) will be sent to the customer's registered email, which they redeem after signing in again.",
+  "客服无法关闭 2FA。将向客户的注册邮箱发送一个一次性链接（30 分钟后失效），客户重新登录后兑换。"
+ ],
+ "Enviar enlace": [
+  "Send link",
+  "发送链接"
+ ],
+ "Enlace enviado al correo registrado del cliente.": [
+  "Link sent to the customer's registered email.",
+  "链接已发送至客户的注册邮箱。"
+ ],
+ "No se pudo enviar el correo. Probá de nuevo.": [
+  "The email could not be sent. Try again.",
+  "无法发送邮件。请重试。"
+ ],
+ "Se reiniciará el nodo del cliente y sus jugadores se desconectarán.": [
+  "The customer's node will be restarted and its players will be disconnected.",
+  "将重启客户的节点，其玩家将被断开连接。"
+ ],
+ "Analizando el log con Mine AI…": [
+  "Analyzing the log with Mine AI…",
+  "正在用 Mine AI 分析日志…"
+ ],
+ "Diagnóstico agregado al ticket.": [
+  "Diagnosis added to the ticket.",
+  "诊断已添加到工单。"
+ ],
+ "Se quita el video de YouTube: el login muestra la imagen de portada hasta que guardes otro link.": [
+  "The YouTube video is removed: the login shows the cover image until you save another link.",
+  "将移除 YouTube 视频：在您保存其他链接之前，登录页显示封面图片。"
+ ],
+ "Quitar": [
+  "Remove",
+  "移除"
+ ],
+ "Enlace no válido todavía.": [
+  "Link not valid yet.",
+  "链接尚未生效。"
+ ],
+ "Revocar rol": [
+  "Revoke role",
+  "撤销角色"
+ ],
+ "Revocar": [
+  "Revoke",
+  "撤销"
+ ],
+ "Se eliminarán imágenes sin etiqueta. No se tocan contenedores ni volúmenes.": [
+  "Untagged images will be deleted. Containers and volumes are not touched.",
+  "将删除无标签镜像。不会触碰容器和卷。"
+ ],
+ "Purgar": [
+  "Purge",
+  "清理"
+ ],
+ "Volver al panel de usuario": [
+  "Back to the user panel",
+  "返回用户面板"
+ ],
+ "Verifica tu código 2FA iniciando sesión de nuevo.": [
+  "Verify your 2FA code by signing in again.",
+  "请重新登录以验证您的 2FA 验证码。"
+ ],
+ "No se pudo validar tu sesión:": [
+  "Could not validate your session:",
+  "无法验证您的登录状态："
+ ],
+ "Tu correo no figura como verificado en Firebase, por eso no se te asignó el rol CEO.": [
+  "Your email is not listed as verified in Firebase, so you were not assigned the CEO role.",
+  "您的邮箱在 Firebase 中未显示为已验证，因此未被分配 CEO 角色。"
+ ],
+ "Tu cuenta no tiene permisos de staff.": [
+  "Your account does not have staff permissions.",
+  "您的账户没有员工权限。"
+ ],
+ "Clientes registrados (SQL)": [
+  "Registered customers (SQL)",
+  "已注册客户（SQL）"
+ ],
+ "MRR mensual": [
+  "Monthly MRR",
+  "月度经常性收入（MRR）"
+ ],
+ "Host: CPU": [
+  "Host: CPU",
+  "主机：CPU"
+ ],
+ "Disco /": [
+  "Disk /",
+  "磁盘 /"
+ ],
+ "{0} en Zona de Hielo": [
+  "{0} in the Ice Zone",
+  "{0} 个处于冰封区"
+ ],
+ "{0} con plan · {1} sin plan · {2} en hielo": [
+  "{0} with a plan · {1} without a plan · {2} frozen",
+  "{0} 个有套餐 · {1} 个无套餐 · {2} 个已冻结"
+ ],
+ "{0} sin respuesta": [
+  "{0} not responding",
+  "{0} 无响应"
+ ],
+ "Nodo detenido: {0}": [
+  "Node stopped: {0}",
+  "节点已停止：{0}"
+ ],
+ "Carga alta: {0}": [
+  "High load: {0}",
+  "高负载：{0}"
+ ],
+ "{0} ticket abierto": [
+  "{0} open ticket",
+  "{0} 个未关闭的工单"
+ ],
+ "{0} tickets abiertos": [
+  "{0} open tickets",
+  "{0} 个未关闭的工单"
+ ],
+ "{0} cuenta en Zona de Hielo": [
+  "{0} account in the Ice Zone",
+  "{0} 个账户处于冰封区"
+ ],
+ "{0} cuentas en Zona de Hielo": [
+  "{0} accounts in the Ice Zone",
+  "{0} 个账户处于冰封区"
+ ],
+ "ahora": [
+  "now",
+  "刚刚"
+ ],
+ "hace {0} min": [
+  "{0} min ago",
+  "{0} 分钟前"
+ ],
+ "hace {0} h": [
+  "{0} h ago",
+  "{0} 小时前"
+ ],
+ "hace {0} d": [
+  "{0} d ago",
+  "{0} 天前"
+ ],
+ "{0} eventos recientes": [
+  "{0} recent events",
+  "{0} 条近期事件"
+ ],
+ "{0} cerrados": [
+  "{0} closed",
+  "{0} 个已关闭"
+ ],
+ "Ver": [
+  "View",
+  "查看"
+ ],
+ "estado actual": [
+  "current status",
+  "当前状态"
+ ]
+}

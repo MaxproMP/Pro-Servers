@@ -73,3 +73,4 @@ frontend/prueba-canvas/
 
 # Auditoría local del bot arquitecto
 proservers-architect/data/
+__pycache__/

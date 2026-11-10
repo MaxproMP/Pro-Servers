@@ -1,0 +1,654 @@
+{
+ "El nombre solo admite letras, espacios, apóstrofos y guiones.": [
+  "The first name only allows letters, spaces, apostrophes and hyphens.",
+  "名字只能包含字母、空格、撇号和连字符。"
+ ],
+ "El apellido solo admite letras, espacios, apóstrofos y guiones.": [
+  "The last name only allows letters, spaces, apostrophes and hyphens.",
+  "姓氏只能包含字母、空格、撇号和连字符。"
+ ],
+ "El usuario lleva de 3 a 24 caracteres: letras minúsculas, números, punto o guion bajo.": [
+  "The username takes 3 to 24 characters: lowercase letters, numbers, dots or underscores.",
+  "用户名需为 3 到 24 个字符：小写字母、数字、点或下划线。"
+ ],
+ "Ese nombre de usuario ya está en uso.": [
+  "That username is already taken.",
+  "该用户名已被使用。"
+ ],
+ "Escribí el teléfono con código de área, por ejemplo +54 9 11 1234-5678.": [
+  "Enter the phone number with area code, for example +54 9 11 1234-5678.",
+  "请输入带区号的电话号码，例如 +54 9 11 1234-5678。"
+ ],
+ "Token Firebase inválido o expirado.": [
+  "Invalid or expired Firebase token.",
+  "Firebase 令牌无效或已过期。"
+ ],
+ "Acceso denegado: Se requiere rol de administrador": [
+  "Access denied: administrator role required",
+  "访问被拒绝：需要管理员角色"
+ ],
+ "Error de base de datos al autenticar al cliente.": [
+  "Database error while authenticating the customer.",
+  "验证客户时发生数据库错误。"
+ ],
+ "Tu cuenta está en Zona de Hielo. Contacta a soporte para reactivarla.": [
+  "Your account is in the Ice Zone. Contact support to reactivate it.",
+  "您的账户处于“冰封区”。请联系客服重新激活。"
+ ],
+ "Se requiere el código de verificación en dos pasos.": [
+  "The two-step verification code is required.",
+  "需要两步验证码。"
+ ],
+ "Este medio de pago todavía no está disponible.": [
+  "This payment method is not available yet.",
+  "此支付方式暂未开放。"
+ ],
+ "Error de configuración del cobro. Avisá a soporte.": [
+  "Payment configuration error. Let support know.",
+  "收款配置错误。请通知客服。"
+ ],
+ "Ese plan no está disponible.": [
+  "That plan is not available.",
+  "该套餐不可用。"
+ ],
+ "La pasarela no respondió. Probá de nuevo en unos minutos.": [
+  "The payment gateway did not respond. Try again in a few minutes.",
+  "支付网关没有响应。请几分钟后重试。"
+ ],
+ "Firma inválida.": [
+  "Invalid signature.",
+  "签名无效。"
+ ],
+ "Configuración de cobro inválida.": [
+  "Invalid payment configuration.",
+  "收款配置无效。"
+ ],
+ "No se pudo consultar el pago.": [
+  "Could not look up the payment.",
+  "无法查询该付款。"
+ ],
+ "Solo se pueden reembolsar pagos completados.": [
+  "Only completed payments can be refunded.",
+  "只能对已完成的付款进行退款。"
+ ],
+ "El plazo de reembolso de 30 días ha expirado.": [
+  "The 30-day refund period has expired.",
+  "30 天退款期限已过。"
+ ],
+ "El reembolso quedó registrado, pero no se pudo purgar la infraestructura.": [
+  "The refund was recorded, but the infrastructure could not be purged.",
+  "退款已登记，但无法清理基础设施。"
+ ],
+ "Falló la creación en Docker: {0}": [
+  "Creation in Docker failed: {0}",
+  "在 Docker 中创建失败：{0}"
+ ],
+ "No existe un usuario con ese correo. Debe haber iniciado sesión al menos una vez.": [
+  "No user exists with that email. They must have signed in at least once.",
+  "不存在使用该邮箱的用户。对方必须至少登录过一次。"
+ ],
+ "El CEO no puede cambiar de rol.": [
+  "The CEO cannot change role.",
+  "CEO 不能更改角色。"
+ ],
+ "Ese usuario no pertenece al staff.": [
+  "That user is not part of the staff.",
+  "该用户不属于员工。"
+ ],
+ "Error de base de datos al completar el registro.": [
+  "Database error while completing the registration.",
+  "完成注册时发生数据库错误。"
+ ],
+ "Cliente no registrado en la base de datos.": [
+  "Customer not registered in the database.",
+  "客户未在数据库中注册。"
+ ],
+ "Verificá tu email para activar la prueba gratis.": [
+  "Verify your email to activate the free trial.",
+  "请验证邮箱以激活免费试用。"
+ ],
+ "Tu cuenta ya usó la prueba gratis o tiene una suscripción.": [
+  "Your account has already used the free trial or has a subscription.",
+  "您的账户已使用过免费试用或已有订阅。"
+ ],
+ "No pudimos enviar el correo de verificación. Probá de nuevo en unos minutos.": [
+  "We couldn't send the verification email. Try again in a few minutes.",
+  "无法发送验证邮件。请几分钟后重试。"
+ ],
+ "Verificá tu email antes de desplegar un servidor.": [
+  "Verify your email before deploying a server.",
+  "部署服务器前请先验证邮箱。"
+ ],
+ "Solo el dueño del servidor puede hacer esto.": [
+  "Only the server owner can do this.",
+  "只有服务器所有者可以执行此操作。"
+ ],
+ "No tenés permiso para hacer esto en este servidor.": [
+  "You don't have permission to do this on this server.",
+  "您无权在此服务器上执行此操作。"
+ ],
+ "No tenés permisos sobre este servidor.": [
+  "You don't have permissions on this server.",
+  "您对此服务器没有权限。"
+ ],
+ "No se pudo enviar el código de vinculación": [
+  "Could not send the linking code",
+  "无法发送绑定验证码"
+ ],
+ "Cuenta no vinculada o no disponible.": [
+  "Account not linked or not available.",
+  "账户未绑定或不可用。"
+ ],
+ "No encontramos una cuenta activa con ese usuario o correo.": [
+  "We couldn't find an active account with that username or email.",
+  "未找到使用该用户名或邮箱的有效账户。"
+ ],
+ "Solo el dueño del servidor puede administrar el acceso compartido.": [
+  "Only the server owner can manage shared access.",
+  "只有服务器所有者可以管理共享访问。"
+ ],
+ "Ya sos el dueño de este servidor.": [
+  "You are already the owner of this server.",
+  "您已经是此服务器的所有者。"
+ ],
+ "Ese permiso es solo del dueño y no se puede conceder.": [
+  "That permission is owner-only and can't be granted.",
+  "该权限仅限所有者，无法授予。"
+ ],
+ "No se pudo iniciar sesión con esa llave.": [
+  "Could not sign in with that key.",
+  "无法使用该密钥登录。"
+ ],
+ "Mensaje enviado al equipo de soporte. Un administrador te responderá a la brevedad.": [
+  "Message sent to the support team. An administrator will reply to you shortly.",
+  "消息已发送给客服团队。管理员将尽快回复您。"
+ ],
+ "La calificación todavía no está disponible.": [
+  "Rating is not available yet.",
+  "评价功能暂未开放。"
+ ],
+ "Solo se puede calificar un ticket cerrado.": [
+  "Only a closed ticket can be rated.",
+  "只能评价已关闭的工单。"
+ ],
+ "Este ticket ya fue calificado.": [
+  "This ticket has already been rated.",
+  "此工单已被评价。"
+ ],
+ "El 2FA ya está activo.": [
+  "2FA is already on.",
+  "2FA 已启用。"
+ ],
+ "La configuración expiró. Vuelve a iniciar el proceso.": [
+  "The setup expired. Start the process again.",
+  "设置已过期。请重新开始。"
+ ],
+ "El 2FA no está activo.": [
+  "2FA is not on.",
+  "2FA 未启用。"
+ ],
+ "Código incorrecto.": [
+  "Incorrect code.",
+  "验证码错误。"
+ ],
+ "Por seguridad, volvé a iniciar sesión y probá de nuevo.": [
+  "For security, sign in again and try again.",
+  "出于安全考虑，请重新登录后再试。"
+ ],
+ "Tu cuenta no tiene la verificación en dos pasos activa.": [
+  "Your account does not have two-step verification on.",
+  "您的账户未启用两步验证。"
+ ],
+ "No pudimos enviar el correo. Probá de nuevo en unos minutos.": [
+  "We couldn't send the email. Try again in a few minutes.",
+  "无法发送邮件。请几分钟后重试。"
+ ],
+ "Para confirmar que sos vos, iniciá sesión de nuevo y abrí otra vez el enlace.": [
+  "To confirm it's you, sign in again and open the link once more.",
+  "为确认是您本人，请重新登录并再次打开该链接。"
+ ],
+ "Este enlace no es válido, venció o ya se usó. Pedí uno nuevo.": [
+  "This link is not valid, has expired or was already used. Request a new one.",
+  "此链接无效、已过期或已被使用。请重新申请。"
+ ],
+ "El código de respaldo tiene el formato 1234-5678.": [
+  "The backup code has the format 1234-5678.",
+  "备用验证码的格式为 1234-5678。"
+ ],
+ "Ese código de respaldo ya se usó.": [
+  "That backup code was already used.",
+  "该备用验证码已被使用。"
+ ],
+ "Código de respaldo incorrecto.": [
+  "Incorrect backup code.",
+  "备用验证码错误。"
+ ],
+ "Ese código ya se usó. Esperá el siguiente.": [
+  "That code was already used. Wait for the next one.",
+  "该验证码已被使用。请等待下一个。"
+ ],
+ "Demasiados intentos fallidos. Probá de nuevo en {0}": [
+  "Too many failed attempts. Try again in {0}",
+  "失败次数过多。请在 {0} 后重试"
+ ],
+ "El rol soporte solo puede iniciar o reiniciar nodos.": [
+  "The support role can only start or restart nodes.",
+  "客服角色只能启动或重启节点。"
+ ],
+ "Solo el CEO puede cambiar roles.": [
+  "Only the CEO can change roles.",
+  "只有 CEO 可以更改角色。"
+ ],
+ "El rol del CEO no se puede modificar.": [
+  "The CEO's role can't be modified.",
+  "无法修改 CEO 的角色。"
+ ],
+ "Solo el CEO puede editar su propia cuenta.": [
+  "Only the CEO can edit their own account.",
+  "只有 CEO 可以编辑自己的账户。"
+ ],
+ "El cliente no tiene una suscripción activa.": [
+  "The customer has no active subscription.",
+  "该客户没有有效订阅。"
+ ],
+ "No se puede congelar al CEO.": [
+  "The CEO can't be frozen.",
+  "无法冻结 CEO。"
+ ],
+ "Soporte no puede desactivar el 2FA de una cuenta. Enviá al usuario el enlace de recuperación: lo usa él, con su inicio de sesión.": [
+  "Support cannot turn off an account's 2FA. Send the user the recovery link: they use it themselves, with their own sign-in.",
+  "客服无法关闭账户的 2FA。请向用户发送恢复链接：由用户本人通过自己的登录来使用。"
+ ],
+ "Solo el CEO puede recuperar su propia cuenta.": [
+  "Only the CEO can recover their own account.",
+  "只有 CEO 可以恢复自己的账户。"
+ ],
+ "Esta cuenta no tiene el 2FA activo.": [
+  "This account does not have 2FA on.",
+  "此账户未启用 2FA。"
+ ],
+ "No se puede eliminar al CEO.": [
+  "The CEO can't be deleted.",
+  "无法删除 CEO。"
+ ],
+ "Solo el CEO puede realizar un borrado físico.": [
+  "Only the CEO can perform a physical deletion.",
+  "只有 CEO 可以执行彻底删除。"
+ ],
+ "El cliente tiene historial de pagos: se conservó por integridad contable.": [
+  "The customer has payment history: it was kept for accounting integrity.",
+  "该客户有付款记录：为保证会计数据完整而予以保留。"
+ ],
+ "Eliminación lógica.": [
+  "Logical deletion.",
+  "逻辑删除。"
+ ],
+ "Solo se confirman pagos pendientes.": [
+  "Only pending payments can be confirmed.",
+  "只能确认待处理的付款。"
+ ],
+ "El reembolso no puede superar el pago original.": [
+  "The refund can't exceed the original payment.",
+  "退款金额不能超过原付款金额。"
+ ],
+ "Reembolso registrado en SQL Server. La devolución en la pasarela debe hacerse en su consola.": [
+  "Refund recorded in SQL Server. The refund at the gateway must be done in its console.",
+  "退款已记录在 SQL Server 中。网关侧的退款需在其控制台中完成。"
+ ],
+ "Telemetría no disponible.": [
+  "Telemetry unavailable.",
+  "遥测数据不可用。"
+ ],
+ "El demonio Node no responde.": [
+  "The Node daemon is not responding.",
+  "Node 守护进程没有响应。"
+ ],
+ "Llegaste al máximo de llaves de acceso. Eliminá una para agregar otra.": [
+  "You've reached the maximum number of passkeys. Delete one to add another.",
+  "已达到通行密钥数量上限。请删除一个后再添加。"
+ ],
+ "La operación venció. Volvé a intentarlo.": [
+  "The operation expired. Try again.",
+  "操作已超时。请重试。"
+ ],
+ "No se pudo verificar la llave de acceso.": [
+  "Could not verify the passkey.",
+  "无法验证通行密钥。"
+ ],
+ "Esa llave de acceso ya está registrada.": [
+  "That passkey is already registered.",
+  "该通行密钥已被注册。"
+ ],
+ "No reconocemos esa llave de acceso.": [
+  "We don't recognize that passkey.",
+  "无法识别该通行密钥。"
+ ],
+ "No se pudo enviar el comprobante de pago": [
+  "Could not send the payment receipt",
+  "无法发送付款凭证"
+ ],
+ "No se pudo verificar la cuenta de Mercado Pago.": [
+  "Could not verify the Mercado Pago account.",
+  "无法验证 Mercado Pago 账户。"
+ ],
+ "Mercado Pago no devolvió la URL del checkout.": [
+  "Mercado Pago did not return the checkout URL.",
+  "Mercado Pago 未返回结账页面地址。"
+ ],
+ "Token inválido o expirado": [
+  "Invalid or expired token",
+  "令牌无效或已过期"
+ ],
+ "Deploy interrumpido por reinicio del demonio.": [
+  "Deployment interrupted by a daemon restart.",
+  "部署因守护进程重启而中断。"
+ ],
+ "Acceso denegado. Solo Laravel puede dar órdenes.": [
+  "Access denied. Only Laravel can give orders.",
+  "访问被拒绝。只有 Laravel 可以下达指令。"
+ ],
+ "Demasiadas solicitudes. Esperá un minuto.": [
+  "Too many requests. Wait a minute.",
+  "请求过多。请等待一分钟。"
+ ],
+ "Límite de despliegues alcanzado. Probá en unos minutos.": [
+  "Deployment limit reached. Try again in a few minutes.",
+  "已达到部署次数上限。请几分钟后重试。"
+ ],
+ "Edición inválida.": [
+  "Invalid edition.",
+  "版本类型无效。"
+ ],
+ "Motor no soportado para esta edición.": [
+  "Engine not supported for this edition.",
+  "此版本类型不支持该引擎。"
+ ],
+ "Versión inválida.": [
+  "Invalid version.",
+  "游戏版本无效。"
+ ],
+ "El nombre debe tener entre 3 y 32 caracteres (letras, números, espacios, _ . -).": [
+  "The name must be between 3 and 32 characters (letters, numbers, spaces, _ . -).",
+  "名称需为 3 到 32 个字符（字母、数字、空格、_ . -）。"
+ ],
+ "El MOTD admite hasta 59 caracteres en una sola línea.": [
+  "The MOTD allows up to 59 characters on a single line.",
+  "MOTD 最多 59 个字符，且只能为一行。"
+ ],
+ "Modpack de CurseForge inválido.": [
+  "Invalid CurseForge modpack.",
+  "CurseForge 整合包无效。"
+ ],
+ "Archivo de CurseForge inválido.": [
+  "Invalid CurseForge file.",
+  "CurseForge 文件无效。"
+ ],
+ "Modpack de Modrinth inválido.": [
+  "Invalid Modrinth modpack.",
+  "Modrinth 整合包无效。"
+ ],
+ "Versión de Modrinth inválida.": [
+  "Invalid Modrinth version.",
+  "Modrinth 版本无效。"
+ ],
+ "Solo se aceptan enlaces HTTPS.": [
+  "Only HTTPS links are accepted.",
+  "仅接受 HTTPS 链接。"
+ ],
+ "La URL no puede incluir credenciales.": [
+  "The URL can't include credentials.",
+  "URL 不能包含凭据。"
+ ],
+ "Solo se acepta el puerto 443.": [
+  "Only port 443 is accepted.",
+  "仅接受 443 端口。"
+ ],
+ "No se pudo resolver el dominio.": [
+  "The domain could not be resolved.",
+  "无法解析该域名。"
+ ],
+ "El destino apunta a una red privada.": [
+  "The destination points to a private network.",
+  "目标地址指向私有网络。"
+ ],
+ "El enlace no respondió.": [
+  "The link did not respond.",
+  "该链接没有响应。"
+ ],
+ "El archivo debe ser un .zip.": [
+  "The file must be a .zip.",
+  "文件必须是 .zip。"
+ ],
+ "El archivo supera el máximo de 2 GB.": [
+  "The file exceeds the 2 GB maximum.",
+  "文件超过了 2 GB 上限。"
+ ],
+ "La cuenta está en Zona de Hielo.": [
+  "The account is in the Ice Zone.",
+  "该账户处于冰封区。"
+ ],
+ "El contenedor no existe.": [
+  "The container does not exist.",
+  "容器不存在。"
+ ],
+ "Error en la acción: {0}": [
+  "Error in the action: {0}",
+  "操作出错：{0}"
+ ],
+ "El mensaje es obligatorio (máx. 500 caracteres).": [
+  "The message is required (max. 500 characters).",
+  "消息为必填项（最多 500 个字符）。"
+ ],
+ "La instalación por URL es solo para Java.": [
+  "Installation by URL is only for Java.",
+  "通过 URL 安装仅适用于 Java 版。"
+ ],
+ "No hay puertos disponibles. Contactá a soporte.": [
+  "No ports available. Contact support.",
+  "没有可用端口。请联系客服。"
+ ],
+ "¡Servidor desplegado con éxito!": [
+  "Server deployed successfully!",
+  "服务器部署成功！"
+ ],
+ "Error en el deploy": [
+  "Error in the deployment",
+  "部署出错"
+ ],
+ "El deploy falló.": [
+  "The deployment failed.",
+  "部署失败。"
+ ],
+ "El despliegue se interrumpió. Elimina este servidor y créalo de nuevo.": [
+  "The deployment was interrupted. Delete this server and create it again.",
+  "部署已中断。请删除此服务器并重新创建。"
+ ],
+ "Tu cuenta está en Zona de Hielo. Contacta a soporte.": [
+  "Your account is in the Ice Zone. Contact support.",
+  "您的账户处于“冰封区”。请联系客服。"
+ ],
+ "El contenedor del servidor no existe.": [
+  "The server's container does not exist.",
+  "服务器的容器不存在。"
+ ],
+ "Comando inválido (una línea, hasta 300 caracteres).": [
+  "Invalid command (one line, up to 300 characters).",
+  "指令无效（单行，最多 300 个字符）。"
+ ],
+ "El servidor está detenido. Inicialo para usar la consola.": [
+  "The server is stopped. Start it to use the console.",
+  "服务器已停止。请先启动它才能使用控制台。"
+ ],
+ "El contenedor no existe. Volvé a desplegar el servidor.": [
+  "The container does not exist. Deploy the server again.",
+  "容器不存在。请重新部署服务器。"
+ ],
+ "Tu cuenta está en Zona de Hielo. Contactá a soporte.": [
+  "Your account is in the Ice Zone. Contact support.",
+  "您的账户处于“冰封区”。请联系客服。"
+ ],
+ "Necesitás un plan activo para cambiar la configuración.": [
+  "You need an active plan to change the settings.",
+  "您需要有效套餐才能更改设置。"
+ ],
+ "Ya hay un cambio en curso en este servidor.": [
+  "There is already a change in progress on this server.",
+  "此服务器上已有更改正在进行。"
+ ],
+ "No se pudo aplicar la configuración: {0}": [
+  "Could not apply the settings: {0}",
+  "无法应用设置：{0}"
+ ],
+ "El servidor todavía no generó registros. Encendelo y volvé a analizar.": [
+  "The server hasn't generated logs yet. Start it and analyze again.",
+  "服务器尚未生成日志。请启动它后再次分析。"
+ ],
+ "La API de CurseForge devolvió un formato no válido (Revisá tu API Key).": [
+  "The CurseForge API returned an invalid format (check your API Key).",
+  "CurseForge API 返回了无效格式（请检查您的 API Key）。"
+ ],
+ "Error al interpretar la respuesta de CurseForge.": [
+  "Error interpreting the CurseForge response.",
+  "解析 CurseForge 响应时出错。"
+ ],
+ "Orden recibida por el demonio. La operación queda encolada.": [
+  "Order received by the daemon. The operation is queued.",
+  "守护进程已收到指令。操作已排队。"
+ ],
+ "Ya hay una operación de red en curso.": [
+  "There is already a network operation in progress.",
+  "已有网络操作正在进行。"
+ ],
+ "El agente de red no existe. Usá \"Regenerar agente\".": [
+  "The network agent does not exist. Use \"Regenerate agent\".",
+  "网络代理不存在。请使用“重新生成代理”。"
+ ],
+ "Aguardando inicialización del túnel...": [
+  "Waiting for the tunnel to initialize...",
+  "正在等待隧道初始化..."
+ ],
+ "Tu acceso a este servidor cambió. Volvé a entrar.": [
+  "Your access to this server changed. Sign back in.",
+  "您对此服务器的访问权限已变更。请重新进入。"
+ ],
+ "No tenés permisos para ver este servidor.": [
+  "You don't have permission to view this server.",
+  "您无权查看此服务器。"
+ ],
+ "Acción inválida.": [
+  "Invalid action.",
+  "操作无效。"
+ ],
+ "Demasiadas acciones seguidas. Esperá un minuto.": [
+  "Too many actions in a row. Wait a minute.",
+  "连续操作过多。请等待一分钟。"
+ ],
+ "Bedrock no admite /op desde acá.": [
+  "Bedrock doesn't support /op from here.",
+  "基岩版不支持从这里使用 /op。"
+ ],
+ "El servidor está detenido. Iniciálo primero.": [
+  "The server is stopped. Start it first.",
+  "服务器已停止。请先启动它。"
+ ],
+ "No se pudo completar la acción.": [
+  "The action could not be completed.",
+  "无法完成操作。"
+ ],
+ "El MOTD admite de 1 a 59 caracteres en una sola línea.": [
+  "The MOTD allows 1 to 59 characters on a single line.",
+  "MOTD 需为 1 到 59 个字符，且只能为一行。"
+ ],
+ "En un modpack la versión la define el propio pack.": [
+  "In a modpack the version is defined by the pack itself.",
+  "使用整合包时，版本由整合包自身决定。"
+ ],
+ "Dificultad inválida.": [
+  "Invalid difficulty.",
+  "难度无效。"
+ ],
+ "Modo de juego inválido.": [
+  "Invalid game mode.",
+  "游戏模式无效。"
+ ],
+ "La distancia de renderizado va de 4 a 16 chunks.": [
+  "The render distance ranges from 4 to 16 chunks.",
+  "渲染距离范围为 4 到 16 个区块。"
+ ],
+ "Ruta inválida.": [
+  "Invalid path.",
+  "路径无效。"
+ ],
+ "Nombre de archivo inválido.": [
+  "Invalid file name.",
+  "文件名无效。"
+ ],
+ "No es una carpeta.": [
+  "It is not a folder.",
+  "这不是文件夹。"
+ ],
+ "No es un archivo.": [
+  "It is not a file.",
+  "这不是文件。"
+ ],
+ "El archivo supera 1 MB: descargalo para editarlo.": [
+  "The file exceeds 1 MB: download it to edit it.",
+  "文件超过 1 MB：请下载后再编辑。"
+ ],
+ "Es un archivo binario: no se puede editar en el navegador.": [
+  "It is a binary file: it can't be edited in the browser.",
+  "这是二进制文件：无法在浏览器中编辑。"
+ ],
+ "Contenido inválido.": [
+  "Invalid content.",
+  "内容无效。"
+ ],
+ "El archivo está vacío.": [
+  "The file is empty.",
+  "文件为空。"
+ ],
+ "El destino no es una carpeta.": [
+  "The destination is not a folder.",
+  "目标不是文件夹。"
+ ],
+ "Nombre inválido.": [
+  "Invalid name.",
+  "名称无效。"
+ ],
+ "No se puede mover la raíz.": [
+  "The root can't be moved.",
+  "无法移动根目录。"
+ ],
+ "Ya existe un archivo con ese nombre.": [
+  "A file with that name already exists.",
+  "已存在同名文件。"
+ ],
+ "No se puede borrar la raíz del servidor.": [
+  "The server root can't be deleted.",
+  "无法删除服务器根目录。"
+ ],
+ "Solo se descargan archivos.": [
+  "Only files can be downloaded.",
+  "只能下载文件。"
+ ],
+ "Mine AI no está configurada en el servidor.": [
+  "Mine AI is not configured on the server.",
+  "服务器上未配置 Mine AI。"
+ ],
+ "Groq rechazó el diagnóstico.": [
+  "Groq rejected the diagnosis.",
+  "Groq 拒绝了此次诊断。"
+ ],
+ "Mine AI tardó demasiado en responder. Probá de nuevo.": [
+  "Mine AI took too long to respond. Try again.",
+  "Mine AI 响应时间过长。请重试。"
+ ],
+ "Mine AI devolvió una respuesta ilegible.": [
+  "Mine AI returned an unreadable response.",
+  "Mine AI 返回了无法读取的响应。"
+ ],
+ "Sin conclusión.": [
+  "No conclusion.",
+  "无结论。"
+ ]
+}

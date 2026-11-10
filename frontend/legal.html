@@ -2,6 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<script src="/assets/proservers-i18n.js?v=1"></script>
+<link rel="stylesheet" href="/assets/proservers-consent.css?v=1">
+<script src="/assets/proservers-consent.js?v=1" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Legal · ProServers</title>
 <meta name="description" content="Términos de servicio, política de privacidad, licencia (EULA) y Botón de Arrepentimiento de ProServers.">
@@ -47,6 +50,8 @@ h1{font-size:clamp(30px,4vw,44px);line-height:1.1;letter-spacing:-.03em;font-wei
 .regret p{color:#fde68a}
 .regret .btn{margin-top:14px}
 .id{display:grid;gap:6px;margin-top:10px;font-size:14px;color:var(--mu)}
+.legal-trad{display:none}
+html:not([lang^="es"]) .legal-trad{display:block;margin:14px 0 0;padding:12px 14px;border:1px solid rgba(245,158,11,.4);background:rgba(245,158,11,.07);border-radius:10px;color:#fcd34d;font-size:14px}
 </style>
 </head>
 <body>
@@ -68,6 +73,7 @@ h1{font-size:clamp(30px,4vw,44px);line-height:1.1;letter-spacing:-.03em;font-wei
   <article class="doc">
     <h1>Términos de servicio, privacidad y licencia</h1>
     <p class="meta">Documento Legal Maestro · Versión 1.0 (agosto de 2026) · professional-servers.com.ar</p>
+    <p class="legal-trad" role="note">Esta versión es una traducción de cortesía. Ante cualquier diferencia o duda de interpretación, prevalece la versión original en español.</p>
     <p>El presente documento constituye un acuerdo legal y vinculante entre el usuario (en adelante, el "Cliente") y ProServers (en adelante, la "Plataforma" o el "Servicio"). Al registrarse, acceder o utilizar nuestro servicio, el Cliente acepta la totalidad de las cláusulas aquí expuestas.</p>
 
     <section id="eula">
@@ -111,7 +117,15 @@ h1{font-size:clamp(30px,4vw,44px);line-height:1.1;letter-spacing:-.03em;font-wei
       <p>Al usar "Analizar registros" de Mine AI, el Cliente consiente que un fragmento de los registros recientes de su consola sea procesado de forma temporal y automatizada por la API de un proveedor externo (Groq) con el único fin de diagnosticar errores técnicos.</p>
       <h3>3.3. Copias de seguridad en la nube</h3>
       <p>Si en el futuro vinculás Google Drive u OneDrive para automatizar copias, ProServers solicitará únicamente permisos de escritura sobre los archivos que cree, no tendrá acceso de lectura a tus documentos y usará el acceso solo para depositar los .zip de la copia.</p>
-      <h3>3.4. Compartición y retención</h3>
+      <h3>3.4. Cookies y almacenamiento local</h3>
+      <p>ProServers no usa cookies de publicidad ni de seguimiento. Usamos almacenamiento propio y mínimo, que podés gestionar en cualquier momento desde "Gestionar cookies", en el pie de página:</p>
+      <ul>
+        <li><b>Necesarias (siempre activas):</b> mantienen tu sesión iniciada (Firebase Authentication), protegen el sitio contra abusos (Cloudflare) y guardan tu elección de cookies (cookie propia "ps_consent", 180 días).</li>
+        <li><b>Preferencias (con tu permiso):</b> tu idioma y el estado de los menús del panel. Si las rechazás, el idioma vale solo durante la sesión.</li>
+        <li><b>Contenido de terceros (con tu permiso):</b> el video de YouTube del fondo de la pantalla de ingreso; YouTube puede guardar sus propias cookies.</li>
+        <li><b>Analíticas:</b> hoy no usamos herramientas de análisis. Si las incorporamos, solo se activarán con tu permiso.</li>
+      </ul>
+      <h3>3.5. Compartición y retención</h3>
       <p>No vendemos ni comercializamos datos personales. La información se conserva mientras la cuenta esté activa. Ante una suspensión mayor a 30 días, los archivos del servidor se purgan de nuestros discos.</p>
     </section>
 

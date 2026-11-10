@@ -1130,7 +1130,7 @@ app.post('/api/server/mine-ai', exigirPremium, async (req, res) => {
         const logText = logBuffer.toString('utf8').slice(-30000);
         if (!logText.trim()) return res.json({ success: true, analysis: { mensaje: 'El servidor todavía no generó registros. Encendelo y volvé a analizar.', paso_a_paso: [] } });
 
-        const r = await mineAi.diagnosticar(logText);
+        const r = await mineAi.diagnosticar(logText, { idioma: mineAi.idiomaValido(req.body?.lang) });
         if (!r.ok) return res.status(r.status).json({ success: false, error: r.error });
         const analysis = r.analysis;
         void registrarAuditoria('mine-ai.diagnosis.completed', req.user.uid, serverId, {

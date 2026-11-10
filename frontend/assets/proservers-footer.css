@@ -41,4 +41,12 @@
 .psf-regret:hover { background: rgba(245, 158, 11, .14); }
 .psf-mega { font-weight: 800; letter-spacing: -.05em; font-size: clamp(44px, 12vw, 168px); line-height: .8; text-align: center; color: transparent; -webkit-text-stroke: 1px rgba(255, 255, 255, .07); user-select: none; white-space: nowrap; overflow: hidden; padding-top: 4px; }
 .psf.psf-compact .psf-grid, .psf.psf-compact .psf-mega { display: none; }
+.psf-tools { display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.psf-cookies { appearance: none; background: none; border: 0; padding: 0; font: inherit; color: var(--psf-mu); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.psf-cookies:hover { color: var(--psf-tx); }
+.psf-lang { display: inline-flex; align-items: center; gap: 8px; color: var(--psf-mu); }
+.psf-lang select { appearance: none; font: inherit; color: var(--psf-tx); background: rgba(255, 255, 255, .04) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%239aa2b5' stroke-width='1.6'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center; border: 1px solid var(--psf-bd); border-radius: 8px; padding: 6px 28px 6px 10px; cursor: pointer; }
+.psf-lang select:hover { border-color: rgba(255, 255, 255, .22); }
+.psf-lang select option { background: #0B0D13; color: #e8eaf0; }
+.psf-cookies:focus-visible, .psf-lang select:focus-visible { outline: 2px solid var(--psf-ok); outline-offset: 3px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { .psf * { transition: none !important; } }

@@ -2,6 +2,9 @@
 <html lang="es" class="pg-admin">
 <head>
 <meta charset="utf-8">
+<script src="/assets/proservers-i18n.js?v=1"></script>
+<link rel="stylesheet" href="/assets/proservers-consent.css?v=1">
+<script src="/assets/proservers-consent.js?v=1" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ProServers Panel Admin</title>
 <link rel="icon" href="/img/favicon.ico">
@@ -358,6 +361,7 @@ pre.log{background:#000;border:1px solid var(--bd);border-radius:8px;padding:8px
         <div class="row" style="align-items:flex-end"><label class="f" style="flex:1;min-width:240px">Video de fondo del login (link de YouTube)<input id="vid-in" maxlength="255" autocomplete="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=..."></label>
           <button class="btn pri" id="vid-save">Guardar video</button><button class="btn ghost" id="vid-local">Quitar video</button></div>
         <p class="sub" id="vid-msg" role="status" style="margin-top:8px"></p>
+        <p class="sub" id="vid-consent" hidden style="margin-top:12px">La vista previa es contenido de YouTube (un tercero). Activá "Contenido de terceros" en <a href="#" data-ps-cookies>Gestionar cookies</a> para verla.</p>
         <div id="vid-box" style="margin-top:12px;max-width:440px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;display:none"><iframe id="vid-prev" title="Vista previa del video de portada" style="width:100%;height:100%;border:0" allow="encrypted-media" loading="lazy"></iframe></div>
       </div>
       <div class="card span5" id="c-staff"><div class="chd"><h2>Staff y permisos</h2></div>
@@ -408,10 +412,10 @@ const CEO_EMAIL = 'rodasmaximo51@gmail.com';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const num = (n, d = 0) => Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const num = (n, d = 0) => Number(n || 0).toLocaleString((window.PSI18N?.locale || 'es-AR'), { minimumFractionDigits: d, maximumFractionDigits: d });
 const money = (n) => 'USD ' + num(n, 2);
-const fdate = (iso) => iso ? new Date(iso).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
-const fday = (iso) => iso ? new Date(iso).toLocaleDateString('es-AR') : '—';
+const fdate = (iso) => iso ? new Date(iso).toLocaleString((window.PSI18N?.locale || 'es-AR'), { dateStyle: 'short', timeStyle: 'short' }) : '—';
+const fday = (iso) => iso ? new Date(iso).toLocaleDateString((window.PSI18N?.locale || 'es-AR')) : '—';
 const uptime = (s) => { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (d ? d + 'd ' : '') + h + 'h ' + m + 'm'; };
 const S = { role: '', mod: 'm1', live: null, stats: null, clients: [], plans: [], acct: null, tickets: [], ticket: null, hist: { t: [], cpu: [], ram: [], nodes: [] }, charts: {}, timers: {}, fleet: { q: '', state: '' } };
 const isAdmin = () => ['ceo', 'admin'].includes(S.role);
@@ -618,7 +622,7 @@ async function loadLive() {
   try { S.live = await api('GET', '/telemetry'); S.liveErr = null; } catch (e) { S.live = null; S.liveErr = e.message; }
   const h = S.live?.host;
   if (h) {
-    const H = S.hist; H.t.push(new Date().toLocaleTimeString('es-AR')); H.cpu.push(h.cpuPct); H.ram.push(h.ramPct);
+    const H = S.hist; H.t.push(new Date().toLocaleTimeString((window.PSI18N?.locale || 'es-AR'))); H.cpu.push(h.cpuPct); H.ram.push(h.ramPct);
     H.nodes.push(S.live.servers.filter(s => s.isRunning).length);
     for (const k of ['t', 'cpu', 'ram', 'nodes']) if (H[k].length > 60) H[k].shift();
   }
@@ -915,9 +919,13 @@ function idYoutube(texto) {
   return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
 }
 function pintarVideo(id) {
-  $('#vid-box').style.display = id ? '' : 'none';
-  $('#vid-prev').src = id ? `https://www.youtube-nocookie.com/embed/${id}?controls=0&mute=1&rel=0&modestbranding=1` : 'about:blank';
+  S.vid = id || null;
+  const ok = !!window.PSConsent?.has('media');
+  $('#vid-box').style.display = id && ok ? '' : 'none';
+  $('#vid-consent').hidden = !(id && !ok);
+  $('#vid-prev').src = id && ok ? `https://www.youtube-nocookie.com/embed/${id}?controls=0&mute=1&rel=0&modestbranding=1` : 'about:blank';
 }
+document.addEventListener('ps:consent', () => { if ('vid' in S) pintarVideo(S.vid); });
 async function loadVideo() {
   if (!isAdmin()) return;
   const d = await fetch('/api/settings/video', { headers: { Accept: 'application/json' } }).then(r => r.ok ? r.json() : null).catch(() => null);
@@ -991,7 +999,7 @@ function bindMenu() {
   let st = {}; try { st = JSON.parse(localStorage.getItem(MENU_KEY) || '{}') || {}; } catch (e) { st = {}; }
   $$('#side .sec').forEach(sec => {
     const key = sec.dataset.key, btn = $('.sec-head', sec);
-    const set = (open) => { sec.dataset.open = String(open); btn.setAttribute('aria-expanded', String(open)); st[key] = open; try { localStorage.setItem(MENU_KEY, JSON.stringify(st)); } catch (e) {} };
+    const set = (open) => { sec.dataset.open = String(open); btn.setAttribute('aria-expanded', String(open)); st[key] = open; try { if (window.PSConsent?.has('pref')) localStorage.setItem(MENU_KEY, JSON.stringify(st)); } catch (e) {} };
     if (key in st) { sec.dataset.open = String(!!st[key]); btn.setAttribute('aria-expanded', String(!!st[key])); }
     btn.addEventListener('click', () => set(sec.dataset.open !== 'true'));
   });
@@ -1019,7 +1027,7 @@ function paintNodeFoot() {
   $('#nf-ping').textContent = p ? (p.ok ? `En línea · ${p.ms} ms` : 'Sin respuesta') : 'Sin datos';
   $('#nf-on').textContent = sv ? (sv.length ? `${on} / ${sv.length}` : 'Sin nodos registrados') : 'Sin datos';
   $('#nf-off').textContent = sv ? (sv.length ? String(sv.length - on) : '—') : 'Sin datos';
-  $('#nf-t').textContent = p ? p.at.toLocaleTimeString('es-AR') : 'Sin datos';
+  $('#nf-t').textContent = p ? p.at.toLocaleTimeString((window.PSI18N?.locale || 'es-AR')) : 'Sin datos';
 }
 
 /* ---------- panel general: resumen, reportes y secciones sin backend ---------- */

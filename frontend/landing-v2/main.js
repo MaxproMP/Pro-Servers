@@ -1,4 +1,6 @@
 /* Professional Servers · landing. Librerías locales (vendor/): gsap + ScrollTrigger, lenis. */
+await (window.PSI18N ? window.PSI18N.listo : null);   // idioma: espera al diccionario para pintar ya traducido
+const tr = (x) => (window.PSI18N ? window.PSI18N.t(x) : x);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -58,7 +60,7 @@ PLANES.forEach((p, i) => {
 });
 
 /* ================= Consola: texto real, letra por letra, barra sincronizada ================= */
-const LINEAS = ['> Iniciando Professional Servers...', '> Cargando panel de control', '> Creando servidor Minecraft Java...', '> Preparando el mundo', '> Instalando modpack desde CurseForge...', '> Configurando consola y archivos del servidor', '> Abriendo túnel seguro con Playit.gg...', '> Conectando con Pro Server Bot en Discord', '> Activando Mine AI para diagnóstico de logs (Plan Oro)', '> Servidor listo. Compartí la dirección con tus amigos.', '> Listo. Bienvenido a Professional Servers.'];   // flujo de ejemplo: sin estados reales ni datos de sesión
+const LINEAS = ['> Iniciando Professional Servers...', '> Cargando panel de control', '> Creando servidor Minecraft Java...', '> Preparando el mundo', '> Instalando modpack desde CurseForge...', '> Configurando consola y archivos del servidor', '> Abriendo túnel seguro con Playit.gg...', '> Conectando con Pro Server Bot en Discord', '> Activando Mine AI para diagnóstico de logs (Plan Oro)', '> Servidor listo. Compartí la dirección con tus amigos.', '> Listo. Bienvenido a Professional Servers.'].map(tr);   // flujo de ejemplo: sin estados reales ni datos de sesión
 const term = $('#term'), termBar = $('#termBar');
 const CHAR_MS = 25, LINEA_MS = 400;                  // ritmo del tipeado
 /* Pinta las líneas completas hasta n y, si hay línea activa, su texto parcial; el cursor va al final de la última línea pintada. Texto fijo, sin datos de sesión ni del backend. */

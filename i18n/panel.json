@@ -1,0 +1,1638 @@
+{
+ "Panel · ProServers": [
+  "Panel · ProServers",
+  "面板 · ProServers"
+ ],
+ "Tu servidor de Minecraft,": [
+  "Your Minecraft server,",
+  "您的 Minecraft 服务器，"
+ ],
+ "aislado y solo tuyo.": [
+  "isolated and all yours.",
+  "独立隔离，专属于您。"
+ ],
+ "Desplegás en minutos, lo controlás desde el navegador y lo compartís sin abrir puertos. Java y Bedrock, vanilla o con modpacks de CurseForge y Modrinth.": [
+  "Deploy in minutes, control it from your browser and share it without opening ports. Java and Bedrock, vanilla or with CurseForge and Modrinth modpacks.",
+  "几分钟即可部署，在浏览器中控制，无需开放端口即可分享。支持 Java 版和基岩版，原版或使用 CurseForge 和 Modrinth 整合包。"
+ ],
+ "Consola en vivo": [
+  "Live console",
+  "实时控制台"
+ ],
+ "Registros en tiempo real y comandos al instante.": [
+  "Real-time logs and instant commands.",
+  "实时日志，指令即时执行。"
+ ],
+ "Red Playit.gg": [
+  "Playit.gg network",
+  "Playit.gg 网络"
+ ],
+ "Una dirección pública sin tocar el router.": [
+  "A public address without touching the router.",
+  "无需改动路由器即可获得公网地址。"
+ ],
+ "Lee el log, explica el error y propone la solución.": [
+  "Reads the log, explains the error and suggests the fix.",
+  "读取日志，解释错误并给出解决方案。"
+ ],
+ "Servidor aislado": [
+  "Isolated server",
+  "隔离的服务器"
+ ],
+ "RAM y CPU propias, con límites del plan.": [
+  "Dedicated RAM and CPU, within your plan's limits.",
+  "专属内存和 CPU，受套餐限额约束。"
+ ],
+ "Instalá mods y modpacks oficiales directos en tu servidor.": [
+  "Install official mods and modpacks straight onto your server.",
+  "直接在服务器上安装官方模组和整合包。"
+ ],
+ "Probar 15 días gratis": [
+  "Try 15 days free",
+  "免费试用 15 天"
+ ],
+ "Probar gratis": [
+  "Try for free",
+  "免费试用"
+ ],
+ "Ingresá a tu panel": [
+  "Sign in to your panel",
+  "登录您的面板"
+ ],
+ "Administrá tus servidores desde un solo lugar.": [
+  "Manage your servers from one place.",
+  "在一个地方管理您的所有服务器。"
+ ],
+ "Crear cuenta": [
+  "Create account",
+  "创建账户"
+ ],
+ "Entrar con llave de acceso": [
+  "Sign in with a passkey",
+  "使用通行密钥登录"
+ ],
+ "o con tu correo": [
+  "or with your email",
+  "或使用邮箱"
+ ],
+ "Correo o usuario": [
+  "Email or username",
+  "邮箱或用户名"
+ ],
+ "Contraseña": [
+  "Password",
+  "密码"
+ ],
+ "Olvidé mi contraseña": [
+  "I forgot my password",
+  "忘记密码"
+ ],
+ "Apellido": [
+  "Last name",
+  "姓氏"
+ ],
+ "Usuario": [
+  "Username",
+  "用户名"
+ ],
+ "3 a 15 letras, números o guion bajo. Es tu nombre visible.": [
+  "3 to 15 letters, numbers or underscores. This is your display name.",
+  "3 到 15 个字母、数字或下划线。这是您的显示名称。"
+ ],
+ "Correo": [
+  "Email",
+  "邮箱"
+ ],
+ "Teléfono (opcional)": [
+  "Phone (optional)",
+  "电话（选填）"
+ ],
+ "Mínimo 8 caracteres. Te enviamos un correo para verificar la cuenta.": [
+  "At least 8 characters. We'll email you to verify your account.",
+  "至少 8 个字符。我们会发送邮件以验证您的账户。"
+ ],
+ "15 días gratis en planes de entrada": [
+  "15 days free on entry plans",
+  "入门套餐免费 15 天"
+ ],
+ "Sin tarjeta para la prueba": [
+  "No card needed for the trial",
+  "试用无需银行卡"
+ ],
+ "Validando tu sesión…": [
+  "Validating your session…",
+  "正在验证您的登录状态…"
+ ],
+ "Cuenta": [
+  "Account",
+  "账户"
+ ],
+ "Nuevo servidor": [
+  "New server",
+  "新建服务器"
+ ],
+ "Verificá tu correo para desplegar servidores y activar la prueba gratis.": [
+  "Verify your email to deploy servers and activate the free trial.",
+  "请验证邮箱以部署服务器并激活免费试用。"
+ ],
+ "Reenviar correo": [
+  "Resend email",
+  "重新发送邮件"
+ ],
+ "Ya lo verifiqué": [
+  "I've already verified it",
+  "我已验证"
+ ],
+ "Tu cuenta está en Zona de Hielo. Escribí a soporte para reactivarla.": [
+  "Your account is in the Ice Zone. Contact support to reactivate it.",
+  "您的账户处于“冰封区”。请联系客服重新激活。"
+ ],
+ "Abrir soporte": [
+  "Open support",
+  "联系客服"
+ ],
+ "Consultando…": [
+  "Checking…",
+  "查询中…"
+ ],
+ "Dirección disponible al iniciar el servidor": [
+  "Address available once the server starts",
+  "服务器启动后可获取地址"
+ ],
+ "Iniciar": [
+  "Start",
+  "启动"
+ ],
+ "Reiniciar": [
+  "Restart",
+  "重启"
+ ],
+ "Detener": [
+  "Stop",
+  "停止"
+ ],
+ "RAM en uso": [
+  "RAM in use",
+  "内存使用量"
+ ],
+ "Encendido hace": [
+  "Up for",
+  "已运行"
+ ],
+ "Rendimiento en vivo": [
+  "Live performance",
+  "实时性能"
+ ],
+ "cada 5 s": [
+  "every 5 s",
+  "每 5 秒"
+ ],
+ "Muestras en vivo del servidor: uso de CPU y RAM respecto del plan.": [
+  "Live samples from the server: CPU and RAM usage relative to the plan.",
+  "服务器实时采样：CPU 和内存使用量（相对于套餐）。"
+ ],
+ "Conectados ahora": [
+  "Online now",
+  "当前在线"
+ ],
+ "Encendé el servidor para ver quién está jugando.": [
+  "Start the server to see who is playing.",
+  "启动服务器即可查看谁在游戏。"
+ ],
+ "Tu plan": [
+  "Your plan",
+  "您的套餐"
+ ],
+ "Consola del servidor": [
+  "Server console",
+  "服务器控制台"
+ ],
+ "Conectando…": [
+  "Connecting…",
+  "连接中…"
+ ],
+ "Comando": [
+  "Command",
+  "指令"
+ ],
+ "Agente Playit.gg": [
+  "Playit.gg agent",
+  "Playit.gg 代理"
+ ],
+ "Consultando el agente…": [
+  "Checking the agent…",
+  "正在查询代理…"
+ ],
+ "Reiniciar agente": [
+  "Restart agent",
+  "重启代理"
+ ],
+ "Regenerar agente": [
+  "Regenerate agent",
+  "重新生成代理"
+ ],
+ "Direcciones para jugar": [
+  "Addresses to play",
+  "游戏连接地址"
+ ],
+ "Vinculá el puerto en Playit.gg": [
+  "Link the port on Playit.gg",
+  "在 Playit.gg 绑定端口"
+ ],
+ "Una vez reclamado el agente, creá un túnel en tu cuenta de Playit con estos datos. Queda activo al instante.": [
+  "Once the agent is claimed, create a tunnel in your Playit account with these details. It becomes active instantly.",
+  "认领代理后，请使用以下信息在您的 Playit 账户中创建隧道。隧道会立即生效。"
+ ],
+ "Ver registros del agente": [
+  "View agent logs",
+  "查看代理日志"
+ ],
+ "Compartir acceso": [
+  "Share access",
+  "共享访问"
+ ],
+ "Compartir acceso al servidor": [
+  "Share access to the server",
+  "共享服务器访问权限"
+ ],
+ "Solo el dueño del servidor administra el acceso compartido.": [
+  "Only the server owner manages shared access.",
+  "只有服务器所有者可以管理共享访问。"
+ ],
+ "Agregá cuentas de ProServers para que te ayuden con este servidor.": [
+  "Add ProServers accounts to help you with this server.",
+  "添加 ProServers 账户来协助您管理此服务器。"
+ ],
+ "Como dueño, sos responsable de a quién agregás y de los permisos que le des: lo que haga con ellos ocurre en tu servidor. Entiendo y acepto.": [
+  "As the owner, you are responsible for whom you add and the permissions you grant: whatever they do with them happens on your server. I understand and accept.",
+  "作为所有者，您需对所添加的人员及所授予的权限负责：他们的操作都发生在您的服务器上。我已了解并接受。"
+ ],
+ "Agregar": [
+  "Add",
+  "添加"
+ ],
+ "Servidor": [
+  "Server",
+  "服务器"
+ ],
+ "Guardar aplica los cambios recreando el servidor. Tu mundo y tus archivos no se tocan.": [
+  "Saving applies the changes by recreating the server. Your world and files are not touched.",
+  "保存时将通过重建服务器来应用更改。您的世界和文件不会受到影响。"
+ ],
+ "MOTD / nombre visible": [
+  "MOTD / display name",
+  "MOTD / 显示名称"
+ ],
+ "Versión de Minecraft": [
+  "Minecraft version",
+  "Minecraft 版本"
+ ],
+ "Memoria RAM": [
+  "RAM memory",
+  "内存"
+ ],
+ "Jugadores máximos": [
+  "Max players",
+  "最大玩家数"
+ ],
+ "Mundo y reglas": [
+  "World and rules",
+  "世界与规则"
+ ],
+ "Dificultad": [
+  "Difficulty",
+  "难度"
+ ],
+ "Pacífica": [
+  "Peaceful",
+  "和平"
+ ],
+ "Fácil": [
+  "Easy",
+  "简单"
+ ],
+ "Normal": [
+  "Normal",
+  "普通"
+ ],
+ "Difícil": [
+  "Hard",
+  "困难"
+ ],
+ "Modo de juego": [
+  "Game mode",
+  "游戏模式"
+ ],
+ "Supervivencia": [
+  "Survival",
+  "生存"
+ ],
+ "Creativo": [
+  "Creative",
+  "创造"
+ ],
+ "Aventura": [
+  "Adventure",
+  "冒险"
+ ],
+ "Espectador": [
+  "Spectator",
+  "旁观"
+ ],
+ "Distancia de renderizado": [
+  "Render distance",
+  "渲染距离"
+ ],
+ "Menos chunks = menos CPU y RAM por jugador.": [
+  "Fewer chunks = less CPU and RAM per player.",
+  "区块越少，每位玩家占用的 CPU 和内存越少。"
+ ],
+ "Los jugadores pueden atacarse entre sí.": [
+  "Players can attack each other.",
+  "玩家之间可以互相攻击。"
+ ],
+ "Lista blanca": [
+  "Whitelist",
+  "白名单"
+ ],
+ "Solo entran los jugadores que agregues con /whitelist add.": [
+  "Only players you add with /whitelist add can join.",
+  "只有通过 /whitelist add 添加的玩家才能进入。"
+ ],
+ "Trucos": [
+  "Cheats",
+  "作弊"
+ ],
+ "Permite comandos de trucos en el mundo.": [
+  "Allows cheat commands in the world.",
+  "允许在世界中使用作弊指令。"
+ ],
+ "Si el servidor está encendido, se reinicia para aplicar los cambios.": [
+  "If the server is running, it restarts to apply the changes.",
+  "如果服务器正在运行，将重启以应用更改。"
+ ],
+ "Descartar": [
+  "Discard",
+  "放弃"
+ ],
+ "Guardar y aplicar": [
+  "Save and apply",
+  "保存并应用"
+ ],
+ "Datos del servidor": [
+  "Server details",
+  "服务器信息"
+ ],
+ "Acciones avanzadas": [
+  "Advanced actions",
+  "高级操作"
+ ],
+ "Clonar crea un servidor nuevo con la misma edición, motor y versión, sin el mundo. Eliminar borra el servidor y todos sus datos.": [
+  "Clone creates a new server with the same edition, engine and version, without the world. Delete removes the server and all its data.",
+  "克隆会创建一个版本类型、引擎和游戏版本相同的新服务器，但不含世界。删除会清除服务器及其所有数据。"
+ ],
+ "Clonar servidor": [
+  "Clone server",
+  "克隆服务器"
+ ],
+ "Editar mis datos": [
+  "Edit my details",
+  "编辑我的资料"
+ ],
+ "3 a 24: minúsculas, números, punto o guion bajo.": [
+  "3 to 24: lowercase letters, numbers, dots or underscores.",
+  "3 到 24 个字符：小写字母、数字、点或下划线。"
+ ],
+ "Teléfono": [
+  "Phone",
+  "电话"
+ ],
+ "El correo es tu identidad de ingreso: si entraste con Google, se gestiona desde tu cuenta de Google.": [
+  "Your email is your sign-in identity: if you signed in with Google, it is managed from your Google account.",
+  "邮箱是您的登录身份：如果您通过 Google 登录，则由您的 Google 账户管理。"
+ ],
+ "Guardar cambios": [
+  "Save changes",
+  "保存更改"
+ ],
+ "Suscripción": [
+  "Subscription",
+  "订阅"
+ ],
+ "Verificación en dos pasos": [
+  "Two-step verification",
+  "两步验证"
+ ],
+ "Un código de tu app (Google Authenticator, Authy, 1Password) cada vez que ingresás.": [
+  "A code from your app (Google Authenticator, Authy, 1Password) every time you sign in.",
+  "每次登录时，输入您应用（Google Authenticator、Authy、1Password）中的验证码。"
+ ],
+ "Llaves de acceso": [
+  "Passkeys",
+  "通行密钥"
+ ],
+ "Entrá con tu huella, rostro o PIN, sin escribir contraseña. Funcionan con el administrador de contraseñas de tu teléfono o navegador, Windows Hello o una llave de seguridad. Soportan tu verificación en dos pasos: entrar con una llave ya cuenta como segundo paso.": [
+  "Sign in with your fingerprint, face or PIN, without typing a password. They work with your phone's or browser's password manager, Windows Hello or a security key. They also satisfy your two-step verification: signing in with a passkey already counts as the second step.",
+  "使用指纹、面部或 PIN 登录，无需输入密码。支持手机或浏览器的密码管理器、Windows Hello 或安全密钥。它们同样满足两步验证：使用通行密钥登录即视为完成第二步。"
+ ],
+ "Derechos y sesión": [
+  "Rights and session",
+  "权利与会话"
+ ],
+ "Podés arrepentirte de una compra dentro de los 10 días corridos (Ley 24.240 y Res. 424/2020).": [
+  "You can withdraw from a purchase within 10 calendar days (Law 24.240 and Res. 424/2020).",
+  "您可以在 10 个自然日内撤销购买（第 24.240 号法律及第 424/2020 号决议）。"
+ ],
+ "Mis servidores": [
+  "My servers",
+  "我的服务器"
+ ],
+ "Soporte ProServers": [
+  "ProServers Support",
+  "ProServers 客服"
+ ],
+ "Te está atendiendo:": [
+  "You're being helped by:",
+  "为您服务的是："
+ ],
+ "Equipo ProServers": [
+  "ProServers team",
+  "ProServers 团队"
+ ],
+ "Consultando disponibilidad…": [
+  "Checking availability…",
+  "正在查询在线状态…"
+ ],
+ "Respondemos por acá y por": [
+  "We reply here and on",
+  "我们会在这里回复，也会通过"
+ ],
+ "Contanos qué pasa con tu servidor o tu pago. Un operador del equipo te responde en este chat y queda todo registrado en tu ticket.": [
+  "Tell us what's going on with your server or your payment. A team operator replies in this chat and everything is recorded in your ticket.",
+  "请告诉我们您的服务器或付款出了什么问题。团队客服会在此聊天中回复您，所有内容都会记录在您的工单中。"
+ ],
+ "Guardar": [
+  "Save",
+  "保存"
+ ],
+ "Confirmar": [
+  "Confirm",
+  "确认"
+ ],
+ "Aceptar": [
+  "Accept",
+  "接受"
+ ],
+ "Ingresá el código de 6 dígitos de tu app de autenticación.": [
+  "Enter the 6-digit code from your authenticator app.",
+  "请输入验证应用中的 6 位验证码。"
+ ],
+ "Usar un código de respaldo": [
+  "Use a backup code",
+  "使用备用验证码"
+ ],
+ "Perdí mi teléfono y mis códigos": [
+  "I lost my phone and my codes",
+  "我丢了手机和验证码"
+ ],
+ "Verificar": [
+  "Verify",
+  "验证"
+ ],
+ "Acceso": [
+  "Access",
+  "访问"
+ ],
+ "vos@correo.com": [
+  "you@email.com",
+  "you@email.com"
+ ],
+ "ProServers · desplegar": [
+  "ProServers · deploy",
+  "ProServers · 部署"
+ ],
+ "Cambiar de servidor": [
+  "Switch server",
+  "切换服务器"
+ ],
+ "Copiar dirección Playit.gg": [
+  "Copy Playit.gg address",
+  "复制 Playit.gg 地址"
+ ],
+ "Gráfico de CPU y RAM": [
+  "CPU and RAM chart",
+  "CPU 和内存图表"
+ ],
+ "Comandos rápidos": [
+  "Quick commands",
+  "快捷指令"
+ ],
+ "say Hola a todos (↑ ↓ historial)": [
+  "say Hello everyone (↑ ↓ history)",
+  "say 大家好（↑ ↓ 历史记录）"
+ ],
+ "Usuario o correo": [
+  "Username or email",
+  "用户名或邮箱"
+ ],
+ "Usuario o correo de la cuenta a agregar": [
+  "Username or email of the account to add",
+  "要添加的账户的用户名或邮箱"
+ ],
+ "Secciones del servidor": [
+  "Server sections",
+  "服务器分区"
+ ],
+ "Mensaje": [
+  "Message",
+  "消息"
+ ],
+ "Contenido del archivo": [
+  "File contents",
+  "文件内容"
+ ],
+ "Código": [
+  "Code",
+  "验证码"
+ ],
+ "Panel de control de ProServers: consola en vivo, red Playit.gg, configuración, archivos y Mine AI para tu servidor de Minecraft.": [
+  "ProServers control panel: live console, Playit.gg network, settings, files and Mine AI for your Minecraft server.",
+  "ProServers 控制面板：为您的 Minecraft 服务器提供实时控制台、Playit.gg 网络、设置、文件管理和 Mine AI。"
+ ],
+ "Entraste con un código de respaldo. Te quedan {0}; generá nuevos desde Ajustes si te quedan pocos.": [
+  "You signed in with a backup code. You have {0} left; generate new ones from Settings if you're running low.",
+  "您使用了备用验证码登录。还剩 {0} 个；如果所剩不多，请在“设置”中生成新的。"
+ ],
+ "Te enviamos un enlace al correo registrado. Sirve una vez y vence en {0} minutos. Abrilo e iniciá sesión de nuevo para confirmar que sos vos.": [
+  "We sent a link to your registered email. It works once and expires in {0} minutes. Open it and sign in again to confirm it's you.",
+  "我们已向您的注册邮箱发送了一个链接。该链接仅可使用一次，{0} 分钟后失效。请打开链接并重新登录以确认是您本人。"
+ ],
+ "Renovar {0}": [
+  "Renew {0}",
+  "续订 {0}"
+ ],
+ "Mejorar a Oro": [
+  "Upgrade to Oro",
+  "升级到 Oro"
+ ],
+ "Comparar planes": [
+  "Compare plans",
+  "比较套餐"
+ ],
+ "Lee las últimas 200 líneas del registro y propone una solución. Un fragmento del log se procesa con Groq solo para el diagnóstico; no toca tus archivos.": [
+  "Reads the last 200 lines of the log and suggests a fix. A log excerpt is processed with Groq only for the diagnosis; it doesn't touch your files.",
+  "读取日志的最后 200 行并给出解决方案。日志片段仅为诊断目的交由 Groq 处理，不会改动您的文件。"
+ ],
+ "Analizar registros": [
+  "Analyze logs",
+  "分析日志"
+ ],
+ "Archivos del servidor": [
+  "Server files",
+  "服务器文件"
+ ],
+ "Carpeta": [
+  "Folder",
+  "文件夹"
+ ],
+ "Archivo": [
+  "File",
+  "文件"
+ ],
+ "Subir": [
+  "Upload",
+  "上传"
+ ],
+ "Arrastrá archivos acá para subirlos a esta carpeta (hasta 20 MB cada uno).": [
+  "Drag files here to upload them to this folder (up to 20 MB each).",
+  "将文件拖到此处上传到此文件夹（每个最大 20 MB）。"
+ ],
+ "Tamaño": [
+  "Size",
+  "大小"
+ ],
+ "Modificado": [
+  "Modified",
+  "修改时间"
+ ],
+ "Acciones": [
+  "Actions",
+  "操作"
+ ],
+ "Diagnóstico": [
+  "Diagnosis",
+  "诊断"
+ ],
+ "Cómo resolverlo": [
+  "How to fix it",
+  "解决方法"
+ ],
+ "Alternativa": [
+  "Alternative",
+  "替代方案"
+ ],
+ "Archivo sospechoso": [
+  "Suspicious file",
+  "可疑文件"
+ ],
+ "Revisalo en Archivos antes de borrarlo. Mine AI no elimina nada por su cuenta.": [
+  "Review it in Files before deleting it. Mine AI never deletes anything on its own.",
+  "删除前请先在“文件”中检查。Mine AI 绝不会自行删除任何内容。"
+ ],
+ "No se pudo analizar": [
+  "Could not analyze",
+  "无法分析"
+ ],
+ "Reclamar agente en Playit.gg": [
+  "Claim the agent on Playit.gg",
+  "在 Playit.gg 认领代理"
+ ],
+ "Entrá a tus túneles de Playit.gg y tocá": [
+  "Go to your Playit.gg tunnels and tap",
+  "进入您的 Playit.gg 隧道页面并点击"
+ ],
+ "Tipo de túnel": [
+  "Tunnel type",
+  "隧道类型"
+ ],
+ "Dirección local (Local Address)": [
+  "Local address (Local Address)",
+  "本地地址（Local Address）"
+ ],
+ "Puerto local (Local Port)": [
+  "Local port (Local Port)",
+  "本地端口（Local Port）"
+ ],
+ "Elegí este agente, guardá y copiá la dirección que te da Playit: es la que usan tus amigos para entrar.": [
+  "Choose this agent, save, and copy the address Playit gives you: it's the one your friends use to join.",
+  "选择此代理并保存，然后复制 Playit 提供的地址：这就是朋友们用来加入的地址。"
+ ],
+ "{0} · definida por el modpack": [
+  "{0} · defined by the modpack",
+  "{0} · 由整合包决定"
+ ],
+ "{0} · actual": [
+  "{0} · current",
+  "{0} · 当前"
+ ],
+ "Tu plan permite hasta {0}.": [
+  "Your plan allows up to {0}.",
+  "您的套餐最多允许 {0}。"
+ ],
+ "Hasta {0} con tu plan.": [
+  "Up to {0} with your plan.",
+  "您的套餐最多 {0}。"
+ ],
+ "Compartido por @{0}": [
+  "Shared by @{0}",
+  "由 @{0} 共享"
+ ],
+ "Denegar todo": [
+  "Deny all",
+  "全部拒绝"
+ ],
+ "Permitir todo": [
+  "Allow all",
+  "全部允许"
+ ],
+ "Activo: {0} miembro con acceso": [
+  "Active: {0} member with access",
+  "已启用：{0} 位成员拥有访问权限"
+ ],
+ "Activo: {0} miembros con acceso": [
+  "Active: {0} members with access",
+  "已启用：{0} 位成员拥有访问权限"
+ ],
+ "@{0} (vos)": [
+  "@{0} (you)",
+  "@{0}（你）"
+ ],
+ "Salir del servidor": [
+  "Leave server",
+  "退出服务器"
+ ],
+ "No tenés acceso a este servidor.": [
+  "You don't have access to this server.",
+  "您无权访问此服务器。"
+ ],
+ "Agregado el {0}": [
+  "Added on {0}",
+  "添加于 {0}"
+ ],
+ "{0}. Los cambios se aplican al instante.": [
+  "{0}. Changes apply instantly.",
+  "{0}。更改会立即生效。"
+ ],
+ "Todavía no agregaste a nadie.": [
+  "You haven't added anyone yet.",
+  "您还没有添加任何人。"
+ ],
+ "@{0} se agregó. Elegí qué puede hacer.": [
+  "@{0} was added. Choose what they can do.",
+  "已添加 @{0}。请选择其可执行的操作。"
+ ],
+ "@{0} deja de ver y administrar este servidor.": [
+  "@{0} will no longer see or manage this server.",
+  "@{0} 将不再能查看或管理此服务器。"
+ ],
+ "Copiar": [
+  "Copy",
+  "复制"
+ ],
+ "Contraseña actual": [
+  "Current password",
+  "当前密码"
+ ],
+ "Nueva": [
+  "New",
+  "新密码"
+ ],
+ "Repetila": [
+  "Repeat it",
+  "再次输入"
+ ],
+ "Cambiar contraseña": [
+  "Change password",
+  "修改密码"
+ ],
+ "Enviarme un enlace": [
+  "Send me a link",
+  "给我发送链接"
+ ],
+ "Ingresás con {0}. La contraseña se gestiona en ese proveedor.": [
+  "You sign in with {0}. The password is managed with that provider.",
+  "您通过 {0} 登录。密码由该服务商管理。"
+ ],
+ "Para desactivarla, ingresá un código actual de tu app o un código de respaldo.": [
+  "To turn it off, enter a current code from your app or a backup code.",
+  "要关闭它，请输入您应用中的当前验证码或备用验证码。"
+ ],
+ "Desactivar": [
+  "Turn off",
+  "关闭"
+ ],
+ "Códigos de respaldo": [
+  "Backup codes",
+  "备用验证码"
+ ],
+ "Si perdés el teléfono, cada código te deja entrar una vez. Para generar 10 nuevos (los anteriores dejan de servir) hace falta haber iniciado sesión hace menos de 5 minutos y un código actual de tu app.": [
+  "If you lose your phone, each code lets you in once. To generate 10 new ones (the old ones stop working) you need to have signed in less than 5 minutes ago and a current code from your app.",
+  "如果您丢了手机，每个备用验证码可让您登录一次。要生成 10 个新的（旧的将失效），需要您在 5 分钟内登录过，并提供应用中的当前验证码。"
+ ],
+ "Generar nuevos": [
+  "Generate new ones",
+  "生成新的"
+ ],
+ "Activar verificación en dos pasos": [
+  "Turn on two-step verification",
+  "启用两步验证"
+ ],
+ "Te quedan {0} de 10 códigos sin usar.": [
+  "You have {0} of 10 codes left unused.",
+  "10 个验证码中还有 {0} 个未使用。"
+ ],
+ "1. Escaneá el código con tu app. 2. Escribí el código de 6 dígitos que te muestra.": [
+  "1. Scan the code with your app. 2. Enter the 6-digit code it shows you.",
+  "1. 用您的应用扫描二维码。2. 输入应用显示的 6 位验证码。"
+ ],
+ "Clave manual:": [
+  "Manual key:",
+  "手动密钥："
+ ],
+ "Guardá estos 10 códigos ahora.": [
+  "Save these 10 codes now.",
+  "请立即保存这 10 个验证码。"
+ ],
+ "No se vuelven a mostrar. Cada uno sirve una sola vez para entrar si perdés el teléfono, con cualquier método de ingreso.": [
+  "They are not shown again. Each one works only once to sign in if you lose your phone, with any sign-in method.",
+  "它们不会再次显示。如果您丢了手机，每个验证码只能使用一次，适用于任何登录方式。"
+ ],
+ "Descargar .txt": [
+  "Download .txt",
+  "下载 .txt"
+ ],
+ "Ya los guardé": [
+  "I've saved them",
+  "我已保存"
+ ],
+ "Llegaste al máximo de {0} llaves. Eliminá una para agregar otra.": [
+  "You've reached the maximum of {0} keys. Delete one to add another.",
+  "已达到 {0} 个密钥的上限。请删除一个后再添加。"
+ ],
+ "Se elimina \"{0}\". Ya no podrás entrar con ella; también conviene quitarla de tu dispositivo.": [
+  "\"{0}\" will be deleted. You will no longer be able to sign in with it; it's also a good idea to remove it from your device.",
+  "将删除“{0}”。您将无法再使用它登录；建议同时从您的设备中移除。"
+ ],
+ "Fuera de línea · última conexión {0}": [
+  "Offline · last seen {0}",
+  "离线 · 最后在线 {0}"
+ ],
+ "Cerramos tu consulta. ¿Cómo fue la atención?": [
+  "We've closed your inquiry. How was the service?",
+  "您的咨询已关闭。您对服务满意吗？"
+ ],
+ "Continuar": [
+  "Continue",
+  "继续"
+ ],
+ "· paso 2 de 2: escribí CONFIRMAR": [
+  "· step 2 of 2: type CONFIRMAR",
+  "· 第 2 步（共 2 步）：输入 CONFIRMAR"
+ ],
+ "No se escribió CONFIRMAR. No se hizo ningún cambio.": [
+  "CONFIRMAR was not typed. No changes were made.",
+  "未输入 CONFIRMAR，未做任何更改。"
+ ],
+ "No se pudo copiar. Seleccionalo a mano.": [
+  "Could not copy. Select it manually.",
+  "无法复制。请手动选择。"
+ ],
+ "Video de fondo": [
+  "Background video",
+  "背景视频"
+ ],
+ "Creá tu cuenta": [
+  "Create your account",
+  "创建您的账户"
+ ],
+ "Gratis. Los planes de entrada incluyen 15 días de prueba sin tarjeta.": [
+  "Free. Entry plans include a 15-day trial with no card.",
+  "免费。入门套餐包含 15 天免卡试用。"
+ ],
+ "Correo o contraseña incorrectos.": [
+  "Incorrect email or password.",
+  "邮箱或密码错误。"
+ ],
+ "La contraseña actual no es correcta.": [
+  "The current password is incorrect.",
+  "当前密码不正确。"
+ ],
+ "Ese correo ya tiene una cuenta. Ingresá con él.": [
+  "That email already has an account. Sign in with it.",
+  "该邮箱已有账户。请使用它登录。"
+ ],
+ "La contraseña es muy débil.": [
+  "The password is too weak.",
+  "密码强度太弱。"
+ ],
+ "Cerraste la ventana antes de terminar.": [
+  "You closed the window before finishing.",
+  "您在完成之前关闭了窗口。"
+ ],
+ "Demasiados intentos. Esperá unos minutos.": [
+  "Too many attempts. Wait a few minutes.",
+  "尝试次数过多。请等待几分钟。"
+ ],
+ "Ese correo ya está vinculado a otro método de ingreso.": [
+  "That email is already linked to another sign-in method.",
+  "该邮箱已关联其他登录方式。"
+ ],
+ "Por seguridad, volvé a ingresar y repetí el cambio.": [
+  "For security, sign in again and repeat the change.",
+  "出于安全考虑，请重新登录并重复此更改。"
+ ],
+ "Escribí tu correo primero.": [
+  "Enter your email first.",
+  "请先输入您的邮箱。"
+ ],
+ "El correo no es válido.": [
+  "The email is not valid.",
+  "邮箱格式无效。"
+ ],
+ "Listo: se desactivó la verificación en dos pasos. Podés activarla de nuevo desde tu perfil.": [
+  "Done: two-step verification was turned off. You can turn it on again from your profile.",
+  "完成：已关闭两步验证。您可以随时在个人资料中重新启用。"
+ ],
+ "Iniciá sesión de nuevo para confirmar que sos vos.": [
+  "Sign in again to confirm it's you.",
+  "请重新登录以确认是您本人。"
+ ],
+ "No se pudo usar el enlace.": [
+  "The link could not be used.",
+  "无法使用该链接。"
+ ],
+ "Ingresá uno de tus códigos de respaldo (formato 1234-5678). Cada uno sirve una sola vez.": [
+  "Enter one of your backup codes (format 1234-5678). Each one works only once.",
+  "请输入一个备用验证码（格式 1234-5678）。每个验证码只能使用一次。"
+ ],
+ "Usar el código de mi app": [
+  "Use my app's code",
+  "使用应用中的验证码"
+ ],
+ "Código incorrecto": [
+  "Incorrect code",
+  "验证码错误"
+ ],
+ "No se pudo enviar el correo.": [
+  "The email could not be sent.",
+  "无法发送邮件。"
+ ],
+ "Revisá tu correo para continuar con la recuperación.": [
+  "Check your email to continue with the recovery.",
+  "请查收邮件以继续恢复流程。"
+ ],
+ "Verificación cancelada.": [
+  "Verification cancelled.",
+  "验证已取消。"
+ ],
+ "Para crear tu cuenta tenés que tildar la casilla y aceptar los Términos y la Política de Privacidad.": [
+  "To create your account you must tick the box and accept the Terms and the Privacy Policy.",
+  "要创建账户，您必须勾选复选框并接受服务条款和隐私政策。"
+ ],
+ "Consola RCON": [
+  "RCON console",
+  "RCON 控制台"
+ ],
+ "Archivos": [
+  "Files",
+  "文件"
+ ],
+ "Compartir": [
+  "Share",
+  "共享"
+ ],
+ "Configuración": [
+  "Settings",
+  "设置"
+ ],
+ "No disponible": [
+  "Unavailable",
+  "不可用"
+ ],
+ "Reiniciando": [
+  "Restarting",
+  "重启中"
+ ],
+ "Creado": [
+  "Created",
+  "创建时间"
+ ],
+ "Sin plan": [
+  "No plan",
+  "无套餐"
+ ],
+ "RAM del plan": [
+  "Plan RAM",
+  "套餐内存"
+ ],
+ "vCPU del plan": [
+  "Plan vCPU",
+  "套餐 vCPU"
+ ],
+ "La prueba vence": [
+  "Trial ends",
+  "试用到期"
+ ],
+ "Vence": [
+  "Expires",
+  "到期"
+ ],
+ "Estado": [
+  "Status",
+  "状态"
+ ],
+ "Sin suscripción activa": [
+  "No active subscription",
+  "无有效订阅"
+ ],
+ "Cambiar de plan": [
+  "Change plan",
+  "更换套餐"
+ ],
+ "Elegir un plan": [
+  "Choose a plan",
+  "选择套餐"
+ ],
+ "Mine AI resuelve los crasheos por vos": [
+  "Mine AI fixes crashes for you",
+  "Mine AI 为您解决崩溃问题"
+ ],
+ "Disponible desde el Plan Oro. El acceso se valida en el servidor según tu suscripción.": [
+  "Available from the Oro plan. Access is validated on the server based on your subscription.",
+  "Oro 套餐起可用。访问权限由服务器根据您的订阅进行验证。"
+ ],
+ "Lee las últimas 200 líneas del registro del servidor.": [
+  "Reads the last 200 lines of the server log.",
+  "读取服务器日志的最后 200 行。"
+ ],
+ "Explica el error en castellano y te da los pasos para resolverlo.": [
+  "Explains the error in plain language and gives you the steps to fix it.",
+  "用通俗易懂的语言解释错误，并给出解决步骤。"
+ ],
+ "Detecta el mod o plugin conflictivo y sugiere alternativas.": [
+  "Detects the conflicting mod or plugin and suggests alternatives.",
+  "识别冲突的模组或插件并推荐替代方案。"
+ ],
+ "Nunca borra nada por su cuenta: vos decidís.": [
+  "It never deletes anything on its own: you decide.",
+  "它绝不会自行删除任何内容：由您决定。"
+ ],
+ "Tus archivos, desde el navegador": [
+  "Your files, from the browser",
+  "在浏览器中管理您的文件"
+ ],
+ "El gestor de archivos está incluido desde el Plan Oro.": [
+  "The file manager is included from the Oro plan.",
+  "Oro 套餐起包含文件管理器。"
+ ],
+ "Subí mods, plugins y datapacks de hasta 20 MB.": [
+  "Upload mods, plugins and datapacks of up to 20 MB.",
+  "可上传最大 20 MB 的模组、插件和数据包。"
+ ],
+ "Editá server.properties, configs y whitelist en vivo.": [
+  "Edit server.properties, configs and the whitelist live.",
+  "实时编辑 server.properties、配置文件和白名单。"
+ ],
+ "Descargá cualquier archivo del servidor.": [
+  "Download any file from the server.",
+  "下载服务器上的任意文件。"
+ ],
+ "Todo queda aislado en la carpeta de tu servidor.": [
+  "Everything stays isolated in your server's folder.",
+  "所有内容都与您服务器的文件夹隔离。"
+ ],
+ "Ruta": [
+  "Path",
+  "路径"
+ ],
+ "Analizando…": [
+  "Analyzing…",
+  "分析中…"
+ ],
+ "Sin datos.": [
+  "No data.",
+  "暂无数据。"
+ ],
+ "Bedrock no expone la lista de jugadores. Usá": [
+  "Bedrock doesn't expose the player list. Use",
+  "基岩版不提供玩家列表。请使用"
+ ],
+ "en la consola.": [
+  "in the console.",
+  "在控制台中。"
+ ],
+ "El servidor está arrancando…": [
+  "The server is starting…",
+  "服务器正在启动…"
+ ],
+ "Nadie conectado por ahora.": [
+  "Nobody connected right now.",
+  "目前没有人在线。"
+ ],
+ "En vivo": [
+  "Live",
+  "实时"
+ ],
+ "Desconectada": [
+  "Disconnected",
+  "已断开"
+ ],
+ "Sin conexión": [
+  "No connection",
+  "无连接"
+ ],
+ "Cerrar aviso": [
+  "Dismiss notice",
+  "关闭提示"
+ ],
+ "Tu plan cambió. Actualizando el panel…": [
+  "Your plan changed. Updating the panel…",
+  "您的套餐已变更。正在更新面板…"
+ ],
+ "Conectado": [
+  "Connected",
+  "已连接"
+ ],
+ "El agente está reclamado y en línea. Si todavía no creaste el túnel, seguí los pasos de abajo.": [
+  "The agent is claimed and online. If you haven't created the tunnel yet, follow the steps below.",
+  "代理已被认领且在线。如果您还没有创建隧道，请按下面的步骤操作。"
+ ],
+ "Falta reclamar": [
+  "Needs claiming",
+  "待认领"
+ ],
+ "Reclamá el agente con tu cuenta de Playit.gg (gratis). Tarda menos de un minuto.": [
+  "Claim the agent with your Playit.gg account (free). It takes less than a minute.",
+  "请使用您的 Playit.gg 账户认领代理（免费），耗时不到一分钟。"
+ ],
+ "El agente está apagado. Encendé el servidor o reinicialo desde acá.": [
+  "The agent is off. Start the server or restart it from here.",
+  "代理已关闭。请启动服务器或在此处重启。"
+ ],
+ "Sin agente": [
+  "No agent",
+  "无代理"
+ ],
+ "Este servidor no tiene agente de red. Regeneralo para crear uno nuevo.": [
+  "This server has no network agent. Regenerate it to create a new one.",
+  "此服务器没有网络代理。请重新生成以创建新的代理。"
+ ],
+ "Túnel Playit.gg": [
+  "Playit.gg tunnel",
+  "Playit.gg 隧道"
+ ],
+ "Todavía no hay una dirección pública detectada. Aparece acá cuando el túnel esté creado.": [
+  "No public address detected yet. It appears here once the tunnel is created.",
+  "尚未检测到公网地址。隧道创建后会显示在这里。"
+ ],
+ "Sin registros.": [
+  "No logs.",
+  "暂无日志。"
+ ],
+ "Regenerar agente de red": [
+  "Regenerate network agent",
+  "重新生成网络代理"
+ ],
+ "Reiniciar agente de red": [
+  "Restart network agent",
+  "重启网络代理"
+ ],
+ "Se crea un agente nuevo con otro enlace de reclamo. El túnel actual deja de funcionar y vas a tener que crearlo de nuevo.": [
+  "A new agent is created with a different claim link. The current tunnel stops working and you'll have to create it again.",
+  "将创建一个带有新认领链接的新代理。当前隧道将停止工作，您需要重新创建。"
+ ],
+ "El túnel se corta unos segundos mientras el agente reinicia.": [
+  "The tunnel drops for a few seconds while the agent restarts.",
+  "代理重启期间，隧道会中断几秒钟。"
+ ],
+ "Regenerar": [
+  "Regenerate",
+  "重新生成"
+ ],
+ "Agente nuevo creado. Esperá el enlace de reclamo.": [
+  "New agent created. Wait for the claim link.",
+  "新代理已创建。请等待认领链接。"
+ ],
+ "Cargando la configuración actual…": [
+  "Loading the current settings…",
+  "正在加载当前设置…"
+ ],
+ "Bedrock se actualiza al iniciar.": [
+  "Bedrock updates on start.",
+  "基岩版会在启动时更新。"
+ ],
+ "En un modpack la versión la fija el propio pack.": [
+  "In a modpack, the version is set by the pack itself.",
+  "使用整合包时，版本由整合包自身决定。"
+ ],
+ "última": [
+  "latest",
+  "最新"
+ ],
+ "Bajar de versión puede dañar el mundo: hacé una copia en Archivos antes.": [
+  "Downgrading can damage the world: make a copy in Files first.",
+  "降级可能会损坏世界：请先在“文件”中做好备份。"
+ ],
+ "Escribí un MOTD.": [
+  "Enter a MOTD.",
+  "请输入 MOTD。"
+ ],
+ "Aplicar configuración": [
+  "Apply settings",
+  "应用设置"
+ ],
+ "El servidor se reinicia para aplicar los cambios. Los jugadores conectados se desconectan unos segundos.": [
+  "The server restarts to apply the changes. Connected players are disconnected for a few seconds.",
+  "服务器将重启以应用更改。在线玩家会被断开几秒钟。"
+ ],
+ "Los cambios se aplican la próxima vez que enciendas el servidor.": [
+  "Changes apply the next time you start the server.",
+  "更改将在您下次启动服务器时生效。"
+ ],
+ "Aplicar": [
+  "Apply",
+  "应用"
+ ],
+ "Aplicando…": [
+  "Applying…",
+  "应用中…"
+ ],
+ "Configuración aplicada. El servidor está reiniciando.": [
+  "Settings applied. The server is restarting.",
+  "设置已应用。服务器正在重启。"
+ ],
+ "Configuración guardada.": [
+  "Settings saved.",
+  "设置已保存。"
+ ],
+ "El nombre es obligatorio.": [
+  "The name is required.",
+  "名称为必填项。"
+ ],
+ "El usuario lleva de 3 a 24 caracteres: minúsculas, números, punto o guion bajo.": [
+  "The username takes 3 to 24 characters: lowercase letters, numbers, dots or underscores.",
+  "用户名需为 3 到 24 个字符：小写字母、数字、点或下划线。"
+ ],
+ "Tus datos se actualizaron.": [
+  "Your details were updated.",
+  "您的资料已更新。"
+ ],
+ "Compartido con vos": [
+  "Shared with you",
+  "与您共享"
+ ],
+ "Control": [
+  "Control",
+  "控制"
+ ],
+ "Detener y reiniciar": [
+  "Stop and restart",
+  "停止和重启"
+ ],
+ "Registro": [
+  "Log",
+  "日志"
+ ],
+ "Opciones": [
+  "Options",
+  "选项"
+ ],
+ "Opciones del servidor": [
+  "Server options",
+  "服务器选项"
+ ],
+ "Túnel y dirección": [
+  "Tunnel and address",
+  "隧道与地址"
+ ],
+ "Reinstalar": [
+  "Reinstall",
+  "重新安装"
+ ],
+ "Duplicar": [
+  "Duplicate",
+  "复制"
+ ],
+ "Compartir acceso (solo el dueño)": [
+  "Share access (owner only)",
+  "共享访问（仅所有者）"
+ ],
+ "Mundos": [
+  "Worlds",
+  "世界"
+ ],
+ "Plugins y mods": [
+  "Plugins and mods",
+  "插件和模组"
+ ],
+ "Respaldos": [
+  "Backups",
+  "备份"
+ ],
+ "Software": [
+  "Software",
+  "服务端软件"
+ ],
+ "Solo el dueño": [
+  "Owner only",
+  "仅所有者"
+ ],
+ "Consola": [
+  "Console",
+  "控制台"
+ ],
+ "Jugadores": [
+  "Players",
+  "玩家"
+ ],
+ "{0}: solo el dueño": [
+  "{0}: owner only",
+  "{0}：仅所有者"
+ ],
+ "Solo puede ver el estado del servidor": [
+  "Can only view the server status",
+  "只能查看服务器状态"
+ ],
+ "Apagado: solo vos podés usar este servidor": [
+  "Off: only you can use this server",
+  "已关闭：只有您可以使用此服务器"
+ ],
+ "Esto quita el acceso a todos los miembros.": [
+  "This removes access for all members.",
+  "这将撤销所有成员的访问权限。"
+ ],
+ "Apagar": [
+  "Turn off",
+  "关闭"
+ ],
+ "Permisos concedidos": [
+  "Permissions granted",
+  "已授予的权限"
+ ],
+ "Quitar acceso": [
+  "Remove access",
+  "移除访问权限"
+ ],
+ "Agregá cuentas de ProServers y elegí qué puede hacer cada una. Se busca por usuario o correo; solo se muestra el usuario.": [
+  "Add ProServers accounts and choose what each one can do. Search by username or email; only the username is shown.",
+  "添加 ProServers 账户并选择每个账户可执行的操作。可按用户名或邮箱搜索；仅显示用户名。"
+ ],
+ "Escribí un usuario o correo.": [
+  "Enter a username or email.",
+  "请输入用户名或邮箱。"
+ ],
+ "No hay una cuenta con ese usuario o correo.": [
+  "There is no account with that username or email.",
+  "没有使用该用户名或邮箱的账户。"
+ ],
+ "Dejás de ver y administrar este servidor.": [
+  "You will no longer see or manage this server.",
+  "您将不再能查看或管理此服务器。"
+ ],
+ "Descargar": [
+  "Download",
+  "下载"
+ ],
+ "Renombrar": [
+  "Rename",
+  "重命名"
+ ],
+ "Carpeta vacía.": [
+  "Empty folder.",
+  "文件夹为空。"
+ ],
+ "Abrir como texto": [
+  "Open as text",
+  "以文本打开"
+ ],
+ "Este archivo podría ser binario. Si lo es, no se va a poder editar.": [
+  "This file may be binary. If it is, it can't be edited.",
+  "此文件可能是二进制文件。如果是，则无法编辑。"
+ ],
+ "Intentar": [
+  "Try",
+  "尝试"
+ ],
+ "Guardado. Reiniciá el servidor si es una configuración.": [
+  "Saved. Restart the server if it's a configuration.",
+  "已保存。如果是配置文件，请重启服务器。"
+ ],
+ "No se pudo descargar.": [
+  "Could not download.",
+  "无法下载。"
+ ],
+ "Nuevo nombre": [
+  "New name",
+  "新名称"
+ ],
+ "y todo su contenido": [
+  "and all its contents",
+  "及其所有内容"
+ ],
+ "Nombre de la carpeta": [
+  "Folder name",
+  "文件夹名称"
+ ],
+ "Nombre del archivo": [
+  "File name",
+  "文件名称"
+ ],
+ "Tu cuenta": [
+  "Your account",
+  "您的账户"
+ ],
+ "sin verificar": [
+  "unverified",
+  "未验证"
+ ],
+ "ID de cuenta": [
+  "Account ID",
+  "账户 ID"
+ ],
+ "Copiar ID de cuenta": [
+  "Copy account ID",
+  "复制账户 ID"
+ ],
+ "Ingreso con": [
+  "Signed in with",
+  "登录方式"
+ ],
+ "Miembro desde": [
+  "Member since",
+  "注册时间"
+ ],
+ "ID de cuenta copiado.": [
+  "Account ID copied.",
+  "账户 ID 已复制。"
+ ],
+ "No se pudo copiar el ID.": [
+  "Could not copy the ID.",
+  "无法复制 ID。"
+ ],
+ "Las contraseñas nuevas no coinciden.": [
+  "The new passwords don't match.",
+  "两次输入的新密码不一致。"
+ ],
+ "Contraseña actualizada.": [
+  "Password updated.",
+  "密码已更新。"
+ ],
+ "Te enviamos un enlace para cambiar la contraseña.": [
+  "We sent you a link to change your password.",
+  "我们已向您发送了修改密码的链接。"
+ ],
+ "Activa": [
+  "Active",
+  "已启用"
+ ],
+ "Inactiva": [
+  "Inactive",
+  "未启用"
+ ],
+ "Código de tu app": [
+  "Code from your app",
+  "应用中的验证码"
+ ],
+ "No te quedan códigos de respaldo sin usar. Generá nuevos.": [
+  "You have no unused backup codes left. Generate new ones.",
+  "您已没有未使用的备用验证码。请生成新的。"
+ ],
+ "Verificación en dos pasos desactivada.": [
+  "Two-step verification turned off.",
+  "两步验证已关闭。"
+ ],
+ "No se pudo cargar el estado de la verificación.": [
+  "Could not load the verification status.",
+  "无法加载验证状态。"
+ ],
+ "Verificación en dos pasos activada.": [
+  "Two-step verification turned on.",
+  "两步验证已启用。"
+ ],
+ "ProServers · Códigos de respaldo de la verificación en dos pasos": [
+  "ProServers · Two-step verification backup codes",
+  "ProServers · 两步验证备用验证码"
+ ],
+ "Cada código sirve una sola vez. Guardalos en un lugar seguro y no los compartas.": [
+  "Each code works only once. Keep them in a safe place and don't share them.",
+  "每个验证码只能使用一次。请妥善保存，切勿分享。"
+ ],
+ "Códigos nuevos generados. Los anteriores ya no sirven.": [
+  "New codes generated. The previous ones no longer work.",
+  "已生成新的验证码。旧的验证码已失效。"
+ ],
+ "Por seguridad, cerrá sesión, volvé a ingresar y probá de nuevo dentro de los 5 minutos.": [
+  "For security, sign out, sign in again and try again within 5 minutes.",
+  "出于安全考虑，请退出登录、重新登录，并在 5 分钟内再试一次。"
+ ],
+ "Listo. Esperá el siguiente código de tu app y tocá \"Generar nuevos\".": [
+  "Done. Wait for the next code from your app and tap \"Generate new ones\".",
+  "完成。请等待应用生成下一个验证码，然后点击“生成新的”。"
+ ],
+ "No se pudo confirmar tu identidad.": [
+  "Could not confirm your identity.",
+  "无法确认您的身份。"
+ ],
+ "Cancelaste la operación o venció el tiempo.": [
+  "You cancelled the operation or it timed out.",
+  "您取消了操作或操作已超时。"
+ ],
+ "Esa llave ya está registrada en este dispositivo.": [
+  "That key is already registered on this device.",
+  "该密钥已在此设备上注册。"
+ ],
+ "No se pudo completar la operación.": [
+  "The operation could not be completed.",
+  "无法完成操作。"
+ ],
+ "Sin llaves": [
+  "No keys",
+  "没有密钥"
+ ],
+ "Todavía no registraste ninguna llave.": [
+  "You haven't registered any key yet.",
+  "您还没有注册任何密钥。"
+ ],
+ "Este navegador no soporta llaves de acceso.": [
+  "This browser doesn't support passkeys.",
+  "此浏览器不支持通行密钥。"
+ ],
+ "Agregar llave de acceso": [
+  "Add a passkey",
+  "添加通行密钥"
+ ],
+ "Último uso": [
+  "Last used",
+  "上次使用"
+ ],
+ "Sin usar todavía": [
+  "Not used yet",
+  "尚未使用"
+ ],
+ "Nuevo nombre de la llave": [
+  "New key name",
+  "密钥新名称"
+ ],
+ "Eliminar llave de acceso": [
+  "Delete passkey",
+  "删除通行密钥"
+ ],
+ "No se pudo cargar tus llaves de acceso.": [
+  "Could not load your passkeys.",
+  "无法加载您的通行密钥。"
+ ],
+ "Poné un nombre para reconocer esta llave (ej. Mi celular)": [
+  "Enter a name to recognize this key (e.g. My phone)",
+  "请输入一个名称以识别此密钥（例如：我的手机）"
+ ],
+ "Mi llave": [
+  "My key",
+  "我的密钥"
+ ],
+ "Llave de acceso agregada.": [
+  "Passkey added.",
+  "通行密钥已添加。"
+ ],
+ "No se pudo iniciar sesión con esa llave.": [
+  "Could not sign in with that key.",
+  "无法使用该密钥登录。"
+ ],
+ "Todavía no tenés servidores.": [
+  "You don't have any servers yet.",
+  "您还没有服务器。"
+ ],
+ "● En línea · respondemos en minutos": [
+  "● Online · we reply within minutes",
+  "● 在线 · 几分钟内回复"
+ ],
+ "Fuera de línea · te respondemos apenas volvamos": [
+  "Offline · we'll reply as soon as we're back",
+  "离线 · 我们回来后会第一时间回复您"
+ ],
+ "{0} de 5": [
+  "{0} of 5",
+  "{0} / 5"
+ ],
+ "ProServers en {0}": [
+  "ProServers on {0}",
+  "ProServers 的 {0}"
+ ],
+ "¡Gracias por calificarnos!": [
+  "Thanks for rating us!",
+  "感谢您的评价！"
+ ],
+ "No pudimos guardar tu calificación.": [
+  "We couldn't save your rating.",
+  "无法保存您的评价。"
+ ],
+ "Escribí tu correo arriba y volvé a tocar \"Olvidé mi contraseña\".": [
+  "Enter your email above and tap \"I forgot my password\" again.",
+  "请先在上方输入邮箱，然后再次点击“忘记密码”。"
+ ],
+ "Si el correo tiene cuenta, te llega un enlace para restablecerla.": [
+  "If that email has an account, you'll receive a link to reset it.",
+  "如果该邮箱已注册账户，您将收到重置链接。"
+ ],
+ "No se pudo completar el registro.": [
+  "Could not complete the registration.",
+  "无法完成注册。"
+ ],
+ "Te enviamos el correo de verificación. Revisá la bandeja y el spam.": [
+  "We sent the verification email. Check your inbox and spam.",
+  "我们已发送验证邮件。请检查收件箱和垃圾邮件。"
+ ],
+ "Esperá unos minutos antes de pedir otro correo.": [
+  "Wait a few minutes before requesting another email.",
+  "请等待几分钟后再申请新的邮件。"
+ ],
+ "Todavía no figura verificado. Revisá tu bandeja y spam.": [
+  "It's not verified yet. Check your inbox and spam.",
+  "尚未验证。请检查收件箱和垃圾邮件。"
+ ],
+ "Reiniciar servidor": [
+  "Restart server",
+  "重启服务器"
+ ],
+ "Los jugadores conectados se van a desconectar.": [
+  "Connected players will be disconnected.",
+  "在线玩家将被断开连接。"
+ ],
+ "Detener servidor": [
+  "Stop server",
+  "停止服务器"
+ ],
+ "Se crea un servidor nuevo con la misma configuración, sin el mundo.": [
+  "A new server is created with the same configuration, without the world.",
+  "将创建一个配置相同的新服务器，但不含世界。"
+ ],
+ "Clonar": [
+  "Clone",
+  "克隆"
+ ],
+ "Clon en camino. Te llevamos a Desplegar.": [
+  "Clone on its way. Taking you to Deploy.",
+  "克隆已在进行中。正在带您前往部署页。"
+ ],
+ "Se elimina el servidor y todo el mundo. No se puede deshacer.": [
+  "The server and the whole world will be deleted. This can't be undone.",
+  "将删除服务器和整个世界。此操作无法撤销。"
+ ],
+ "{0} en línea": [
+  "{0} online",
+  "{0} 人在线"
+ ],
+ "Red Playit": [
+  "Playit network",
+  "Playit 网络"
+ ]
+}

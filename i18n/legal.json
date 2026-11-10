@@ -1,0 +1,298 @@
+{
+ "Legal · ProServers": [
+  "Legal · ProServers",
+  "法律信息 · ProServers"
+ ],
+ "Ir al panel": [
+  "Go to the panel",
+  "前往面板"
+ ],
+ "1 · Licencia (EULA)": [
+  "1 · License (EULA)",
+  "1 · 许可协议（EULA）"
+ ],
+ "2 · Términos de uso": [
+  "2 · Terms of use",
+  "2 · 使用条款"
+ ],
+ "3 · Privacidad": [
+  "3 · Privacy",
+  "3 · 隐私"
+ ],
+ "4 · Disposiciones finales": [
+  "4 · Final provisions",
+  "4 · 最终条款"
+ ],
+ "Titular del servicio": [
+  "Service provider",
+  "服务提供方"
+ ],
+ "Términos de servicio, privacidad y licencia": [
+  "Terms of service, privacy and license",
+  "服务条款、隐私政策与许可协议"
+ ],
+ "Documento Legal Maestro · Versión 1.0 (agosto de 2026) · professional-servers.com.ar": [
+  "Master Legal Document · Version 1.0 (August 2026) · professional-servers.com.ar",
+  "法律主文件 · 版本 1.0（2026 年 8 月）· professional-servers.com.ar"
+ ],
+ "Esta versión es una traducción de cortesía. Ante cualquier diferencia o duda de interpretación, prevalece la versión original en español.": [
+  "This version is a courtesy translation. In case of any difference or doubt about interpretation, the original Spanish version prevails.",
+  "本版本仅为方便阅读的翻译。如有任何差异或解释疑义，以西班牙语原文为准。"
+ ],
+ "El presente documento constituye un acuerdo legal y vinculante entre el usuario (en adelante, el \"Cliente\") y ProServers (en adelante, la \"Plataforma\" o el \"Servicio\"). Al registrarse, acceder o utilizar nuestro servicio, el Cliente acepta la totalidad de las cláusulas aquí expuestas.": [
+  "This document constitutes a legal and binding agreement between the user (hereinafter, the \"Customer\") and ProServers (hereinafter, the \"Platform\" or the \"Service\"). By registering, accessing or using our service, the Customer accepts all of the clauses set out here.",
+  "本文件构成用户（以下简称“客户”）与 ProServers（以下简称“平台”或“服务”）之间具有法律约束力的协议。注册、访问或使用我们的服务，即表示客户接受此处列出的全部条款。"
+ ],
+ "Parte 1 · Derechos de autor y licencia (EULA)": [
+  "Part 1 · Copyright and license (EULA)",
+  "第一部分 · 版权与许可（EULA）"
+ ],
+ "1.1. Propiedad intelectual y copyright": [
+  "1.1. Intellectual property and copyright",
+  "1.1. 知识产权与版权"
+ ],
+ "Todo el código fuente, la arquitectura del software, las interfaces gráficas, el panel de control, la marca \"ProServers\" y la integración de microservicios son propiedad exclusiva e intelectual de Máximo Joaquín Rodas. Todos los derechos están reservados.": [
+  "All source code, software architecture, graphical interfaces, the control panel, the \"ProServers\" brand and the integration of microservices are the exclusive intellectual property of Máximo Joaquín Rodas. All rights reserved.",
+  "所有源代码、软件架构、图形界面、控制面板、“ProServers”品牌以及微服务集成均为 Máximo Joaquín Rodas 的专属知识产权。保留所有权利。"
+ ],
+ "1.2. Concesión de licencia (SaaS)": [
+  "1.2. License grant (SaaS)",
+  "1.2. 许可授予（SaaS）"
+ ],
+ "ProServers se distribuye bajo el modelo de Software as a Service (SaaS). Se le concede al Cliente una licencia de uso temporal, personal, revocable, no exclusiva e intransferible para utilizar el panel de control y los recursos asignados mientras mantenga una suscripción activa.": [
+  "ProServers is distributed under the Software as a Service (SaaS) model. The Customer is granted a temporary, personal, revocable, non-exclusive and non-transferable license to use the control panel and the allocated resources while they maintain an active subscription.",
+  "ProServers 以软件即服务（SaaS）模式提供。只要客户保持有效订阅，即被授予一项临时的、个人的、可撤销的、非排他的且不可转让的许可，用于使用控制面板和所分配的资源。"
+ ],
+ "1.3. Prohibiciones (licencia propietaria)": [
+  "1.3. Prohibitions (proprietary license)",
+  "1.3. 禁止事项（专有许可）"
+ ],
+ "Copiar, clonar, distribuir, revender o sublicenciar el código del panel o de la Plataforma.": [
+  "Copying, cloning, distributing, reselling or sublicensing the code of the panel or of the Platform.",
+  "复制、克隆、分发、转售或再许可面板或平台的代码。"
+ ],
+ "Realizar ingeniería inversa, descompilar o intentar extraer el código fuente del software de la Plataforma.": [
+  "Reverse engineering, decompiling or attempting to extract the source code of the Platform's software.",
+  "对平台软件进行逆向工程、反编译或试图提取其源代码。"
+ ],
+ "Utilizar la marca, logos o identidad visual de ProServers para fines comerciales sin autorización expresa.": [
+  "Using the ProServers brand, logos or visual identity for commercial purposes without express authorization.",
+  "未经明确授权，将 ProServers 的品牌、标志或视觉形象用于商业目的。"
+ ],
+ "Parte 2 · Términos y condiciones de uso": [
+  "Part 2 · Terms and conditions of use",
+  "第二部分 · 使用条款与条件"
+ ],
+ "2.1. Naturaleza del servicio": [
+  "2.1. Nature of the service",
+  "2.1. 服务性质"
+ ],
+ "ProServers provee servidores en la nube, automatizados y aislados entre sí, para el alojamiento de servidores de videojuegos. El rendimiento de la red y la creación de túneles dinámicos dependen de proveedores externos (como Playit.gg), por lo que ProServers no se responsabiliza por interrupciones globales ajenas a su control.": [
+  "ProServers provides automated cloud servers, isolated from one another, for hosting video game servers. Network performance and the creation of dynamic tunnels depend on external providers (such as Playit.gg), so ProServers is not responsible for global outages beyond its control.",
+  "ProServers 提供相互隔离的自动化云服务器，用于托管游戏服务器。网络性能和动态隧道的创建依赖外部服务商（例如 Playit.gg），因此对于超出其控制范围的全球性中断，ProServers 不承担责任。"
+ ],
+ "2.2. Uso aceptable y tolerancia cero al abuso": [
+  "2.2. Acceptable use and zero tolerance for abuse",
+  "2.2. 可接受使用与零容忍滥用"
+ ],
+ "Los recursos asignados deben utilizarse exclusivamente para el alojamiento de servidores de juegos. Queda prohibido utilizar los servidores para:": [
+  "The allocated resources must be used exclusively for hosting game servers. It is forbidden to use the servers for:",
+  "所分配的资源只能用于托管游戏服务器。禁止将服务器用于："
+ ],
+ "Minería de criptomonedas.": [
+  "Cryptocurrency mining.",
+  "加密货币挖矿。"
+ ],
+ "Ataques de denegación de servicio (DDoS).": [
+  "Denial-of-service (DDoS) attacks.",
+  "拒绝服务（DDoS）攻击。"
+ ],
+ "Alojamiento, distribución o ejecución de malware o scripts maliciosos.": [
+  "Hosting, distributing or running malware or malicious scripts.",
+  "托管、分发或运行恶意软件或恶意脚本。"
+ ],
+ "La creación de múltiples cuentas para evadir los límites gratuitos o de prueba resultará en la baja permanente del usuario y la eliminación de sus servidores.": [
+  "Creating multiple accounts to evade the free or trial limits will result in the permanent ban of the user and the deletion of their servers.",
+  "创建多个账户以规避免费或试用限制，将导致该用户被永久封禁，其服务器也将被删除。"
+ ],
+ "2.3. Pagos y \"Zona de Hielo\" (suspensión)": [
+  "2.3. Payments and the \"Ice Zone\" (suspension)",
+  "2.3. 付款与“冰封区”（暂停）"
+ ],
+ "Los servicios se abonan por adelantado. Si al finalizar el ciclo de facturación no se registra el pago, la cuenta entra en la Zona de Hielo: el servidor se pausa, el acceso a la consola y a la gestión de archivos se bloquea, y el servidor permanece intacto a la espera de la regularización del pago.": [
+  "Services are paid in advance. If no payment is recorded at the end of the billing cycle, the account enters the Ice Zone: the server is paused, access to the console and file management is blocked, and the server remains intact while awaiting payment to be settled.",
+  "服务需预先付费。如果在计费周期结束时未收到付款，账户将进入冰封区：服务器暂停，控制台和文件管理访问被锁定，服务器数据保持完好，等待付款恢复。"
+ ],
+ "2.4. Purga y eliminación de datos": [
+  "2.4. Purge and deletion of data",
+  "2.4. 数据清除与删除"
+ ],
+ "Si una cuenta permanece en la Zona de Hielo durante 30 días corridos sin registrar el pago, se borran de forma física e irreversible los archivos, mundos, bases de datos y configuraciones del Cliente. Cumplido ese plazo, ProServers no se responsabiliza por la pérdida de información.": [
+  "If an account remains in the Ice Zone for 30 consecutive days without payment, the Customer's files, worlds, databases and configurations are physically and irreversibly deleted. Once that period has elapsed, ProServers is not responsible for the loss of information.",
+  "如果账户在冰封区内连续 30 天仍未付款，客户的文件、世界、数据库和配置将被物理删除且无法恢复。期限届满后，ProServers 不对信息丢失承担责任。"
+ ],
+ "2.5. Software de terceros": [
+  "2.5. Third-party software",
+  "2.5. 第三方软件"
+ ],
+ "La Plataforma facilita la instalación de modificaciones mediante CurseForge y Modrinth. La estabilidad del servidor tras instalar archivos .jar (mods, plugins, data packs) corre bajo el propio riesgo del Cliente. ProServers no se responsabiliza por mundos corruptos o incompatibilidades generadas por software de terceros.": [
+  "The Platform makes it easy to install modifications through CurseForge and Modrinth. The stability of the server after installing .jar files (mods, plugins, data packs) is at the Customer's own risk. ProServers is not responsible for corrupted worlds or incompatibilities caused by third-party software.",
+  "平台支持通过 CurseForge 和 Modrinth 安装模组。安装 .jar 文件（模组、插件、数据包）后服务器的稳定性由客户自行承担风险。对于第三方软件造成的世界损坏或不兼容，ProServers 不承担责任。"
+ ],
+ "Parte 3 · Política de privacidad": [
+  "Part 3 · Privacy policy",
+  "第三部分 · 隐私政策"
+ ],
+ "3.1. Datos que recopilamos": [
+  "3.1. Data we collect",
+  "3.1. 我们收集的数据"
+ ],
+ "Identidad:": [
+  "Identity:",
+  "身份信息："
+ ],
+ "nombre, apellido, nombre de usuario, correo electrónico y, si lo cargás, teléfono. Si te registrás con Google, GitHub o Microsoft recibimos la información pública de ese perfil.": [
+  "first name, last name, username, email address and, if you provide it, phone number. If you register with Google, GitHub or Microsoft, we receive the public information of that profile.",
+  "名字、姓氏、用户名、电子邮箱，以及（如您提供）电话号码。如果您通过 Google、GitHub 或 Microsoft 注册，我们会获取该账户的公开资料。"
+ ],
+ "Red:": [
+  "Network:",
+  "网络信息："
+ ],
+ "direcciones IP de acceso, por seguridad y prevención de fraude.": [
+  "access IP addresses, for security and fraud prevention.",
+  "访问 IP 地址，用于安全和防欺诈。"
+ ],
+ "3.2. Asistencia técnica automatizada (Mine AI)": [
+  "3.2. Automated technical assistance (Mine AI)",
+  "3.2. 自动化技术支持（Mine AI）"
+ ],
+ "Al usar \"Analizar registros\" de Mine AI, el Cliente consiente que un fragmento de los registros recientes de su consola sea procesado de forma temporal y automatizada por la API de un proveedor externo (Groq) con el único fin de diagnosticar errores técnicos.": [
+  "By using Mine AI's \"Analyze logs\", the Customer consents to a fragment of the recent logs of their console being processed temporarily and automatically by the API of an external provider (Groq) for the sole purpose of diagnosing technical errors.",
+  "使用 Mine AI 的“分析日志”功能，即表示客户同意：其控制台近期日志的片段将由外部服务商（Groq）的 API 临时、自动处理，且仅用于诊断技术错误。"
+ ],
+ "3.3. Copias de seguridad en la nube": [
+  "3.3. Cloud backups",
+  "3.3. 云备份"
+ ],
+ "Si en el futuro vinculás Google Drive u OneDrive para automatizar copias, ProServers solicitará únicamente permisos de escritura sobre los archivos que cree, no tendrá acceso de lectura a tus documentos y usará el acceso solo para depositar los .zip de la copia.": [
+  "If in the future you link Google Drive or OneDrive to automate backups, ProServers will only request write permissions on the files it creates, will have no read access to your documents and will use the access only to deposit the backup .zip files.",
+  "如果您将来绑定 Google Drive 或 OneDrive 以自动备份，ProServers 只会申请对其所创建文件的写入权限，无法读取您的文档，并且仅将该权限用于存放备份的 .zip 文件。"
+ ],
+ "3.4. Cookies y almacenamiento local": [
+  "3.4. Cookies and local storage",
+  "3.4. Cookie 与本地存储"
+ ],
+ "ProServers no usa cookies de publicidad ni de seguimiento. Usamos almacenamiento propio y mínimo, que podés gestionar en cualquier momento desde \"Gestionar cookies\", en el pie de página:": [
+  "ProServers does not use advertising or tracking cookies. We use our own minimal storage, which you can manage at any time from \"Manage cookies\" in the footer:",
+  "ProServers 不使用广告或跟踪类 Cookie。我们仅使用自有的最小化存储，您可以随时通过页脚的“管理 Cookie”进行管理："
+ ],
+ "Necesarias (siempre activas):": [
+  "Necessary (always on):",
+  "必要（始终启用）："
+ ],
+ "mantienen tu sesión iniciada (Firebase Authentication), protegen el sitio contra abusos (Cloudflare) y guardan tu elección de cookies (cookie propia \"ps_consent\", 180 días).": [
+  "they keep you signed in (Firebase Authentication), protect the site against abuse (Cloudflare) and store your cookie choice (our own \"ps_consent\" cookie, 180 days).",
+  "用于保持您的登录状态（Firebase Authentication）、防止网站被滥用（Cloudflare）并保存您的 Cookie 选择（自有 Cookie“ps_consent”，180 天）。"
+ ],
+ "Preferencias (con tu permiso):": [
+  "Preferences (with your permission):",
+  "偏好设置（经您允许）："
+ ],
+ "tu idioma y el estado de los menús del panel. Si las rechazás, el idioma vale solo durante la sesión.": [
+  "your language and the state of the panel menus. If you decline them, your language applies only during the session.",
+  "您的语言以及面板菜单的状态。如果拒绝，语言设置仅在会话期间有效。"
+ ],
+ "Contenido de terceros (con tu permiso):": [
+  "Third-party content (with your permission):",
+  "第三方内容（经您允许）："
+ ],
+ "el video de YouTube del fondo de la pantalla de ingreso; YouTube puede guardar sus propias cookies.": [
+  "the YouTube background video on the sign-in screen; YouTube may store its own cookies.",
+  "登录页面的 YouTube 背景视频；YouTube 可能会存储自己的 Cookie。"
+ ],
+ "Analíticas:": [
+  "Analytics:",
+  "分析："
+ ],
+ "hoy no usamos herramientas de análisis. Si las incorporamos, solo se activarán con tu permiso.": [
+  "we currently use no analytics tools. If we add any, they will only be enabled with your permission.",
+  "目前我们不使用分析工具。如果将来使用，只有在您允许后才会启用。"
+ ],
+ "3.5. Compartición y retención": [
+  "3.5. Sharing and retention",
+  "3.5. 共享与保留"
+ ],
+ "No vendemos ni comercializamos datos personales. La información se conserva mientras la cuenta esté activa. Ante una suspensión mayor a 30 días, los archivos del servidor se purgan de nuestros discos.": [
+  "We do not sell or trade personal data. The information is kept while the account is active. After a suspension longer than 30 days, the server files are purged from our disks.",
+  "我们不出售或交易个人数据。信息在账户有效期间保留。暂停超过 30 天后，服务器文件将从我们的磁盘中清除。"
+ ],
+ "Parte 4 · Disposiciones finales": [
+  "Part 4 · Final provisions",
+  "第四部分 · 最终条款"
+ ],
+ "4.1. Modificaciones": [
+  "4.1. Changes",
+  "4.1. 修改"
+ ],
+ "ProServers puede modificar estos términos, la política de privacidad o los límites de los planes. Los cambios sustanciales se notifican por el panel de control o por correo electrónico.": [
+  "ProServers may modify these terms, the privacy policy or the plan limits. Substantial changes are notified through the control panel or by email.",
+  "ProServers 可修改本条款、隐私政策或套餐限额。重大变更将通过控制面板或电子邮件通知。"
+ ],
+ "4.2. Jurisdicción": [
+  "4.2. Jurisdiction",
+  "4.2. 管辖权"
+ ],
+ "Este acuerdo se rige por las leyes de la República Argentina. Cualquier disputa queda sujeta a los tribunales competentes de dicha jurisdicción, sin perjuicio de los derechos irrenunciables del consumidor (Ley 24.240).": [
+  "This agreement is governed by the laws of the Argentine Republic. Any dispute is subject to the competent courts of that jurisdiction, without prejudice to the consumer's non-waivable rights (Law 24.240).",
+  "本协议受阿根廷共和国法律管辖。任何争议均提交该管辖区的有管辖权的法院处理，且不影响消费者不可放弃的权利（第 24.240 号法律）。"
+ ],
+ "Podés revocar la contratación dentro de los": [
+  "You can revoke your purchase within",
+  "您可以在以下期限内撤销订购："
+ ],
+ "10 días corridos": [
+  "10 calendar days",
+  "10 个自然日"
+ ],
+ "desde que contrataste o desde que el servicio estuvo disponible, lo último que ocurra, sin costo ni necesidad de explicar el motivo (Ley 24.240, art. 34, y Resolución 424/2020 de la Secretaría de Comercio Interior).": [
+  "from the time you subscribed or from when the service became available, whichever happens last, at no cost and without having to explain the reason (Law 24.240, art. 34, and Resolution 424/2020 of the Secretariat of Domestic Trade).",
+  "自您订购之日或服务可用之日起（以较晚者为准），无需任何费用，也无需说明理由（第 24.240 号法律第 34 条，以及内贸秘书处第 424/2020 号决议）。"
+ ],
+ "El pedido abre un ticket de cancelación y reembolso. Te respondemos con un código de identificación del trámite dentro de las 24 horas.": [
+  "The request opens a cancellation and refund ticket. We reply with a case identification code within 24 hours.",
+  "该申请将创建一个取消与退款工单。我们会在 24 小时内回复，并提供案件识别码。"
+ ],
+ "Quiero arrepentirme de mi compra": [
+  "I want to withdraw from my purchase",
+  "我想撤销我的购买"
+ ],
+ "Professional Servers (ProServers) · Titular: Máximo Joaquín Rodas": [
+  "Professional Servers (ProServers) · Owner: Máximo Joaquín Rodas",
+  "Professional Servers (ProServers) · 所有者：Máximo Joaquín Rodas"
+ ],
+ "Leandro N. Alem, Misiones, República Argentina": [
+  "Leandro N. Alem, Misiones, Argentine Republic",
+  "阿根廷共和国，米西奥内斯省，Leandro N. Alem"
+ ],
+ "CUIT y condición fiscal:": [
+  "CUIT and tax status:",
+  "CUIT 与税务状态："
+ ],
+ "[PENDIENTE: CUIT / DATOS FISCALES]": [
+  "[PENDING: CUIT / TAX DETAILS]",
+  "[待补充：CUIT / 税务信息]"
+ ],
+ "Domicilio legal completo:": [
+  "Full legal address:",
+  "完整法定地址："
+ ],
+ "Secciones": [
+  "Sections",
+  "分区"
+ ],
+ "Términos de servicio, política de privacidad, licencia (EULA) y Botón de Arrepentimiento de ProServers.": [
+  "ProServers terms of service, privacy policy, license (EULA) and Withdrawal Button.",
+  "ProServers 的服务条款、隐私政策、许可协议（EULA）和撤销按钮。"
+ ]
+}

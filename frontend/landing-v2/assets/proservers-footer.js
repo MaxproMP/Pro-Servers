@@ -47,6 +47,12 @@
     </div>
     <div class="psf-bottom">
       <span>© ${new Date().getFullYear()} ProServers · Professional Servers. Todos los derechos reservados. Minecraft es marca de Mojang AB; no afiliado.</span>
+      <span class="psf-tools">
+        <button type="button" class="psf-cookies" data-ps-cookies>Gestionar cookies</button>
+        <label class="psf-lang"><span>Idioma</span>
+          <select data-ps-lang aria-label="Idioma"><option value="es" translate="no">Español (LatAm)</option><option value="en" translate="no">English</option><option value="zh" translate="no">中文（简体）</option></select>
+        </label>
+      </span>
       <span class="psf-sign">PROFESSIONAL SERVERS V1.0 | BY @MAXPRO</span>
     </div>
     <div class="psf-mega" aria-hidden="true">PROFESSIONAL SERVERS</div>
@@ -66,6 +72,11 @@
       f.classList.add('psf');
       if (f.hasAttribute('data-compact')) f.classList.add('psf-compact');
       f.innerHTML = html();
+      const sel = f.querySelector('select[data-ps-lang]');
+      if (sel) {
+        sel.value = (window.PSI18N && window.PSI18N.lang) || 'es';
+        sel.addEventListener('change', () => { if (window.PSI18N) window.PSI18N.setLang(sel.value); });
+      }
     });
     const revisar = () => document.querySelectorAll('[data-ps-node]').forEach(ping);
     revisar();
