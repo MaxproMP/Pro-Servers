@@ -358,6 +358,10 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
 .broadcast{position:fixed;top:0;left:0;right:0;z-index:95;padding:12px 52px 12px 20px;background:#0B0D13;border-bottom:2px solid var(--cy);font-size:14px}
 .broadcast button{position:absolute;right:12px;top:6px;width:36px;height:36px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+/* selector de idioma a la derecha mientras se ve el login (no tapa las tarjetas de la izquierda) */
+body:has(#auth-view:not(.hidden)) .psl{left:auto;right:16px;bottom:64px}
+body:has(#auth-view:not(.hidden)) .psl-m{left:auto;right:0}
+@media (max-width:720px){body:has(#auth-view:not(.hidden)) .psl{right:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
 </style>
 </head>
 <body>
