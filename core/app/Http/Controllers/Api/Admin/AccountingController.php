@@ -105,7 +105,7 @@ final class AccountingController extends AdminController
         return response()->json(['success' => true, 'pago_id' => $pago->id]);
     }
 
-    public function refund(Request $request): JsonResponse
+    public function refund(Request $request, \App\Services\ActivadorPagos $activador): JsonResponse
     {
         $data = $request->validate([
             'pago_id' => 'required|integer|exists:pagos,id',
@@ -122,8 +122,12 @@ final class AccountingController extends AdminController
             return response()->json(['error' => 'El reembolso no puede superar el pago original.'], 422);
         }
 
-        $aud = DB::transaction(function () use ($pago, $data, $monto): AuditoriaReembolso {
-            $pago->update(['estado' => 'reembolsado']);
+        $total = abs($monto - (float) $pago->monto) < 0.005;
+        $aud = DB::transaction(function () use ($pago, $data, $monto, $activador): ?AuditoriaReembolso {
+            // Total o parcial, el reembolso da de baja la suscripción junto con el pago (ver ActivadorPagos::reembolsar).
+            if (! $activador->reembolsar($pago)) {
+                return null;
+            }
 
             return AuditoriaReembolso::create([
                 'pago_id' => $pago->id,
@@ -133,7 +137,10 @@ final class AccountingController extends AdminController
                 'estado_auditoria' => 'procesado',
             ]);
         });
-        $this->auditar('admin.refund', null, ['pago_id' => $pago->id, 'monto' => $monto]);
+        if (! $aud) {
+            return response()->json(['error' => 'Solo se pueden reembolsar pagos completados.'], 422);
+        }
+        $this->auditar('admin.refund', null, ['pago_id' => $pago->id, 'monto' => $monto, 'total' => $total]);
 
         return response()->json([
             'success' => true,

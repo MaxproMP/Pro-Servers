@@ -168,3 +168,89 @@ it('el listado de planes y su edición respetan los dominios CHECK', function ()
     expect((float) $plan->fresh()->precio_mensual)->toBe(7.5);
     $this->getJson('/api/plans')->assertOk()->assertJsonMissing(['nombre' => 'x']);
 });
+
+it('un admin no-CEO no puede cambiar el correo de otra cuenta ni pedirle recuperación 2FA a un correo propio', function () {
+    Mail::fake();
+    $auth = Mockery::mock();
+    $auth->shouldNotReceive('changeUserEmail');
+    Firebase::shouldReceive('auth')->andReturn($auth);
+    $victima = cliente('usuario', ['google2fa_secret' => Crypt::encryptString('S'), 'email' => 'victima@test.com']);
+    $admin = cliente('admin');
+
+    foreach ([$victima, cliente('admin')] as $objetivo) {
+        $this->actingAs($admin)->patchJson("/api/admin/clients/{$objetivo->id}", ['email' => 'atacante@test.com'])->assertForbidden();
+    }
+    expect($victima->fresh()->email)->toBe('victima@test.com');
+
+    // Desactivar el 2FA desde el panel sigue prohibido para todo el staff.
+    foreach (['reset_2fa', 'full_recovery'] as $modo) {
+        $this->actingAs($admin)->postJson("/api/admin/clients/{$victima->id}/recovery", ['mode' => $modo])->assertForbidden();
+    }
+    expect($victima->fresh()->google2fa_secret)->not->toBeNull();
+
+    // El enlace de recuperación solo va al correo real de la cuenta.
+    $this->actingAs($admin)->postJson("/api/admin/clients/{$victima->id}/recovery", ['mode' => 'enviar_enlace_2fa']);
+    Mail::assertNotSent(fn (\Illuminate\Mail\Mailable $m) => $m->hasTo('atacante@test.com'));
+});
+
+it('el CEO sí puede cambiar el correo de una cuenta, y el admin puede editar otros campos', function () {
+    $auth = Mockery::mock();
+    $auth->shouldReceive('changeUserEmail')->once();
+    Firebase::shouldReceive('auth')->andReturn($auth);
+    $c = cliente('usuario', ['email' => 'viejo@test.com']);
+
+    $this->actingAs(cliente('admin'))->patchJson("/api/admin/clients/{$c->id}", ['username' => 'nuevo_nombre', 'email' => 'viejo@test.com'])->assertOk();
+    $this->actingAs(cliente('ceo'))->patchJson("/api/admin/clients/{$c->id}", ['email' => 'nuevo@test.com'])->assertOk();
+    expect($c->fresh()->email)->toBe('nuevo@test.com')->and($c->fresh()->username)->toBe('nuevo_nombre');
+});
+
+/** Cuerpos enviados a /api/admin/freeze. */
+function freezesStaff(): array
+{
+    return Http::recorded(fn ($r) => str_ends_with($r->url(), '/api/admin/freeze'))->map(fn ($p) => $p[0]->data())->values()->all();
+}
+
+it('sacar de Zona de Hielo a una cuenta reembolsada sin plan vigente deja congelados los servidores del reembolso', function () {
+    Http::fake(['*' => Http::response(['success' => true, 'afectados' => 1], 200)]);
+    $c = cliente('usuario', ['estado' => 'congelado']);
+    conPlanActivo($c)->update(['estado' => 'reembolsada', 'fecha_vencimiento' => now()]);
+
+    $this->actingAs(cliente('admin'))->postJson("/api/admin/clients/{$c->id}/freeze", ['freeze' => false])->assertOk();
+
+    expect($c->fresh()->estado)->toBe('activo')
+        ->and(freezesStaff())->toBe([['uid' => $c->firebase_uid, 'freeze' => false, 'conservarReembolso' => true]]);
+});
+
+it('con un congelado por reembolso todavía pendiente, sacar de Zona de Hielo lo congela en el acto', function () {
+    Http::fake(['*' => Http::response(['success' => true, 'afectados' => 1], 200)]);
+    $c = cliente('usuario', ['estado' => 'congelado']);
+    $s = conPlanActivo($c);
+    $s->update(['estado' => 'reembolsada', 'fecha_vencimiento' => now(), 'congelar_pendiente_desde' => now()]);
+
+    $this->actingAs(cliente('admin'))->postJson("/api/admin/clients/{$c->id}/freeze", ['freeze' => false])->assertOk();
+
+    expect(freezesStaff())->toBe([
+        ['uid' => $c->firebase_uid, 'freeze' => false, 'conservarReembolso' => true],
+        ['uid' => $c->firebase_uid, 'freeze' => true, 'motivo' => 'reembolso'],
+    ])->and($s->fresh()->congelar_pendiente_desde)->toBeNull();
+});
+
+it('si la cuenta reembolsada tiene otra suscripción vigente, sacarla de Zona de Hielo sí libera todo', function () {
+    Http::fake(['*' => Http::response(['success' => true, 'afectados' => 1], 200)]);
+    $c = cliente('usuario', ['estado' => 'congelado']);
+    conPlanActivo($c)->update(['estado' => 'reembolsada', 'fecha_vencimiento' => now()]);
+    conPlanActivo($c);
+
+    $this->actingAs(cliente('admin'))->postJson("/api/admin/clients/{$c->id}/freeze", ['freeze' => false])->assertOk();
+
+    expect(freezesStaff())->toBe([['uid' => $c->firebase_uid, 'freeze' => false, 'conservarReembolso' => false]]);
+});
+
+it('sin reembolsos, el descongelado del staff sigue la regla de siempre', function () {
+    Http::fake(['*' => Http::response(['success' => true, 'afectados' => 1], 200)]);
+    $c = cliente('usuario', ['estado' => 'congelado']);
+
+    $this->actingAs(cliente('admin'))->postJson("/api/admin/clients/{$c->id}/freeze", ['freeze' => false])->assertOk();
+
+    expect(freezesStaff())->toBe([['uid' => $c->firebase_uid, 'freeze' => false, 'conservarReembolso' => false]]);
+});

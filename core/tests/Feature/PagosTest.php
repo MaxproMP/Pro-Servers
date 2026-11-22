@@ -384,3 +384,161 @@ it('una notificación de tipo distinto o sin firma se ignora o se rechaza sin to
     $this->postJson('/api/webhooks/mercadopago', ['type' => 'payment', 'data' => ['id' => '1']])->assertStatus(401);
     expect($pago->fresh()->estado)->toBe('pendiente');
 });
+
+/** Pago aprobado por webhook (id de MP 987). */
+function pagoAprobado(): Pago
+{
+    $pago = iniciarMp(1);
+    mpPago(test()->mp, '987', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 15000.0]);
+    Http::fake(['*' => Http::response(['success' => true])]);
+    notificarMp('987')->assertOk();
+    expect($pago->fresh()->estado)->toBe('completado');
+
+    return $pago->fresh();
+}
+
+it('el reembolso del cliente da de baja la suscripción en el mismo proceso y un webhook repetido no la reactiva', function () {
+    $pago = pagoAprobado();
+    $sub = $pago->suscripcion;
+    expect(Suscripcion::vigentes()->whereKey($sub->id)->exists())->toBeTrue();
+
+    $this->postJson("/api/payments/{$pago->id}/refund", ['motivo_solicitud' => 'ya no lo uso'], $this->h)->assertStatus(202);
+
+    expect($pago->fresh()->estado)->toBe('reembolsado')
+        ->and($sub->fresh()->estado)->toBe('reembolsada')
+        ->and(Suscripcion::vigentes()->whereKey($sub->id)->exists())->toBeFalse()
+        ->and($sub->cliente->fresh()->plan_activo)->toBe('ninguno');
+
+    notificarMp('987')->assertOk(); // MP reenvía "approved"
+    expect($pago->fresh()->estado)->toBe('reembolsado')
+        ->and($sub->fresh()->estado)->toBe('reembolsada')
+        ->and(Suscripcion::vigentes()->whereKey($sub->id)->exists())->toBeFalse();
+
+    // Un segundo pedido de reembolso sobre el mismo pago se rechaza.
+    $this->postJson("/api/payments/{$pago->id}/refund", ['motivo_solicitud' => 'otra vez'], $this->h)->assertStatus(422);
+});
+
+it('un pago reembolsado o con contracargo sigue así aunque llegue una notificación "approved"', function (string $estado) {
+    $pago = pagoAprobado();
+    $pago->update(['estado' => $estado]);
+    $pago->suscripcion->update(['estado' => 'reembolsada', 'fecha_vencimiento' => now()]);
+
+    notificarMp('987')->assertOk();
+    expect($pago->fresh()->estado)->toBe($estado)
+        ->and($pago->suscripcion->fresh()->estado)->toBe('reembolsada');
+})->with(['reembolsado', 'contracargo']);
+
+it('el reembolso total desde el Panel Admin también da de baja la suscripción y no se repite', function () {
+    $pago = pagoAprobado();
+    $this->withoutMiddleware(\App\Http\Middleware\FirebaseTokenMiddleware::class);
+    $ceo = Cliente::create(['firebase_uid' => 'uid-ceo', 'email' => 'ceo@test.com', 'username' => 'ceo', 'nombre' => 'Ceo', 'password' => 'x', 'role' => 'ceo', 'plan_activo' => 'ninguno']);
+
+    $this->actingAs($ceo)->postJson('/api/admin/accounting/refund', ['pago_id' => $pago->id, 'motivo' => 'devolución total'])->assertCreated();
+    expect($pago->suscripcion->fresh()->estado)->toBe('reembolsada');
+    $this->actingAs($ceo)->postJson('/api/admin/accounting/refund', ['pago_id' => $pago->id, 'motivo' => 'de nuevo'])->assertStatus(422);
+});
+
+it('el reembolso parcial desde el Panel Admin también deja la suscripción reembolsada y fuera de vigentes()', function () {
+    $pago = pagoAprobado();
+    $sub = $pago->suscripcion;
+    $this->withoutMiddleware(\App\Http\Middleware\FirebaseTokenMiddleware::class);
+    $ceo = Cliente::create(['firebase_uid' => 'uid-ceo2', 'email' => 'ceo2@test.com', 'username' => 'ceo2', 'nombre' => 'Ceo', 'password' => 'x', 'role' => 'ceo', 'plan_activo' => 'ninguno']);
+
+    $this->actingAs($ceo)->postJson('/api/admin/accounting/refund', ['pago_id' => $pago->id, 'motivo' => 'devolución parcial', 'monto' => 1])->assertCreated();
+
+    expect($pago->fresh()->estado)->toBe('reembolsado')
+        ->and($sub->fresh()->estado)->toBe('reembolsada')
+        ->and(Suscripcion::vigentes()->whereKey($sub->id)->exists())->toBeFalse()
+        ->and(\App\Models\AuditoriaReembolso::where('pago_id', $pago->id)->value('monto_devuelto'))->toEqual(1);
+});
+
+/** [freeze, motivo] de cada llamada a /api/admin/freeze. */
+function freezesAlDemonio(): array
+{
+    return Http::recorded(fn ($r) => str_ends_with($r->url(), '/api/admin/freeze'))
+        ->map(fn ($p) => [$p[0]['freeze'], $p[0]['motivo'] ?? null])->values()->all();
+}
+
+function ceoPagos(): Cliente
+{
+    test()->withoutMiddleware(\App\Http\Middleware\FirebaseTokenMiddleware::class);
+
+    return Cliente::firstOrCreate(['firebase_uid' => 'uid-ceo-f'], ['email' => 'ceof@test.com', 'username' => 'ceof', 'nombre' => 'Ceo', 'password' => 'x', 'role' => 'ceo', 'plan_activo' => 'ninguno']);
+}
+
+it('el reembolso del cliente congela sus servidores (motivo reembolso) y ya no los borra', function () {
+    $pago = pagoAprobado();
+
+    $this->postJson("/api/payments/{$pago->id}/refund", ['motivo_solicitud' => 'ya no lo uso'], $this->h)
+        ->assertStatus(202)->assertJson(['congelado_pendiente' => false]);
+
+    expect(freezesAlDemonio())->toBe([[true, 'reembolso']])
+        ->and($pago->suscripcion->fresh()->congelar_pendiente_desde)->toBeNull();
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), 'destroy-forced'));
+});
+
+it('el reembolso total o parcial desde el Panel Admin congela los servidores', function (?float $monto) {
+    $pago = pagoAprobado();
+
+    $this->actingAs(ceoPagos())->postJson('/api/admin/accounting/refund', array_filter(['pago_id' => $pago->id, 'motivo' => 'devolución', 'monto' => $monto]))->assertCreated();
+
+    expect(freezesAlDemonio())->toBe([[true, 'reembolso']])
+        ->and($pago->suscripcion->fresh()->congelar_pendiente_desde)->toBeNull();
+})->with(['total' => [null], 'parcial' => [1.0]]);
+
+it('si el demonio falla al congelar, el reembolso se mantiene y queda pendiente de congelar', function () {
+    $pago = pagoAprobado();
+    Http::swap(new Illuminate\Http\Client\Factory());
+    Http::fake(['*/api/admin/freeze' => Http::response(['success' => false, 'errores' => ['docker caído']], 500), '*' => Http::response(['success' => true])]);
+
+    $this->postJson("/api/payments/{$pago->id}/refund", ['motivo_solicitud' => 'ya no lo uso'], $this->h)
+        ->assertStatus(202)->assertJson(['congelado_pendiente' => true]);
+
+    expect($pago->fresh()->estado)->toBe('reembolsado')
+        ->and($pago->suscripcion->fresh()->estado)->toBe('reembolsada')
+        ->and($pago->suscripcion->fresh()->congelar_pendiente_desde)->not->toBeNull();
+});
+
+it('volver a pagar tras un reembolso descongela solo lo congelado por reembolso', function () {
+    $pago = pagoAprobado();
+    $this->postJson("/api/payments/{$pago->id}/refund", ['motivo_solicitud' => 'ya no lo uso'], $this->h)->assertStatus(202);
+
+    $nuevo = iniciarMp(1);
+    mpPago($this->mp, '988', ['external_reference' => $nuevo->transaccion_id, 'transaction_amount' => 15000.0]);
+    notificarMp('988')->assertOk();
+
+    expect($nuevo->suscripcion->fresh()->estado)->toBe('activa')
+        ->and(freezesAlDemonio())->toBe([[true, 'reembolso'], [false, 'reembolso']]); // el demonio libera solo motivo=reembolso
+});
+
+it('una cuenta congelada a mano por el staff sigue congelada aunque vuelva a pagar tras un reembolso', function () {
+    $pago = pagoAprobado();
+    $this->postJson("/api/payments/{$pago->id}/refund", ['motivo_solicitud' => 'ya no lo uso'], $this->h)->assertStatus(202);
+    $nuevo = iniciarMp(1);
+    Cliente::where('firebase_uid', 'uid-pay')->update(['estado' => 'congelado']); // Zona de Hielo antes de que MP confirme
+    mpPago($this->mp, '988', ['external_reference' => $nuevo->transaccion_id, 'transaction_amount' => 15000.0]);
+    notificarMp('988')->assertOk();
+
+    expect($nuevo->suscripcion->fresh()->estado)->toBe('activa')
+        ->and(freezesAlDemonio())->toBe([[true, 'reembolso']]); // ningún descongelado
+});
+
+it('si falla el descongelado al volver a pagar, queda marcado para que el scheduler lo reintente', function () {
+    $pago = pagoAprobado();
+    $this->postJson("/api/payments/{$pago->id}/refund", ['motivo_solicitud' => 'ya no lo uso'], $this->h)->assertStatus(202);
+    $nuevo = iniciarMp(1);
+    Http::swap(new Illuminate\Http\Client\Factory());
+    Http::fake(['*/api/admin/freeze' => Http::response(['success' => false], 500), '*' => Http::response(['success' => true])]);
+
+    mpPago($this->mp, '988', ['external_reference' => $nuevo->transaccion_id, 'transaction_amount' => 15000.0]);
+    notificarMp('988')->assertOk();
+
+    expect($nuevo->suscripcion->fresh()->estado)->toBe('activa')
+        ->and($pago->suscripcion->fresh()->descongelar_pendiente_desde)->not->toBeNull();
+
+    Http::swap(new Illuminate\Http\Client\Factory());
+    Http::fake(['*' => Http::response(['success' => true, 'afectados' => 1, 'errores' => []])]);
+    $this->artisan('suscripciones:vencer')->assertSuccessful();
+    expect($pago->suscripcion->fresh()->descongelar_pendiente_desde)->toBeNull();
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/api/admin/freeze') && $r['freeze'] === false && $r['motivo'] === 'reembolso');
+});

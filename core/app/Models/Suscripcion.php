@@ -25,11 +25,15 @@ class Suscripcion extends Model
         'fecha_vencimiento',
         'ciclo_meses',
         'trial_ends_at',
+        'congelar_pendiente_desde',
+        'descongelar_pendiente_desde',
     ];
 
     protected $casts = [
         'fecha_inicio' => 'datetime',
         'fecha_vencimiento' => 'datetime',
+        'congelar_pendiente_desde' => 'datetime',
+        'descongelar_pendiente_desde' => 'datetime',
         'trial_ends_at' => 'datetime',
     ];
 

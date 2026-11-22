@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Support\Idioma;
 use App\Mail\PaymentReceiptMail;
+use App\Models\Cliente;
 use App\Models\Pago;
 use App\Models\Suscripcion;
 use App\Support\CorreoFormato;
@@ -19,7 +20,143 @@ use Illuminate\Support\Facades\Mail;
  */
 final class ActivadorPagos
 {
+    /** Estados de pago que ningún aviso de la pasarela puede revertir. */
+    public const ESTADOS_TERMINALES = ['reembolsado', 'contracargo'];
+
     public function __construct(private NodeClient $node) {}
+
+    /**
+     * Marca un pago completado como reembolsado y da de baja su suscripción en la misma transacción.
+     * Devuelve false si el pago ya no estaba completado (otro reembolso o aviso ganó la carrera).
+     *
+     * Reglas de negocio (sin prorrateo):
+     * - Cualquier reembolso, total o parcial, da de baja la suscripción completa.
+     * - Si la suscripción acumulaba renovaciones (varios pagos sumados al vencimiento), reembolsar uno solo de
+     *   esos pagos también la da de baja entera: se pierde el tiempo de los otros ciclos. Los demás pagos quedan
+     *   `completado` en contabilidad; si corresponde devolverlos se reembolsan uno por uno.
+     */
+    public function reembolsar(Pago $pago): bool
+    {
+        return DB::transaction(function () use ($pago): bool {
+            $p = Pago::whereKey($pago->getKey())->lockForUpdate()->firstOrFail();
+            if ($p->estado !== 'completado') {
+                return false;
+            }
+            $p->update(['estado' => 'reembolsado']);
+
+            $s = Suscripcion::whereKey($p->suscripcion_id)->lockForUpdate()->first();
+            if ($s) {
+                // Queda marcada "pendiente de congelar" hasta que el demonio confirme (abajo o en suscripciones:vencer).
+                $s->update(['estado' => 'reembolsada', 'fecha_vencimiento' => now(), 'congelar_pendiente_desde' => now()]);
+                $otra = Suscripcion::with('plan')->where('cliente_id', $s->cliente_id)->whereKeyNot($s->getKey())
+                    ->vigentes()->latest('fecha_vencimiento')->first();
+                $s->cliente?->update(['plan_activo' => $otra?->plan?->nombre ?? 'ninguno']);
+                $clienteId = $s->cliente_id;
+                // Recién cuando confirma la transacción más externa (los controladores envuelven esta llamada en la suya).
+                // Si el congelado falla, el reembolso no se revierte: la marca queda y el scheduler reintenta.
+                DB::afterCommit(fn () => $this->congelarPorReembolso(Cliente::withTrashed()->find($clienteId)));
+            }
+            $pago->refresh();
+
+            return true;
+        });
+    }
+
+    /**
+     * Congela los servidores del cliente que tenga suscripciones reembolsadas pendientes de congelar.
+     * Idempotente: sin pendientes no hace nada, y el demonio no toca servidores que ya estaban congelados.
+     * Si el cliente conserva otra suscripción vigente no se congela (igual que suscripciones:vencer) y la marca se limpia.
+     * Devuelve false si el demonio falló: la marca queda para el próximo intento.
+     */
+    public function congelarPorReembolso(?Cliente $cliente): bool
+    {
+        if (! $cliente) {
+            return true;
+        }
+        $pendientes = Suscripcion::where('cliente_id', $cliente->id)->where('estado', 'reembolsada')->whereNotNull('congelar_pendiente_desde');
+        if (! (clone $pendientes)->exists()) {
+            return true;
+        }
+        $conserva = Suscripcion::where('cliente_id', $cliente->id)->vigentes()->exists();
+        if (! $conserva && filled($cliente->firebase_uid)) {
+            $r = $this->node->post('/api/admin/freeze', ['uid' => $cliente->firebase_uid, 'freeze' => true, 'motivo' => 'reembolso']);
+            if (! $r['ok'] || ($r['data']['success'] ?? false) !== true) {
+                report(new \RuntimeException('No se pudieron congelar los servidores tras un reembolso (queda pendiente): '.json_encode($r['data'])));
+
+                return false;
+            }
+        }
+        $pendientes->update(['congelar_pendiente_desde' => null]);
+
+        return true;
+    }
+
+    /**
+     * Regla única para el descongelado sin motivo (staff, vencimiento): mientras la cuenta tenga un reembolso
+     * (suscripción `reembolsada` o con congelado pendiente) y ninguna suscripción vigente, los servidores congelados
+     * por reembolso se quedan congelados. Con otra suscripción vigente se liberan, igual que en reanudarTrasReembolso.
+     */
+    public function conservarCongeladoPorReembolso(Cliente $cliente): bool
+    {
+        $conReembolso = Suscripcion::where('cliente_id', $cliente->id)
+            ->where(fn ($q) => $q->where('estado', 'reembolsada')->orWhereNotNull('congelar_pendiente_desde'))->exists();
+
+        return $conReembolso && ! Suscripcion::where('cliente_id', $cliente->id)->vigentes()->exists();
+    }
+
+    /**
+     * Quien vuelve a pagar después de un reembolso recupera los servidores que congeló ESE reembolso. El demonio solo
+     * libera los marcados con motivo 'reembolso': los que congeló el staff o el vencimiento siguen como estaban.
+     * Si el demonio falla queda `descongelar_pendiente_desde` y suscripciones:vencer reintenta.
+     */
+    private function reanudarTrasReembolso(Cliente $cliente): void
+    {
+        $reembolsadas = Suscripcion::where('cliente_id', $cliente->id)->where('estado', 'reembolsada');
+        if (! (clone $reembolsadas)->exists() || ! Suscripcion::where('cliente_id', $cliente->id)->vigentes()->exists()) {
+            return;
+        }
+        // Lo pendiente de congelar ya no aplica: el cliente volvió a tener plan. Queda pendiente descongelar.
+        (clone $reembolsadas)->update(['congelar_pendiente_desde' => null, 'descongelar_pendiente_desde' => now()]);
+        $this->descongelarPorReembolso($cliente);
+    }
+
+    /**
+     * Descongela (motivo 'reembolso') a un cliente con descongelado pendiente. Idempotente. Devuelve false si el demonio
+     * falló (la marca queda para el próximo intento). La marca se borra sin llamar al demonio si ya no corresponde:
+     * cuenta en Zona de Hielo (decide el staff), sin plan vigente, o sin cuenta de Firebase.
+     */
+    public function descongelarPorReembolso(?Cliente $cliente): bool
+    {
+        if (! $cliente) {
+            return true;
+        }
+        $pendientes = Suscripcion::where('cliente_id', $cliente->id)->whereNotNull('descongelar_pendiente_desde');
+        if (! (clone $pendientes)->exists()) {
+            return true;
+        }
+        $motivo = match (true) {
+            ! filled($cliente->firebase_uid) || $cliente->trashed() => 'cuenta sin acceso',
+            $cliente->estado === 'congelado' => 'cuenta en Zona de Hielo',
+            ! Suscripcion::where('cliente_id', $cliente->id)->vigentes()->exists() => 'sin plan vigente',
+            default => null,
+        };
+        if ($motivo === null) {
+            $r = $this->node->post('/api/admin/freeze', ['uid' => $cliente->firebase_uid, 'freeze' => false, 'motivo' => 'reembolso']);
+            if (! $r['ok'] || ($r['data']['success'] ?? false) !== true) {
+                report(new \RuntimeException('No se pudieron reanudar los servidores congelados por reembolso (queda pendiente): '.json_encode($r['data'])));
+
+                return false;
+            }
+            if ((int) ($r['data']['afectados'] ?? 0) === 0) {
+                Log::info('Descongelado por reembolso: el cliente ya no tiene servidores congelados por reembolso; se borra la marca', ['cliente' => $cliente->id]);
+            }
+        } else {
+            Log::info('Descongelado por reembolso que ya no corresponde; se borra la marca', ['cliente' => $cliente->id, 'motivo' => $motivo]);
+        }
+        $pendientes->update(['descongelar_pendiente_desde' => null]);
+
+        return true;
+    }
 
     /** Idempotente: si el pago ya estaba completado no hace nada y devuelve false. */
     public function completar(Pago $pago, ?string $medio = null): bool
@@ -27,6 +164,12 @@ final class ActivadorPagos
         $activado = DB::transaction(function () use ($pago, $medio): bool {
             $p = Pago::whereKey($pago->getKey())->lockForUpdate()->firstOrFail();
             if ($p->estado === 'completado') {
+                return false;
+            }
+            // Un pago devuelto es terminal: decide el estado guardado, no el que traiga una notificación reenviada.
+            if (in_array($p->estado, self::ESTADOS_TERMINALES, true)) {
+                Log::warning('Aviso de pago aprobado sobre un pago ya devuelto: se ignora', ['pago' => $p->id, 'estado' => $p->estado]);
+
                 return false;
             }
             $p->update([
@@ -110,11 +253,13 @@ final class ActivadorPagos
         if (! $cliente?->firebase_uid || $cliente->estado === 'congelado') {
             return;
         }
+        $this->reanudarTrasReembolso($cliente);
         $vencidas = Suscripcion::where('cliente_id', $cliente->id)->where('estado', 'vencida');
         if (! $forzar && ! (clone $vencidas)->exists()) {
             return;
         }
-        $r = $this->node->post('/api/admin/freeze', ['uid' => $cliente->firebase_uid, 'freeze' => false]);
+        $r = $this->node->post('/api/admin/freeze', ['uid' => $cliente->firebase_uid, 'freeze' => false,
+            'conservarReembolso' => $this->conservarCongeladoPorReembolso($cliente)]);
         if (! $r['ok'] || ($r['data']['success'] ?? false) !== true) {
             report(new \RuntimeException('No se pudieron reanudar los servidores tras renovar: '.json_encode($r['data'])));
 

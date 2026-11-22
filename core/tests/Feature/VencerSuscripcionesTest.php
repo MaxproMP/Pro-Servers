@@ -270,3 +270,89 @@ it('compensar una prueba extiende también su fin de prueba, para que tenga efec
     expect($s->fresh()->trial_ends_at->gt(now()->addDays(2)))->toBeTrue()
         ->and($s->fresh()->fecha_vencimiento->gt(now()->addDays(2)))->toBeTrue();
 });
+
+it('reintenta congelar un reembolso pendiente hasta que el demonio confirma, y después no repite', function () {
+    [$c, $s] = clienteConSub('uid-r', ['estado' => 'reembolsada', 'fecha_vencimiento' => now(), 'congelar_pendiente_desde' => now()->subHour()]);
+
+    nodoResponde(500, ['success' => false]);
+    $this->artisan('suscripciones:vencer')->assertFailed();
+    expect($s->fresh()->congelar_pendiente_desde)->not->toBeNull()
+        ->and($s->fresh()->estado)->toBe('reembolsada')
+        ->and($this->eventos)->toContain('billing.servers.freeze_failed');
+
+    nodoResponde(200, ['success' => true, 'afectados' => 1, 'errores' => []]);
+    $this->artisan('suscripciones:vencer')->assertSuccessful();
+    expect($s->fresh()->congelar_pendiente_desde)->toBeNull()
+        ->and(freezesEnviados())->toBe([['uid-r', true]])
+        ->and($this->eventos)->toContain('billing.servers.frozen_by_refund');
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/api/admin/freeze') && $r['motivo'] === 'reembolso');
+
+    nodoResponde(200, ['success' => true]);
+    $this->artisan('suscripciones:vencer')->assertSuccessful();
+    Http::assertNothingSent(); // idempotente: sin pendientes no vuelve a llamar
+});
+
+it('un reembolso de quien conserva otra suscripción vigente no congela y limpia la marca', function () {
+    [$c, $s] = clienteConSub('uid-r2', ['estado' => 'reembolsada', 'fecha_vencimiento' => now(), 'congelar_pendiente_desde' => now()]);
+    Suscripcion::create(['cliente_id' => $c->id, 'plan_id' => $s->plan_id, 'estado' => 'activa', 'ciclo_meses' => 1, 'fecha_vencimiento' => now()->addMonth()]);
+
+    $this->artisan('suscripciones:vencer')->assertSuccessful();
+
+    expect($s->fresh()->congelar_pendiente_desde)->toBeNull();
+    Http::assertNothingSent();
+});
+
+it('el simulacro lista los reembolsos pendientes sin llamar al demonio', function () {
+    [, $s] = clienteConSub('uid-r3', ['estado' => 'reembolsada', 'fecha_vencimiento' => now(), 'congelar_pendiente_desde' => now()]);
+
+    $this->artisan('suscripciones:vencer --dry-run')->expectsOutputToContain('reembolso pendiente de congelar')->assertSuccessful();
+
+    expect($s->fresh()->congelar_pendiente_desde)->not->toBeNull();
+    Http::assertNothingSent();
+});
+
+it('reintenta el descongelado por reembolso que falló al volver a pagar, hasta que el demonio responde', function () {
+    [$c, $nueva] = clienteConSub('uid-d', ['fecha_vencimiento' => now()->addMonth()]);
+    $vieja = Suscripcion::create(['cliente_id' => $c->id, 'plan_id' => $nueva->plan_id, 'estado' => 'reembolsada', 'ciclo_meses' => 1, 'fecha_vencimiento' => now()->subDay(), 'descongelar_pendiente_desde' => now()->subHour()]);
+
+    nodoResponde(500, ['success' => false]);
+    $this->artisan('suscripciones:vencer')->assertFailed();
+    expect($vieja->fresh()->descongelar_pendiente_desde)->not->toBeNull()
+        ->and($this->eventos)->toContain('billing.servers.unfreeze_failed');
+
+    nodoResponde(200, ['success' => true, 'afectados' => 1, 'errores' => []]);
+    $this->artisan('suscripciones:vencer')->assertSuccessful();
+    expect($vieja->fresh()->descongelar_pendiente_desde)->toBeNull()
+        ->and(freezesEnviados())->toBe([['uid-d', false]])
+        ->and($this->eventos)->toContain('billing.servers.unfrozen_after_refund');
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/api/admin/freeze') && $r['motivo'] === 'reembolso');
+});
+
+it('si ya no quedan servidores que descongelar, la marca se borra sin error', function () {
+    [$c, $nueva] = clienteConSub('uid-d2', ['fecha_vencimiento' => now()->addMonth()]);
+    $vieja = Suscripcion::create(['cliente_id' => $c->id, 'plan_id' => $nueva->plan_id, 'estado' => 'reembolsada', 'ciclo_meses' => 1, 'descongelar_pendiente_desde' => now()]);
+    nodoResponde(200, ['success' => true, 'afectados' => 0, 'errores' => []]);
+
+    $this->artisan('suscripciones:vencer')->assertSuccessful();
+
+    expect($vieja->fresh()->descongelar_pendiente_desde)->toBeNull();
+});
+
+it('un descongelado pendiente que ya no corresponde (sin plan vigente) se borra sin llamar al demonio', function () {
+    [$c, $s] = clienteConSub('uid-d3', ['estado' => 'reembolsada', 'fecha_vencimiento' => now()->subDay(), 'descongelar_pendiente_desde' => now()]);
+
+    $this->artisan('suscripciones:vencer')->assertSuccessful();
+
+    expect($s->fresh()->descongelar_pendiente_desde)->toBeNull();
+    Http::assertNothingSent();
+});
+
+it('el simulacro lista los descongelados pendientes sin llamar al demonio', function () {
+    [$c, $nueva] = clienteConSub('uid-d4', ['fecha_vencimiento' => now()->addMonth()]);
+    $vieja = Suscripcion::create(['cliente_id' => $c->id, 'plan_id' => $nueva->plan_id, 'estado' => 'reembolsada', 'ciclo_meses' => 1, 'descongelar_pendiente_desde' => now()]);
+
+    $this->artisan('suscripciones:vencer --dry-run')->expectsOutputToContain('reembolso pendiente de descongelar')->assertSuccessful();
+
+    expect($vieja->fresh()->descongelar_pendiente_desde)->not->toBeNull();
+    Http::assertNothingSent();
+});

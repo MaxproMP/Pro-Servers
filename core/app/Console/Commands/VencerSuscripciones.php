@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Models\Cliente;
 use App\Models\Suscripcion;
+use App\Services\ActivadorPagos;
 use App\Services\AuditLogService;
 use App\Services\NodeClient;
 use Illuminate\Console\Command;
@@ -94,7 +95,52 @@ final class VencerSuscripciones extends Command
 
         $this->info("Vencidas: {$vencidas} · clientes congelados: {$congelados} · fallos: {$fallos}");
 
-        return $fallos > 0 ? self::FAILURE : self::SUCCESS;
+        $fallosReembolso = $this->congelarReembolsadas($simular, $audit);
+
+        return $fallos + $fallosReembolso > 0 ? self::FAILURE : self::SUCCESS;
+    }
+
+    /**
+     * Red de seguridad: suscripciones reembolsadas cuyos servidores no se pudieron congelar en el momento.
+     * Idempotente (el demonio no toca lo que ya está congelado) y reintenta en cada corrida hasta que el demonio confirme.
+     */
+    private function congelarReembolsadas(bool $simular, AuditLogService $audit): int
+    {
+        $clientes = Suscripcion::where('estado', 'reembolsada')->whereNotNull('congelar_pendiente_desde')
+            ->distinct()->orderBy('cliente_id')->pluck('cliente_id');
+        $fallos = 0;
+        foreach ($clientes as $clienteId) {
+            $this->line(sprintf('  cliente #%d · reembolso pendiente de congelar', $clienteId));
+            if ($simular) {
+                continue;
+            }
+            $ok = app(ActivadorPagos::class)->congelarPorReembolso(Cliente::withTrashed()->find($clienteId));
+            $fallos += $ok ? 0 : 1;
+            $this->auditar($audit, $ok ? 'billing.servers.frozen_by_refund' : 'billing.servers.freeze_failed', (int) $clienteId, ['motivo' => 'reembolso']);
+            if (! $ok) {
+                $this->error("    no se pudo congelar al cliente #{$clienteId} (reembolso): se reintenta en la próxima corrida.");
+            }
+        }
+        $this->info("Reembolsos pendientes de congelar: {$clientes->count()} · fallos: {$fallos}");
+
+        // Descongelados por reembolso que fallaron al volver a pagar.
+        $porDescongelar = Suscripcion::whereNotNull('descongelar_pendiente_desde')->distinct()->orderBy('cliente_id')->pluck('cliente_id');
+        $fallosDescongelar = 0;
+        foreach ($porDescongelar as $clienteId) {
+            $this->line(sprintf('  cliente #%d · reembolso pendiente de descongelar', $clienteId));
+            if ($simular) {
+                continue;
+            }
+            $ok = app(ActivadorPagos::class)->descongelarPorReembolso(Cliente::withTrashed()->find($clienteId));
+            $fallosDescongelar += $ok ? 0 : 1;
+            $this->auditar($audit, $ok ? 'billing.servers.unfrozen_after_refund' : 'billing.servers.unfreeze_failed', (int) $clienteId, ['motivo' => 'reembolso']);
+            if (! $ok) {
+                $this->error("    no se pudo descongelar al cliente #{$clienteId} (reembolso): se reintenta en la próxima corrida.");
+            }
+        }
+        $this->info("Reembolsos pendientes de descongelar: {$porDescongelar->count()} · fallos: {$fallosDescongelar}");
+
+        return $fallos + $fallosDescongelar;
     }
 
     /** La auditoría (MongoDB) nunca interrumpe el vencimiento. */

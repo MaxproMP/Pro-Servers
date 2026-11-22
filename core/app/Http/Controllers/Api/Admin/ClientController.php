@@ -84,6 +84,13 @@ final class ClientController extends AdminController
         if ($c->role === 'ceo' && !$this->esCeo()) {
             return response()->json(['error' => 'Solo el CEO puede editar su propia cuenta.'], 403);
         }
+        // El correo es a donde van el reset de contraseña y el enlace de recuperación 2FA (recovery()):
+        // si un admin pudiera cambiarlo se mandaría esos enlaces a sí mismo. Solo el CEO lo cambia.
+        if (isset($data['email']) && $data['email'] !== $c->email && !$this->esCeo()) {
+            $this->auditar('admin.client_update.email_rechazado', null, ['cliente_id' => $id]);
+
+            return response()->json(['error' => 'Solo el CEO puede cambiar el correo de una cuenta.'], 403);
+        }
 
         if (isset($data['email']) && $data['email'] !== $c->email && $c->firebase_uid) {
             try {
@@ -162,8 +169,18 @@ final class ClientController extends AdminController
             return response()->json(['error' => 'No se puede congelar al CEO.'], 422);
         }
 
-        $nodo = $c->firebase_uid ? $this->node->post('/api/admin/freeze', ['uid' => $c->firebase_uid, 'freeze' => (bool) $freeze]) : ['ok' => true, 'data' => ['afectados' => 0]];
+        $activador = app(\App\Services\ActivadorPagos::class);
+        $pedido = ['uid' => $c->firebase_uid, 'freeze' => (bool) $freeze];
+        if (! $freeze) {
+            // Sacar de Zona de Hielo no libera los servidores que congeló un reembolso sin plan vigente.
+            $pedido['conservarReembolso'] = $activador->conservarCongeladoPorReembolso($c);
+        }
+        $nodo = $c->firebase_uid ? $this->node->post('/api/admin/freeze', $pedido) : ['ok' => true, 'data' => ['afectados' => 0]];
         $c->update(['estado' => $freeze ? 'congelado' : 'activo']);
+        if (! $freeze) {
+            // Un reembolso cuyo congelado seguía pendiente se congela ya (si el demonio falla, el scheduler reintenta).
+            $activador->congelarPorReembolso($c->fresh());
+        }
         $this->auditar($freeze ? 'admin.freeze' : 'admin.unfreeze', null, ['cliente_id' => $id, 'nodo' => $nodo['data']]);
 
         return response()->json(['success' => true, 'estado' => $c->estado, 'contenedores' => $nodo['data']], $nodo['ok'] ? 200 : 207);
