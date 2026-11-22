@@ -33,17 +33,22 @@ class Suscripcion extends Model
         'trial_ends_at' => 'datetime',
     ];
 
-    /** Activas y, si son de prueba, todavía dentro de los 15 días. */
+    /**
+     * Vigentes: activas y dentro de su plazo. Una fecha nula no vence (no se castiga lo que no tiene fecha); una pasada sí,
+     * tanto en las pagas (fecha_vencimiento) como en las pruebas (trial_ends_at). El período de gracia NO entra acá: solo
+     * retrasa el congelado de los servidores (suscripciones:vencer), no devuelve el derecho a desplegar ni a las funciones del plan.
+     */
     public function scopeVigentes(Builder $q): Builder
     {
         return $q->where('estado', 'activa')
+            ->where(fn (Builder $w) => $w->whereNull('fecha_vencimiento')->orWhere('fecha_vencimiento', '>', now()))
             ->where(fn (Builder $w) => $w->whereNull('trial_ends_at')->orWhere('trial_ends_at', '>', now()));
     }
 
     /** Vigentes que generan ingresos (excluye pruebas gratis). */
     public function scopePagas(Builder $q): Builder
     {
-        return $q->where('estado', 'activa')->whereNull('trial_ends_at');
+        return $q->vigentes()->whereNull('trial_ends_at');
     }
 
     public function enPrueba(): bool

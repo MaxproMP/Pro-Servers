@@ -14,6 +14,7 @@ const mineAi = require('./lib/mineai');
 const ajustes = require('./lib/ajustes');
 const archivos = require('./lib/archivos');
 const contenedor = require('./lib/contenedor');
+const capacidad = require('./lib/capacidad');
 const { crearManejadorBot, crearListadorBot } = require('./lib/botservidor');
 
 // === INTEGRACIÓN FIREBASE ADMIN SDK (Seguridad) ===
@@ -249,7 +250,6 @@ function getDockerImage(edition, software) {
 // La RAM nunca supera 16 GB ni la RAM física del host menos una reserva: un heap mayor
 // que la memoria real hace fallar a la JVM con "Not enough space (errno=12)".
 const RAM_TOPE_DURO_MB = 16384;
-const RAM_RESERVA_HOST_MB = 1024;
 const RAM_FALLBACK_MB = 2048;
 // Jugadores máximos: los fija el plan (null en SQL = ilimitado, acotado a un techo técnico).
 const JUGADORES_SIN_PLAN = 20;
@@ -262,9 +262,9 @@ function jugadoresDePlan(plan) {
     return Number.isInteger(n) && n >= 1 ? Math.min(n, JUGADORES_TECHO) : JUGADORES_SIN_PLAN;
 }
 
+// Capacidad vendible del nodo: NODE_RAM_MB / NODE_CPU / NODE_RAM_RESERVA_MB (lib/capacidad.js); sin configurar, la del host.
 function topeRamMb() {
-    const hostMb = Math.floor(os.totalmem() / 1048576);
-    return Math.max(1024, Math.min(RAM_TOPE_DURO_MB, hostMb - RAM_RESERVA_HOST_MB));
+    return Math.max(1024, Math.min(RAM_TOPE_DURO_MB, capacidad.capacidadDelNodo().utilMb));
 }
 
 function limitesDePlan(plan) {
@@ -277,7 +277,7 @@ function limitesDePlan(plan) {
         memoryMb,
         memoriaPlanMb: valida ? Math.floor(pedidaMb) : null, // lo contratado, para auditar el recorte
         maxPlayers: jugadoresDePlan(plan),
-        cpuCores: Math.min(pedidos, os.cpus().length), // Docker rechaza más CPUs de las que tiene el host
+        cpuCores: Math.min(pedidos, capacidad.capacidadDelNodo().cpu), // Docker rechaza más CPUs de las que tiene el host
         storageGb: Number(plan?.almacenamiento_gb) > 0 ? Number(plan.almacenamiento_gb) : null, // informativo: no se aplica cuota de disco
         heapMb: Math.max(512, Math.floor(memoryMb * 0.8)), // la JVM deja margen para memoria fuera del heap
     };
@@ -426,7 +426,7 @@ async function validarUrlPack(rawUrl) {
 
 // --- Health Check ---
 app.get('/ping', (req, res) => {
-    res.json({ status: '🟢 Demonio Node.js en línea, blindado y esperando órdenes.', ramTopeMb: topeRamMb(), cpuTope: os.cpus().length });
+    res.json({ status: '🟢 Demonio Node.js en línea, blindado y esperando órdenes.', ramTopeMb: topeRamMb(), cpuTope: capacidad.capacidadDelNodo().cpu });
 });
 
 // ============================================================
@@ -684,7 +684,18 @@ async function crearServidor(req, res) {
     }
     req.body.projectName = projectName.trim();
 
+    const limites = limitesDePlan(req.body.plan);
+
+    // SECCIÓN CRÍTICA: Node ejecuta un solo hilo y la base de servidores es un archivo propio de este proceso. Entre esta
+    // lectura y saveDB(db) más abajo no hay ningún `await`, así que dos despliegues simultáneos no se intercalan: el
+    // segundo ve el servidor del primero y la suma de RAM/CPU ya incluye el reservado. No agregar `await` en este tramo.
     const db = loadDB();
+    const rechazo = capacidad.evaluarDespliegue({ db, uid, plan: req.body.plan, limites, nodo: capacidad.capacidadDelNodo(), ramPorDefectoMb: RAM_FALLBACK_MB });
+    if (rechazo) {
+        void registrarAuditoria('server.deploy.rejected', uid, null, { motivo: rechazo.codigo });
+        return res.status(rechazo.status).json({ success: false, codigo: rechazo.codigo, message: rechazo.message });
+    }
+
     const serverId = generateId();
     const port = getAvailablePort(db);
 
@@ -692,7 +703,6 @@ async function crearServidor(req, res) {
         return res.status(503).json({ success: false, message: 'No hay puertos disponibles. Contactá a soporte.' });
     }
 
-    const limites = limitesDePlan(req.body.plan);
     const containerName = `mc-${serverId}`;
     const playitName = `playit-${serverId}`;
     const serverDataPath = path.join(SERVERS_DIR, serverId);

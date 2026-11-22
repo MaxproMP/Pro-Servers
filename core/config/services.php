@@ -54,6 +54,11 @@ return [
     // Interruptor general de cobros online: apagado por defecto, lo enciende el dueño.
     'pagos_activos' => (bool) env('PAGOS_ACTIVOS', false),
 
+    // Vencimientos (suscripciones:vencer): días que los servidores siguen encendidos después de vencer el plan, para dar tiempo a renovar.
+    'suscripciones' => [
+        'gracia_dias' => (int) env('SUSCRIPCION_GRACIA_DIAS', 3),
+    ],
+
     // Prueba gratis: una sola por cuenta, sin cobro, solo en planes de entrada.
     'trial' => [
         'dias' => 15,

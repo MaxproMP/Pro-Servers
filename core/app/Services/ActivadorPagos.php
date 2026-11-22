@@ -42,6 +42,7 @@ final class ActivadorPagos
         if ($activado) {
             $s = $pago->suscripcion()->with(['cliente', 'plan'])->first();
             $this->aplicarLimites($s);
+            $this->reanudarTrasVencimiento($s?->cliente);
             $this->enviarComprobante($pago->refresh(), $s);
         }
 
@@ -97,6 +98,29 @@ final class ActivadorPagos
             ->update(['estado' => 'reemplazada']);
 
         $s->cliente?->update(['plan_activo' => $s->plan?->nombre ?? 'ninguno']);
+    }
+
+    /**
+     * Quien renueva después de que suscripciones:vencer congelara sus servidores los recupera al activarse el plan nuevo.
+     * Solo si tiene suscripciones `vencida` (o `$forzar`, cuando la que acaba de revivirse era la vencida) y su cuenta no está
+     * en Zona de Hielo (eso lo decide el staff). Si el demonio no responde se avisa por log y quedan marcadas para reintentar.
+     */
+    public function reanudarTrasVencimiento(?\App\Models\Cliente $cliente, bool $forzar = false): void
+    {
+        if (! $cliente?->firebase_uid || $cliente->estado === 'congelado') {
+            return;
+        }
+        $vencidas = Suscripcion::where('cliente_id', $cliente->id)->where('estado', 'vencida');
+        if (! $forzar && ! (clone $vencidas)->exists()) {
+            return;
+        }
+        $r = $this->node->post('/api/admin/freeze', ['uid' => $cliente->firebase_uid, 'freeze' => false]);
+        if (! $r['ok'] || ($r['data']['success'] ?? false) !== true) {
+            report(new \RuntimeException('No se pudieron reanudar los servidores tras renovar: '.json_encode($r['data'])));
+
+            return;
+        }
+        $vencidas->update(['estado' => 'reemplazada']);
     }
 
     /** Los contenedores existentes del cliente pasan a los límites del plan pagado. */

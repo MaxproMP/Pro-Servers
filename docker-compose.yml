@@ -57,6 +57,24 @@ services:
     networks:
       - minecraft-net
 
+  # PLANIFICADOR (Laravel): corre las tareas programadas de core/routes/console.php (hoy: suscripciones:vencer, a las 03:00 ART).
+  # Reutiliza la imagen de laravel-api (sin build propio) y corre como www-data para no dejar archivos de root en storage/.
+  scheduler:
+    image: proservers-laravel-api:latest
+    container_name: minecraft-panel-scheduler
+    restart: unless-stopped
+    user: "33:33"
+    command: php artisan schedule:work
+    env_file:
+      - ./core/.env
+    volumes:
+      - ./core:/var/www/html
+      - ./backend/firebase-adminsdk.json:/var/www/html/storage/app/firebase-adminsdk.json:ro
+    networks:
+      - minecraft-net
+    depends_on:
+      - laravel-api
+
   # DISCORD BOT
   discord-bot:
     build: ./proservers-bot
