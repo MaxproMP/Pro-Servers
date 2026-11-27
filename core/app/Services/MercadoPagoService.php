@@ -22,6 +22,8 @@ class MercadoPagoService
 {
     private readonly string $modo;
 
+    private readonly bool $cuentaDePrueba;
+
     public function __construct()
     {
         $this->modo = strtolower(trim((string) config('services.mercadopago.modo', 'prueba')));
@@ -34,7 +36,7 @@ class MercadoPagoService
             throw new ConfiguracionMercadoPagoException('Falta MP_ACCESS_TOKEN.');
         }
         // El prefijo del token no distingue sandbox de producción: se le pregunta a Mercado Pago de quién es la cuenta.
-        $esCuentaDePrueba = $this->cuentaEsDePrueba($token);
+        $esCuentaDePrueba = $this->cuentaDePrueba = $this->cuentaEsDePrueba($token);
         if ($esCuentaDePrueba !== ($this->modo === 'prueba')) {
             throw new ConfiguracionMercadoPagoException($this->modo === 'prueba'
                 ? 'MP_MODO=prueba pero el token es de una cuenta real.'
@@ -81,6 +83,12 @@ class MercadoPagoService
         }
 
         return $esPrueba;
+    }
+
+    /** Resultado de users/me para el token configurado (verificado en el constructor). */
+    public function cuentaVendedoraEsDePrueba(): bool
+    {
+        return $this->cuentaDePrueba;
     }
 
     public function esProductivas(): bool

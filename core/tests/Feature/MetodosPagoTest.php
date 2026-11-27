@@ -87,7 +87,10 @@ it('el pago de Mercado Pago guarda el monto en pesos y el webhook lo valida cont
 // ---------- 2. Transferencia ----------
 
 it('sin alias, CBU o titular la transferencia aparece no disponible y no crea nada', function () {
-    $this->getJson('/api/checkout/pasarelas', $this->h)->assertJsonPath('pasarelas.transferencia', false);
+    // Fijado en el test: no depende de las variables TRANSFERENCIA_* del entorno donde corre la suite.
+    config(['services.transferencia' => ['habilitada' => true, 'alias' => null, 'cbu' => null, 'titular' => null, 'vence_horas' => 72]]);
+    $this->getJson('/api/checkout/pasarelas', $this->h)->assertJsonPath('pasarelas.transferencia', false)
+        ->assertJsonPath('estados.transferencia', 'oculto');
     pedirTransferencia()->assertStatus(503);
     expect(Pago::count())->toBe(0);
 });

@@ -246,8 +246,10 @@ final class ActivadorPagos
             'trial_ends_at' => null,
         ]);
 
+        // Una sola suscripción activa por cliente: la recién pagada reemplaza a las demás (prueba gratis o plan pago anterior),
+        // así plan_activo y los límites siempre corresponden a la última activada, sin importar el orden de los avisos.
         Suscripcion::where('cliente_id', $s->cliente_id)->whereKeyNot($s->getKey())
-            ->whereNotNull('trial_ends_at')->where('estado', 'activa')
+            ->where('estado', 'activa')
             ->update(['estado' => 'reemplazada']);
 
         $s->cliente?->update(['plan_activo' => $s->plan?->nombre ?? 'ninguno']);

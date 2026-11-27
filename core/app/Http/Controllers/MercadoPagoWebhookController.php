@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\Log;
  * Notificaciones de Mercado Pago.
  * 1) Verifica x-signature (HMAC-SHA256 del manifiesto id/request-id/ts con MP_WEBHOOK_SECRET) antes de todo lo demás.
  * 2) No confía en el cuerpo: consulta el pago a la API de MP con el SDK.
- * 3) Exige live_mode acorde a MP_MODO (false en prueba, true en productivas).
+ * 3) Exige live_mode acorde a MP_MODO (false en prueba, true en productivas). En prueba también acepta
+ *    live_mode=true si la cuenta vendedora es de prueba (users/me): así reporta MP los pagos de usuarios de prueba.
  * 4) Activa solo con status approved, external_reference conocido y monto exacto en ARS.
  * Cada notificación válida queda en la auditoría; el plan se activa una sola vez aunque MP reintente.
  */
@@ -49,7 +50,8 @@ final class MercadoPagoWebhookController extends Controller
         }
 
         try {
-            $mp = app(MercadoPagoService::class)->obtenerPago($dataId);
+            $servicio = app(MercadoPagoService::class);
+            $mp = $servicio->obtenerPago($dataId);
         } catch (ConfiguracionMercadoPagoException $e) {
             Log::error('MP: configuración de cobro inválida al procesar una notificación', ['motivo' => $e->getMessage()]);
 
@@ -67,8 +69,12 @@ final class MercadoPagoWebhookController extends Controller
         }
 
         // Un pago de otro entorno (real en prueba, de prueba en productivas) nunca activa nada.
-        $esperadoLive = config('services.mercadopago.modo') === 'productivas';
-        if ($mp['live_mode'] !== $esperadoLive) {
+        // Excepción: los usuarios de prueba de MP pagan con live_mode=true; en prueba se aceptan solo si la cuenta vendedora es de prueba.
+        $modo = config('services.mercadopago.modo');
+        $esperadoLive = $modo === 'productivas';
+        $liveAceptado = $mp['live_mode'] === $esperadoLive
+            || ($modo === 'prueba' && $mp['live_mode'] === true && $servicio->cuentaVendedoraEsDePrueba());
+        if (! $liveAceptado) {
             Log::warning('MP: live_mode no coincide con MP_MODO', ['mp' => $dataId, 'modo' => config('services.mercadopago.modo'), 'live_mode' => $mp['live_mode']]);
             $registrar('live_mode_no_coincide', ['live_mode' => $mp['live_mode']]);
 

@@ -207,6 +207,26 @@ it('un pago aprobado con monto distinto al del pedido no activa nada', function 
     expect($pago->fresh()->estado)->toBe('pendiente')->and($pago->suscripcion->fresh()->estado)->toBe('pendiente');
 });
 
+it('comprar un plan pago con otra suscripción paga activa deja una sola activa y plan_activo coincide', function () {
+    Http::fake(['*' => Http::response(['success' => true])]);
+    $c = Cliente::where('firebase_uid', 'uid-pay')->firstOrFail();
+    $vieja = Suscripcion::create(['cliente_id' => $c->id, 'plan_id' => Plan::where('nombre', 'hierro')->value('id'), 'estado' => 'activa',
+        'ciclo_meses' => 1, 'fecha_inicio' => now(), 'fecha_vencimiento' => now()->addMonth()]);
+    $c->update(['plan_activo' => 'hierro']);
+
+    $pago = iniciarMp(1); // oro
+    mpPago($this->mp, '830', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 40000.0]);
+    notificarMp('830')->assertOk();
+
+    expect($vieja->fresh()->estado)->toBe('reemplazada')
+        ->and(Suscripcion::where('cliente_id', $c->id)->where('estado', 'activa')->pluck('id')->all())->toBe([$pago->suscripcion_id])
+        ->and($c->fresh()->plan_activo)->toBe('oro')
+        ->and($c->fresh()->suscripcionActiva->id)->toBe($pago->suscripcion_id);
+
+    notificarMp('830')->assertOk(); // un reintento de MP no revive ni duplica nada
+    expect(Suscripcion::where('cliente_id', $c->id)->where('estado', 'activa')->count())->toBe(1);
+});
+
 it('confirmar un pago manual desde el Panel Admin activa la suscripción y reemplaza la prueba', function () {
     Http::fake(['*' => Http::response(['success' => true])]);
     $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone'], $this->h)->assertCreated();
@@ -323,7 +343,8 @@ it('live_mode que no coincide con MP_MODO no activa nada ni envía comprobante, 
     \Illuminate\Support\Facades\Log::spy();
     $pago = iniciarMp(1);
 
-    // modo prueba + pago real
+    // modo prueba + pago real (cuenta vendedora que no es de prueba)
+    $this->mp->shouldReceive('cuentaVendedoraEsDePrueba')->andReturn(false);
     mpPago($this->mp, '810', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 40000.0, 'live_mode' => true]);
     notificarMp('810')->assertStatus(422);
     // modo prueba + sin dato de live_mode
@@ -340,6 +361,28 @@ it('live_mode que no coincide con MP_MODO no activa nada ni envía comprobante, 
     notificarMp('812')->assertStatus(422);
     expect($pago->fresh()->estado)->toBe('pendiente');
 });
+
+it('en modo prueba, live_mode=true se acepta solo si la cuenta vendedora es de prueba; productivas no cambia', function (string $modo, bool $live, ?bool $cuentaDePrueba, int $http, string $estado) {
+    \Illuminate\Support\Facades\Log::spy();
+    $pago = iniciarMp(1);
+    config(['services.mercadopago.modo' => $modo]);
+    if ($cuentaDePrueba === null) {
+        $this->mp->shouldNotReceive('cuentaVendedoraEsDePrueba');
+    } else {
+        $this->mp->shouldReceive('cuentaVendedoraEsDePrueba')->andReturn($cuentaDePrueba);
+    }
+    mpPago($this->mp, '820', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 40000.0, 'live_mode' => $live]);
+
+    notificarMp('820')->assertStatus($http);
+    expect($pago->fresh()->estado)->toBe($estado);
+    if ($http === 422) {
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->with('MP: live_mode no coincide con MP_MODO', \Mockery::type('array'))->once();
+    }
+})->with([
+    'a) prueba + live_mode=true + cuenta de prueba: acepta' => ['prueba', true, true, 200, 'completado'],
+    'b) prueba + live_mode=true + cuenta NO de prueba: rechaza' => ['prueba', true, false, 422, 'pendiente'],
+    'c) productivas + live_mode=false: sigue rechazando' => ['productivas', false, null, 422, 'pendiente'],
+]);
 
 it('con live_mode acorde al modo sí activa (prueba=false, productivas=true)', function () {
     $pago = iniciarMp(1);

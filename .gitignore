@@ -78,3 +78,9 @@ __pycache__/
 # Vista previa estática de planes (tools/preview/generar.py): precios de borrador y credenciales locales
 /preview/
 .htpasswd-local
+
+# Entorno de pruebas de pagos (VM de pruebas): secretos, certificado autofirmado y overrides de compose. Nunca al repo.
+/core/.env.prueba
+/ssl-prueba/
+/docker-compose.prueba.yml
+/docker-compose.firebase.yml
