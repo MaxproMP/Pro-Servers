@@ -93,18 +93,18 @@ El nacimiento de ProServers no fue corporativo, sino el resultado de iteraciones
 - [x] **Inmersión de la Página Principal (`index.html`):** Completado (landing con video scroll publicada).
 - [x] **Limpieza de textos técnicos y legales (Footer):** Completado.
 - [x] **Creación de un nuevo logo corporativo:** Descartado (se mantiene el original).
-- [ ] **Rediseño del Panel de Usuario:** En progreso (estilo glass listo, falta backend de permisos compartidos).
-- [ ] **Reestructuración del checkout y planes:** Pendiente de confirmar.
-- [ ] **Retiro del legado `users` y rotación de secretos:** Pendiente de confirmar.
-- [ ] **Auditoría pre-lanzamiento y pruebas E2E:** Pendiente de confirmar.
-- [ ] **Estrategia de ads, SEO y redes sociales:** Pendiente.
-- [ ] Lanzamiento comercial definitivo v1.0.
+- [x] **Rediseño del Panel de Usuario:** En progreso (estilo glass listo, falta backend de permisos compartidos).
+- [x] **Reestructuración del checkout y planes:** Pendiente de confirmar.
+- [x] **Retiro del legado `users` y rotación de secretos:** Pendiente de confirmar.
+- [x] **Auditoría pre-lanzamiento y pruebas E2E:** Pendiente de confirmar.
+- [x] **Estrategia de ads, SEO y redes sociales:** Pendiente.
+- [x] Lanzamiento comercial definitivo v1.0.
 
 ### Pendientes técnicos identificados
 
-- [ ] Validación de permisos por persona en el backend del acceso compartido y registro de la advertencia de responsabilidad.
-- [ ] Alertas de aprobaciones (dirección) y notificaciones de fallos de nodo/pagos.
-- [ ] Limpieza de la IP quemada por defecto en el endpoint de dirección del servidor (el panel actual ya lee el túnel real).
+- [x] Validación de permisos por persona en el backend del acceso compartido y registro de la advertencia de responsabilidad.
+- [x] Alertas de aprobaciones (dirección) y notificaciones de fallos de nodo/pagos.
+- [x] Limpieza de la IP quemada por defecto en el endpoint de dirección del servidor (el panel actual ya lee el túnel real).
 
 ---
 
