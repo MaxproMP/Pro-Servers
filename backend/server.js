@@ -12,8 +12,10 @@ const permisos = require('./lib/permisos');
 const { crearAutorizacion } = require('./lib/autorizacion');
 const mineAi = require('./lib/mineai');
 const ajustes = require('./lib/ajustes');
+const { aplicarCongelado, getServerEnv, validarPedidoDeploy, SLUG_RE } = require('./lib/despliegue');
 const archivos = require('./lib/archivos');
 const contenedor = require('./lib/contenedor');
+const capacidad = require('./lib/capacidad');
 const { crearManejadorBot, crearListadorBot } = require('./lib/botservidor');
 
 // === INTEGRACIÓN FIREBASE ADMIN SDK (Seguridad) ===
@@ -249,7 +251,6 @@ function getDockerImage(edition, software) {
 // La RAM nunca supera 16 GB ni la RAM física del host menos una reserva: un heap mayor
 // que la memoria real hace fallar a la JVM con "Not enough space (errno=12)".
 const RAM_TOPE_DURO_MB = 16384;
-const RAM_RESERVA_HOST_MB = 1024;
 const RAM_FALLBACK_MB = 2048;
 // Jugadores máximos: los fija el plan (null en SQL = ilimitado, acotado a un techo técnico).
 const JUGADORES_SIN_PLAN = 20;
@@ -262,9 +263,9 @@ function jugadoresDePlan(plan) {
     return Number.isInteger(n) && n >= 1 ? Math.min(n, JUGADORES_TECHO) : JUGADORES_SIN_PLAN;
 }
 
+// Capacidad vendible del nodo: NODE_RAM_MB / NODE_CPU / NODE_RAM_RESERVA_MB (lib/capacidad.js); sin configurar, la del host.
 function topeRamMb() {
-    const hostMb = Math.floor(os.totalmem() / 1048576);
-    return Math.max(1024, Math.min(RAM_TOPE_DURO_MB, hostMb - RAM_RESERVA_HOST_MB));
+    return Math.max(1024, Math.min(RAM_TOPE_DURO_MB, capacidad.capacidadDelNodo().utilMb));
 }
 
 function limitesDePlan(plan) {
@@ -277,99 +278,13 @@ function limitesDePlan(plan) {
         memoryMb,
         memoriaPlanMb: valida ? Math.floor(pedidaMb) : null, // lo contratado, para auditar el recorte
         maxPlayers: jugadoresDePlan(plan),
-        cpuCores: Math.min(pedidos, os.cpus().length), // Docker rechaza más CPUs de las que tiene el host
+        cpuCores: Math.min(pedidos, capacidad.capacidadDelNodo().cpu), // Docker rechaza más CPUs de las que tiene el host
         storageGb: Number(plan?.almacenamiento_gb) > 0 ? Number(plan.almacenamiento_gb) : null, // informativo: no se aplica cuota de disco
         heapMb: Math.max(512, Math.floor(memoryMb * 0.8)), // la JVM deja margen para memoria fuera del heap
     };
 }
 
-function getServerEnv(payload, port, limites) {
-    const env = [
-        'EULA=TRUE',
-        `MOTD=${payload.motd || 'Professional Server'}`,
-        // Puerto INTERNO del contenedor: Docker publica 25565/tcp (o 19132/udp) en el puerto asignado del host.
-        // Usar el puerto del host acá dejaba sin conexión a todo servidor que no fuera el primero (25565).
-        `SERVER_PORT=${payload.edition === 'bedrock' ? 19132 : 25565}`,
-        `MAX_PLAYERS=${limites.maxPlayers}`,
-    ];
-
-    if (payload.edition === 'bedrock') {
-        env.push(`SERVER_NAME=${payload.projectName || 'ProServer'}`);
-        env.push(`VERSION=${payload.version === 'PREVIEW' ? 'PREVIEW' : 'LATEST'}`);
-    } else {
-        // Java
-        const typeMap = {
-            'vanilla': 'VANILLA',
-            'paper': 'PAPER',
-            'spigot': 'SPIGOT',
-            'forge': 'FORGE',
-            'fabric': 'FABRIC',
-            'purpur': 'PURPUR',
-            'Server Pack': 'AUTO_CURSEFORGE',
-            'modrinth': 'MODRINTH',
-        };
-        env.push(`TYPE=${typeMap[payload.software] || 'VANILLA'}`);
-
-        // En modpacks la versión de Minecraft la fija el propio pack.
-        if (payload.version && payload.version !== 'LATEST' && !['Server Pack', 'modrinth'].includes(payload.software)) {
-            env.push(`VERSION=${payload.version}`);
-        }
-
-        if (payload.software === 'Server Pack') {
-            env.push(`CF_SLUG=${payload.cfSlug}`);
-            if (payload.curseforgeFileId) env.push(`CF_FILE_ID=${payload.curseforgeFileId}`);
-            env.push(`CF_API_KEY=${(process.env.CURSEFORGE_API_KEY || '').replace(/^"|"$/g, '').trim()}`);
-        }
-
-        if (payload.software === 'modrinth') {
-            env.push(`MODRINTH_MODPACK=${payload.modrinthSlug}`);
-            if (payload.modrinthVersion) env.push(`MODRINTH_VERSION=${payload.modrinthVersion}`);
-        }
-
-        if (payload.modpackUrl) {
-            env.push(`GENERIC_PACK=${payload.modpackUrl}`);
-        }
-
-        // Xms bajo: la JVM no reserva todo el heap al arrancar (varios servidores comparten el host).
-        env.push(`INIT_MEMORY=${Math.min(1024, limites.heapMb)}M`);
-        env.push(`MAX_MEMORY=${limites.heapMb}M`);
-        env.push('ONLINE_MODE=FALSE');
-    }
-
-    return env;
-}
-
-// === HELPER: Validación del pedido de deploy (listas permitidas) ===
-const SOFTWARE_POR_EDICION = {
-    java: ['vanilla', 'paper', 'purpur', 'spigot', 'forge', 'fabric', 'Server Pack', 'modrinth'],
-    bedrock: ['bedrock'],
-};
-const SLUG_RE = /^[a-z0-9][a-z0-9_.-]{0,99}$/i;
-
-function validarPedidoDeploy(body) {
-    const { edition, software, version } = body;
-    if (!SOFTWARE_POR_EDICION[edition]) return 'Edición inválida.';
-    if (!SOFTWARE_POR_EDICION[edition].includes(software)) return 'Motor no soportado para esta edición.';
-    const versionOk = edition === 'bedrock'
-        ? ['LATEST', 'PREVIEW'].includes(version)
-        : version === 'LATEST' || /^\d+\.\d+(\.\d+)?$/.test(version || '');
-    if (!versionOk) return 'Versión inválida.';
-    if (typeof body.projectName !== 'string' || !/^[\p{L}\p{N} _.-]{3,32}$/u.test(body.projectName.trim())) {
-        return 'El nombre debe tener entre 3 y 32 caracteres (letras, números, espacios, _ . -).';
-    }
-    if (body.motd != null && (typeof body.motd !== 'string' || body.motd.length > 59 || /[\r\n]/.test(body.motd))) {
-        return 'El MOTD admite hasta 59 caracteres en una sola línea.';
-    }
-    if (software === 'Server Pack') {
-        if (!SLUG_RE.test(body.cfSlug || '')) return 'Modpack de CurseForge inválido.';
-        if (body.curseforgeFileId != null && !/^\d{1,12}$/.test(String(body.curseforgeFileId))) return 'Archivo de CurseForge inválido.';
-    }
-    if (software === 'modrinth') {
-        if (!SLUG_RE.test(body.modrinthSlug || '')) return 'Modpack de Modrinth inválido.';
-        if (body.modrinthVersion != null && !/^[a-zA-Z0-9]{8}$/.test(body.modrinthVersion)) return 'Versión de Modrinth inválida.';
-    }
-    return null;
-}
+// getServerEnv, validarPedidoDeploy y SLUG_RE viven en lib/despliegue.js (testeables sin levantar el servidor).
 
 // === HELPER: Anti-SSRF para instalación por URL externa ===
 // Solo HTTPS, solo .zip, nunca hacia redes privadas/locales (se revalida en cada redirección).
@@ -426,7 +341,7 @@ async function validarUrlPack(rawUrl) {
 
 // --- Health Check ---
 app.get('/ping', (req, res) => {
-    res.json({ status: '🟢 Demonio Node.js en línea, blindado y esperando órdenes.', ramTopeMb: topeRamMb(), cpuTope: os.cpus().length });
+    res.json({ status: '🟢 Demonio Node.js en línea, blindado y esperando órdenes.', ramTopeMb: topeRamMb(), cpuTope: capacidad.capacidadDelNodo().cpu });
 });
 
 // ============================================================
@@ -555,14 +470,17 @@ app.post('/api/admin/server-action', verificarCerebro, async (req, res) => {
 
 // Zona de Hielo: detiene los contenedores del cliente y bloquea su arranque.
 app.post('/api/admin/freeze', verificarCerebro, async (req, res) => {
-    const { uid, freeze } = req.body;
+    const { uid, freeze, motivo = null, conservarReembolso = false } = req.body;
     if (!uid || typeof freeze !== 'boolean') return res.status(400).json({ error: 'uid y freeze (boolean) son obligatorios.' });
+    if (motivo !== null && motivo !== 'reembolso') return res.status(400).json({ error: 'motivo inválido.' });
+    if (typeof conservarReembolso !== 'boolean') return res.status(400).json({ error: 'conservarReembolso debe ser boolean.' });
 
     const db = loadDB();
     const servers = db[uid]?.servers || [];
     const errores = [];
-    for (const s of servers) {
-        s.frozen = freeze;
+    const tocados = aplicarCongelado(servers, freeze, motivo, { conservarReembolso });
+    saveDB(db); // la marca se guarda antes de tocar Docker: aunque detener falle, el arranque ya queda bloqueado
+    for (const s of tocados) {
         for (const nombre of [`mc-${s.id}`, `playit-${s.id}`]) {
             try {
                 const c = docker.getContainer(nombre);
@@ -570,8 +488,7 @@ app.post('/api/admin/freeze', verificarCerebro, async (req, res) => {
             } catch (e) { if (![304, 404].includes(e.statusCode)) errores.push(`${nombre}: ${e.message}`); }
         }
     }
-    saveDB(db);
-    res.json({ success: errores.length === 0, afectados: servers.length, errores });
+    res.json({ success: errores.length === 0, afectados: tocados.length, errores });
 });
 
 // Plan cambiado: aplica los nuevos límites de CPU y RAM a los contenedores existentes del cliente.
@@ -684,7 +601,18 @@ async function crearServidor(req, res) {
     }
     req.body.projectName = projectName.trim();
 
+    const limites = limitesDePlan(req.body.plan);
+
+    // SECCIÓN CRÍTICA: Node ejecuta un solo hilo y la base de servidores es un archivo propio de este proceso. Entre esta
+    // lectura y saveDB(db) más abajo no hay ningún `await`, así que dos despliegues simultáneos no se intercalan: el
+    // segundo ve el servidor del primero y la suma de RAM/CPU ya incluye el reservado. No agregar `await` en este tramo.
     const db = loadDB();
+    const rechazo = capacidad.evaluarDespliegue({ db, uid, plan: req.body.plan, limites, nodo: capacidad.capacidadDelNodo(), ramPorDefectoMb: RAM_FALLBACK_MB });
+    if (rechazo) {
+        void registrarAuditoria('server.deploy.rejected', uid, null, { motivo: rechazo.codigo });
+        return res.status(rechazo.status).json({ success: false, codigo: rechazo.codigo, message: rechazo.message });
+    }
+
     const serverId = generateId();
     const port = getAvailablePort(db);
 
@@ -692,7 +620,6 @@ async function crearServidor(req, res) {
         return res.status(503).json({ success: false, message: 'No hay puertos disponibles. Contactá a soporte.' });
     }
 
-    const limites = limitesDePlan(req.body.plan);
     const containerName = `mc-${serverId}`;
     const playitName = `playit-${serverId}`;
     const serverDataPath = path.join(SERVERS_DIR, serverId);

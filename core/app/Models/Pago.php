@@ -20,11 +20,19 @@ class Pago extends Model
         'transaccion_id',
         'estado',
         'fecha_transaccion',
+        'monto_ars',
+        'vence_at',
+        'referencia_pasarela',
+        'confirmado_por_id',
+        'confirmado_at',
     ];
 
     protected $casts = [
         'monto' => 'decimal:2',
         'fecha_transaccion' => 'datetime',
+        'monto_ars' => 'decimal:2',
+        'vence_at' => 'datetime',
+        'confirmado_at' => 'datetime',
     ];
 
     public function suscripcion(): BelongsTo

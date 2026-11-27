@@ -166,6 +166,13 @@ d = {
 "Mine AI devolvió una respuesta ilegible.": ("Mine AI returned an unreadable response.", "Mine AI 返回了无法读取的响应。"),
 "Sin conclusión.": ("No conclusion.", "无结论。"),
 "Solo se confirman": ("Only confirmed", "仅限已确认"),
+"El monto en pesos cambió. Revisá el nuevo total y confirmá de nuevo.": ("The amount in pesos changed. Check the new total and confirm again.", "比索金额已变更。请查看新的总额并重新确认。"),
+"No encontramos esa transferencia.": ("We could not find that transfer.", "未找到该转账。"),
+"Ualá Bis no acepta este monto. Elegí otro medio de pago.": ("Ualá Bis does not accept this amount. Choose another payment method.", "Ualá Bis 不接受此金额。请选择其他支付方式。"),
+"No podés confirmar un pago de tu propia cuenta.": ("You cannot confirm a payment from your own account.", "您不能确认自己账户的付款。"),
+"El pago está vencido. Para acreditarlo igual, confirmá de nuevo marcando \"acreditar aunque esté vencido\".": ("The payment has expired. To credit it anyway, confirm again checking \"credit even if expired\".", "该付款已过期。如仍要入账，请勾选“即使过期也入账”后再次确认。"),
+"Este plan se cotiza a medida. Pedí un presupuesto desde la página de planes.": ("This plan is quoted on request. Ask for a quote from the plans page.", "此套餐需单独报价。请在套餐页面申请报价。"),
+"Los planes se editan en config/planes.php y se aplican con php artisan planes:sincronizar.": ("Plans are edited in config/planes.php and applied with php artisan planes:sincronizar.", "套餐在 config/planes.php 中编辑，并通过 php artisan planes:sincronizar 应用。"),
 }
 d.pop("Solo se confirman", None)
 print(json.dumps({"=" + k: list(v) for k, v in d.items()}, ensure_ascii=False))

@@ -112,7 +112,7 @@ Sin fondo, texto Ink, borde 1px `#1c2622`. Hover: borde emerald y fondo `rgba(16
 - Hover (solo `hover:hover` + `pointer:fine`, ≥768px; también `:focus-within`): la columna pasa de `flex-grow` 1 a 1,6 en 500ms `ease-out`, las otras se achican y la imagen hace zoom a 1,05. **Excepción aprobada:** `flex-grow` y `clip-path` se animan aunque la regla general pida solo `transform` y `opacity`; no se anima ningún otro dato de layout.
 - Entrada ligada al scroll (ScrollTrigger con `scrub`, de `top 95%` a `top 20%`): cada columna se revela de abajo hacia arriba con `clip-path` (`inset(100% 0 0 0)` → `inset(0)`), con desfase de 0,15 del progreso; la imagen pasa de escala 1,15 a 1 y el texto entra después de la imagen (opacidad y 24px).
 - Celular (<768px): columnas apiladas de `80svh`, mismo revelado una sola vez al entrar en pantalla. Movimiento reducido: sin animaciones ni zoom, todo visible.
-- Precios y specs son datos fijos del dueño (Redstone $6, Oro $15, Netherite $45); ya no se leen de `/api/plans`. «Elegir {plan}» lleva a `/planes.html`.
+- Precio, specs y estado se leen de `/api/plans` (fuente: `core/config/planes.php`); el JS solo fija qué tres planes se muestran y sus imágenes. Sin catálogo se ve «—», nunca un precio fijo. Un plan «solo a cotizar» muestra «A medida» y «Solicitar presupuesto». Los botones llevan a `/planes.html`.
 
 ### Pantallas de funciones y pasos
 - Dos secciones de al menos 100svh: Funciones (CurseForge, Mine AI, Pro Server Bot, Playit.gg) y Cómo funciona (4 pasos). Sin cifras.

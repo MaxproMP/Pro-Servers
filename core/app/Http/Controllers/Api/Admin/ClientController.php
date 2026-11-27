@@ -84,6 +84,13 @@ final class ClientController extends AdminController
         if ($c->role === 'ceo' && !$this->esCeo()) {
             return response()->json(['error' => 'Solo el CEO puede editar su propia cuenta.'], 403);
         }
+        // El correo es a donde van el reset de contraseña y el enlace de recuperación 2FA (recovery()):
+        // si un admin pudiera cambiarlo se mandaría esos enlaces a sí mismo. Solo el CEO lo cambia.
+        if (isset($data['email']) && $data['email'] !== $c->email && !$this->esCeo()) {
+            $this->auditar('admin.client_update.email_rechazado', null, ['cliente_id' => $id]);
+
+            return response()->json(['error' => 'Solo el CEO puede cambiar el correo de una cuenta.'], 403);
+        }
 
         if (isset($data['email']) && $data['email'] !== $c->email && $c->firebase_uid) {
             try {
@@ -105,17 +112,24 @@ final class ClientController extends AdminController
         $c = Cliente::findOrFail($id);
         $plan = Plan::findOrFail($planId);
 
-        $sub = DB::transaction(function () use ($c, $plan): Suscripcion {
-            $sub = Suscripcion::where('cliente_id', $c->id)->whereIn('estado', ['activa', 'pendiente', 'suspendida'])->latest('id')->first();
+        $estabaVencida = false;
+        $sub = DB::transaction(function () use ($c, $plan, &$estabaVencida): Suscripcion {
+            $sub = Suscripcion::where('cliente_id', $c->id)->whereIn('estado', ['activa', 'pendiente', 'suspendida', 'vencida'])->latest('id')->first();
             $campos = ['plan_id' => $plan->id, 'estado' => 'activa'];
             if (!$sub) {
                 return Suscripcion::create($campos + ['cliente_id' => $c->id, 'ciclo_meses' => 1, 'fecha_inicio' => now(), 'fecha_vencimiento' => now()->addMonth()]);
             }
-            $sub->update($campos + ['fecha_inicio' => $sub->fecha_inicio ?? now(), 'fecha_vencimiento' => $sub->fecha_vencimiento ?? now()->addMonths($sub->ciclo_meses ?: 1)]);
+            $estabaVencida = $sub->estado === 'vencida';
+            // Una fecha pasada (o ausente) se renueva: con la fecha vieja la suscripción quedaría activa pero sin vigencia.
+            $vigente = $sub->fecha_vencimiento?->isFuture() ? $sub->fecha_vencimiento : now()->addMonths($sub->ciclo_meses ?: 1);
+            $sub->update($campos + ['fecha_inicio' => $sub->fecha_inicio ?? now(), 'fecha_vencimiento' => $vigente]
+                + ($sub->trial_ends_at && ! $sub->trial_ends_at->isFuture() ? ['trial_ends_at' => null] : []));
 
             return $sub;
         });
         $c->update(['plan_activo' => $plan->nombre]);
+        // Si sus servidores estaban congelados por vencimiento, vuelven a encenderse.
+        app(\App\Services\ActivadorPagos::class)->reanudarTrasVencimiento($c, $estabaVencida);
 
         // Los contenedores existentes pasan a los límites del nuevo plan.
         $nodo = $c->firebase_uid ? $this->node->post('/api/admin/apply-limits', ['uid' => $c->firebase_uid, 'plan' => [
@@ -137,7 +151,9 @@ final class ClientController extends AdminController
         }
 
         $base = $sub->fecha_vencimiento && $sub->fecha_vencimiento->isFuture() ? $sub->fecha_vencimiento : now();
-        $sub->update(['fecha_vencimiento' => $base->copy()->addHours($horas)]);
+        // En una prueba el plazo real es trial_ends_at: se extiende junto con la fecha para que la compensación tenga efecto.
+        $baseTrial = $sub->trial_ends_at && $sub->trial_ends_at->isFuture() ? $sub->trial_ends_at : now();
+        $sub->update(['fecha_vencimiento' => $base->copy()->addHours($horas)] + ($sub->trial_ends_at ? ['trial_ends_at' => $baseTrial->copy()->addHours($horas)] : []));
         $this->auditar('admin.compensate', null, ['cliente_id' => $id, 'horas' => $horas]);
 
         return response()->json(['success' => true, 'fecha_vencimiento' => $sub->fresh()->fecha_vencimiento?->toIso8601String()]);
@@ -153,8 +169,18 @@ final class ClientController extends AdminController
             return response()->json(['error' => 'No se puede congelar al CEO.'], 422);
         }
 
-        $nodo = $c->firebase_uid ? $this->node->post('/api/admin/freeze', ['uid' => $c->firebase_uid, 'freeze' => (bool) $freeze]) : ['ok' => true, 'data' => ['afectados' => 0]];
+        $activador = app(\App\Services\ActivadorPagos::class);
+        $pedido = ['uid' => $c->firebase_uid, 'freeze' => (bool) $freeze];
+        if (! $freeze) {
+            // Sacar de Zona de Hielo no libera los servidores que congeló un reembolso sin plan vigente.
+            $pedido['conservarReembolso'] = $activador->conservarCongeladoPorReembolso($c);
+        }
+        $nodo = $c->firebase_uid ? $this->node->post('/api/admin/freeze', $pedido) : ['ok' => true, 'data' => ['afectados' => 0]];
         $c->update(['estado' => $freeze ? 'congelado' : 'activo']);
+        if (! $freeze) {
+            // Un reembolso cuyo congelado seguía pendiente se congela ya (si el demonio falla, el scheduler reintenta).
+            $activador->congelarPorReembolso($c->fresh());
+        }
         $this->auditar($freeze ? 'admin.freeze' : 'admin.unfreeze', null, ['cliente_id' => $id, 'nodo' => $nodo['data']]);
 
         return response()->json(['success' => true, 'estado' => $c->estado, 'contenedores' => $nodo['data']], $nodo['ok'] ? 200 : 207);

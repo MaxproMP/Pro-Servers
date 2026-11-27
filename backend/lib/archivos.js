@@ -22,6 +22,10 @@ function normalizar(rel) {
     return partes.join('/');
 }
 
+function existeEntrada(p) {
+    try { fs.lstatSync(p); return true; } catch { return false; }
+}
+
 function dentro(base, destino) {
     return destino === base || destino.startsWith(base + path.sep);
 }
@@ -37,7 +41,13 @@ function resolver(base, rel, { crear = false } = {}) {
         real = fs.realpathSync(abs);
     } catch (e) {
         if (e.code !== 'ENOENT' || !crear) throw new ErrorRuta('No existe.', 404);
-        real = path.join(fs.realpathSync(path.dirname(abs)), path.basename(abs)); // el padre sí tiene que existir
+        // realpath también da ENOENT con un symlink roto: si la entrada existe es un enlace cuyo destino no existe
+        // (posiblemente fuera de la jaula). Nunca se escribe a través de él.
+        if (existeEntrada(abs)) throw new ErrorRuta('Enlace simbólico roto: no se puede escribir a través de él.');
+        let padre;
+        try { padre = fs.realpathSync(path.dirname(abs)); } catch { throw new ErrorRuta('No existe.', 404); }
+        if (!dentro(baseReal, padre)) throw new ErrorRuta('Ruta fuera del servidor.');
+        real = path.join(padre, path.basename(abs));
     }
     if (!dentro(baseReal, real)) throw new ErrorRuta('Ruta fuera del servidor.');
     return { abs: real, rel: limpio, base: baseReal };
@@ -70,7 +80,25 @@ function leerTexto(base, rel) {
 }
 
 function asegurarDueño(abs) {
-    try { fs.chownSync(abs, UID_MC, UID_MC); } catch { /* sin permisos para chown: se deja como está */ }
+    try { fs.lchownSync(abs, UID_MC, UID_MC); } catch { /* sin permisos para chown: se deja como está */ }
+}
+
+/** Escribe sin seguir un symlink en el último componente (O_NOFOLLOW): si alguien lo plantó después de resolver, falla. */
+function escribirSinSeguir(abs, datos) {
+    let fd;
+    try {
+        fd = fs.openSync(abs, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC | fs.constants.O_NOFOLLOW, 0o644);
+    } catch (e) {
+        if (e.code === 'ELOOP') throw new ErrorRuta('Enlace simbólico: no se puede escribir a través de él.');
+        throw e;
+    }
+    try {
+        if (!fs.fstatSync(fd).isFile()) throw new ErrorRuta('No es un archivo.');
+        fs.writeFileSync(fd, datos);
+        try { fs.fchownSync(fd, UID_MC, UID_MC); } catch { /* sin permisos para chown */ }
+    } finally {
+        fs.closeSync(fd);
+    }
 }
 
 function guardarTexto(base, rel, contenido) {
@@ -78,8 +106,7 @@ function guardarTexto(base, rel, contenido) {
     if (Buffer.byteLength(contenido) > MAX_TEXTO) throw new ErrorRuta('El contenido supera 1 MB.', 413);
     const { abs } = resolver(base, rel, { crear: true });
     if (fs.existsSync(abs) && !fs.statSync(abs).isFile()) throw new ErrorRuta('No es un archivo.');
-    fs.writeFileSync(abs, contenido);
-    asegurarDueño(abs);
+    escribirSinSeguir(abs, contenido);
 }
 
 function subir(base, dirRel, nombre, buf) {
@@ -89,8 +116,7 @@ function subir(base, dirRel, nombre, buf) {
     const carpeta = resolver(base, dirRel);
     if (!fs.statSync(carpeta.abs).isDirectory()) throw new ErrorRuta('El destino no es una carpeta.');
     const { abs } = resolver(base, path.posix.join(carpeta.rel, nombre), { crear: true });
-    fs.writeFileSync(abs, buf);
-    asegurarDueño(abs);
+    escribirSinSeguir(abs, buf);
 }
 
 function crearCarpeta(base, rel) {

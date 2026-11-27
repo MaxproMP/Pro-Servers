@@ -87,9 +87,9 @@
   "ProServers never sees or stores your card details. The subscription is activated once the payment is confirmed.",
   "ProServers 不会查看或保存您的银行卡信息。付款确认后，订阅才会生效。"
  ],
- "Contratá tu plan de ProServers: elegí el ciclo de facturación y pagá con tarjeta de crédito o débito, Google Pay, Mercado Pago, Ualá Bis o transferencia.": [
-  "Subscribe to your ProServers plan: choose the billing cycle and pay by credit or debit card, Google Pay, Mercado Pago, Ualá Bis or bank transfer.",
-  "订购您的 ProServers 套餐：选择计费周期，并通过信用卡或借记卡、Google Pay、Mercado Pago、Ualá Bis 或银行转账付款。"
+ "Contratá tu plan de ProServers: elegí el ciclo de facturación y pagá con tarjeta de crédito o débito, Mercado Pago, Ualá Bis o transferencia.": [
+  "Subscribe to your ProServers plan: choose the billing cycle and pay by credit or debit card, Mercado Pago, Ualá Bis or bank transfer.",
+  "订购您的 ProServers 套餐：选择计费周期，并通过信用卡或借记卡、Mercado Pago、Ualá Bis 或银行转账付款。"
  ],
  "el link de pago de {0}": [
   "the {0} payment link",
@@ -143,10 +143,6 @@
   "Visa, Mastercard, American Express, Naranja and more, through Mercado Pago's secure checkout.",
   "Visa、Mastercard、American Express、Naranja 等，通过 Mercado Pago 安全结账页面支付。"
  ],
- "Pagás con la tarjeta que tenés en Google Pay.": [
-  "You pay with the card you have in Google Pay.",
-  "使用您 Google Pay 中的银行卡付款。"
- ],
  "Tarjetas, dinero en cuenta y efectivo. Cobra en pesos.": [
   "Cards, account balance and cash. Charged in Argentine pesos.",
   "银行卡、账户余额和现金。以阿根廷比索收款。"
@@ -170,10 +166,6 @@
  "un link de pago seguro con tarjeta": [
   "a secure card payment link",
   "安全的银行卡付款链接"
- ],
- "un link de pago seguro para usar la tarjeta de tu Google Pay": [
-  "a secure payment link to use your Google Pay card",
-  "使用您的 Google Pay 银行卡的安全付款链接"
  ],
  "Tildá la casilla para aceptar los Términos y la Política de Privacidad.": [
   "Tick the box to accept the Terms and the Privacy Policy.",
@@ -230,5 +222,77 @@
  "{0} meses": [
   "{0} months",
   "{0} 个月"
+ ],
+ "Te mostramos los datos de la cuenta, el monto exacto y una referencia.": [
+  "We show you the account details, the exact amount and a reference.",
+  "我们会显示账户信息、准确金额和一个参考号。"
+ ],
+ "Transferí ese monto y poné la referencia en el concepto.": [
+  "Transfer that amount and put the reference in the payment description.",
+  "请转账该金额，并在转账备注中填写参考号。"
+ ],
+ "Cuando confirmamos la acreditación, tu plan se activa.": [
+  "Once we confirm the funds arrived, your plan is activated.",
+  "我们确认到账后，您的套餐即会激活。"
+ ],
+ "Se cobra en pesos. Equivale a {0} y el monto final se calcula al momento del pago.": [
+  "Charged in Argentine pesos. Equivalent to {0}; the final amount is calculated at the time of payment.",
+  "以阿根廷比索收款。相当于 {0}，最终金额在付款时计算。"
+ ],
+ "Transferí el monto exacto y poné la referencia en el concepto.": [
+  "Transfer the exact amount and put the reference in the payment description.",
+  "请转账准确金额，并在转账备注中填写参考号。"
+ ],
+ "El pedido vence el {0}. Cuando confirmemos la acreditación tu plan se activa solo; podés cerrar esta página.": [
+  "The order expires on {0}. Once we confirm the funds arrived, your plan is activated automatically; you can close this page.",
+  "订单将于 {0} 过期。我们确认到账后，您的套餐会自动激活；您可以关闭此页面。"
+ ],
+ "Disponible": [
+  "Available",
+  "可用"
+ ],
+ "Alias": [
+  "Alias",
+  "别名"
+ ],
+ "Titular": [
+  "Account holder",
+  "账户持有人"
+ ],
+ "Referencia": [
+  "Reference",
+  "参考号"
+ ],
+ "Copiado": [
+  "Copied",
+  "已复制"
+ ],
+ "No se pudo copiar": [
+  "Could not copy",
+  "无法复制"
+ ],
+ "Transferencia con Mercado Pago": [
+  "Transfer with Mercado Pago",
+  "通过 Mercado Pago 转账"
+ ],
+ "Pagá con tu saldo de Mercado Pago, o transferí desde tu banco a tu cuenta de Mercado Pago.": [
+  "Pay with your Mercado Pago balance, or transfer from your bank to your Mercado Pago account.",
+  "使用您的 Mercado Pago 余额付款，或从您的银行转账到您的 Mercado Pago 账户。"
+ ],
+ "La transferencia se confirma a mano, puede demorar en acreditarse.": [
+  "Bank transfers are confirmed manually and may take a while to be credited.",
+  "转账需人工确认，到账可能需要一些时间。"
+ ],
+ "CBU/CVU o alias. La transferencia se confirma a mano, puede demorar en acreditarse.": [
+  "CBU/CVU or alias. Bank transfers are confirmed manually and may take a while to be credited.",
+  "CBU/CVU 或别名。转账需人工确认，到账可能需要一些时间。"
+ ],
+ "Te llevamos al checkout seguro de Mercado Pago.": [
+  "We take you to Mercado Pago's secure checkout.",
+  "我们会带您前往 Mercado Pago 安全结账页面。"
+ ],
+ "Al aprobarse, Mercado Pago nos avisa y tu plan se activa solo.": [
+  "Once approved, Mercado Pago notifies us and your plan is activated automatically.",
+  "付款获批后，Mercado Pago 会通知我们，您的套餐将自动激活。"
  ]
 }

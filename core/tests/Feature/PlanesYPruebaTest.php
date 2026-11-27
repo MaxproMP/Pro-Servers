@@ -30,7 +30,7 @@ beforeEach(function () {
 it('el catálogo público expone la escala v2 con jugadores máximos', function () {
     $planes = collect($this->getJson('/api/plans')->assertOk()->json('planes'))->keyBy('nombre');
 
-    expect((float) $planes['redstone']['precio_mensual'])->toBe(6.0)
+    expect((float) $planes['redstone']['precio_mensual'])->toBe(10.0)
         ->and((int) $planes['redstone']['memoria_mb'])->toBe(8192)
         ->and((int) $planes['redstone']['max_jugadores'])->toBe(4)
         ->and((int) $planes['netherite']['max_jugadores'])->toBe(200)
@@ -79,15 +79,4 @@ it('una prueba vencida deja de contar como suscripción activa', function () {
     $this->travel(16)->days();
 
     expect(Cliente::firstOrFail()->suscripcionActiva)->toBeNull();
-});
-
-it('editar un plan desde el Panel Admin invalida el catálogo cacheado', function () {
-    $this->getJson('/api/plans')->assertOk(); // calienta la caché
-    $hs = tokenFirebase('uid-ceo', config('services.ceo_email'));
-    $this->postJson('/api/login', [], $hs)->assertOk();
-    $id = App\Models\Plan::where('nombre', 'hierro')->value('id');
-    $this->patchJson("/api/admin/plans/{$id}", ['precio_mensual' => 10], $hs)->assertOk();
-
-    $p = collect($this->getJson('/api/plans')->json('planes'))->firstWhere('nombre', 'hierro');
-    expect((float) $p['precio_mensual'])->toBe(10.0);
 });

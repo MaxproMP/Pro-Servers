@@ -103,3 +103,11 @@ function mpPago(\Mockery\MockInterface $mp, string $id, array $datos): void
         'status' => 'approved', 'external_reference' => null, 'transaction_amount' => 0.0, 'currency_id' => 'ARS', 'payment_type_id' => 'credit_card', 'live_mode' => false,
     ]);
 }
+
+/** Total en ARS que el checkout muestra para un plan y ciclo (misma función que el cobro); 1.0 si falta la tasa. */
+function arsDe(string $plan, int $ciclo): float
+{
+    $usd = \App\Support\Catalogo::precio($plan, $ciclo) ?? 1.0;
+
+    return \App\Support\Cobro::montoArs($usd) ?? 1.0;
+}

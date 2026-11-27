@@ -38,7 +38,8 @@ final class TrialController extends Controller
             return response()->json(['success' => false, 'message' => 'Verificá tu email para activar la prueba gratis.'], 403);
         }
 
-        $plan = Plan::where('nombre', $data['plan_nombre'])->where('visible', true)->first();
+        // Solo planes que se venden (config/planes.php): un plan a cotizar u oculto no ofrece prueba.
+        $plan = \App\Support\Catalogo::comprable($data['plan_nombre']) ? Plan::where('nombre', $data['plan_nombre'])->first() : null;
         if (! $plan) {
             return response()->json(['success' => false, 'message' => 'Ese plan no está disponible.'], 422);
         }

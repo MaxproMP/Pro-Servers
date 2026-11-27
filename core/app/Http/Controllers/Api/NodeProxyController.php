@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Cliente;
 use App\Models\PermisosServidor;
+use App\Models\Suscripcion;
 use App\Services\AccesoServidor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -52,6 +53,9 @@ class NodeProxyController extends Controller
             'cpu_cores' => (int) $plan->cpu_cores,
             'almacenamiento_gb' => (int) $plan->almacenamiento_gb,
             'max_jugadores' => $plan->max_jugadores === null ? null : (int) $plan->max_jugadores,
+            // Un servidor por suscripción vigente (CLAUDE.md: usuarios -> suscripciones -> servidores, 1:1). Lo hace cumplir Node,
+            // que es quien conoce los servidores y los cuenta en una sección crítica sin carreras.
+            'servidores_max' => max(1, Suscripcion::where('cliente_id', $cliente->id)->vigentes()->count()),
         ] : null;
     }
 
@@ -89,7 +93,12 @@ class NodeProxyController extends Controller
             if ($request->attributes->get('email_verified') !== true) {
                 return response()->json(['success' => false, 'message' => 'Verificá tu email antes de desplegar un servidor.'], 403);
             }
-            $data['plan'] = $this->limitesDelPlan($user);
+            // Sin suscripción vigente (nunca la tuvo, venció o la prueba terminó) no se despliega: Node ya no inventa un plan por defecto.
+            $limites = $this->limitesDelPlan($user);
+            if ($limites === null) {
+                return response()->json(['success' => false, 'codigo' => 'plan_requerido', 'message' => 'Necesitás un plan activo para desplegar un servidor.'], 402);
+            }
+            $data['plan'] = $limites;
         }
 
         return $this->reenviar($request, $user, $ruta, $data, $esStaff, (string) $planNombre);

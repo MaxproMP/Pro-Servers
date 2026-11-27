@@ -44,10 +44,12 @@ it('sin secret configurado el proxy queda cerrado', function () {
 it('el navegador no puede inyectar límites de plan en el despliegue', function () {
     $h = tokenFirebase('uid-a', 'a@gmail.com');
     $this->postJson('/api/login', [], $h)->assertOk();
+    conPlan('uid-a', 'redstone');
 
     $this->postJson('/api/project/create', ['edition' => 'java', 'plan' => ['memoria_mb' => 999999]], $h)->assertOk();
 
-    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/api/project/create') && $r['plan'] === null);
+    // El plan que llega a Node es el de SQL Server (redstone: 8 GB), nunca el que mandó el navegador.
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/api/project/create') && $r['plan']['nombre'] === 'redstone' && $r['plan']['memoria_mb'] === 8192);
 });
 
 it('desplegar exige email verificado', function () {
@@ -131,10 +133,10 @@ it('el checkout encuentra al cliente autenticado y registra el pago pendiente', 
     $h = tokenFirebase('uid-c', 'c@gmail.com');
     $this->postJson('/api/login', [], $h)->assertOk();
 
-    $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'hierro', 'ciclo_meses' => 3], $h)->assertOk();
+    $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'hierro', 'ciclo_meses' => 3, 'monto_ars' => arsDe('hierro', (int) 3)], $h)->assertOk();
 
     $pago = Pago::firstOrFail();
-    expect((float) $pago->monto)->toBe(24.3)->and($pago->estado)->toBe('pendiente');
+    expect((float) $pago->monto)->toBe(40.5)->and($pago->estado)->toBe('pendiente');
 });
 
 it('la prueba gratis exige email verificado', function () {

@@ -87,8 +87,9 @@ final class MercadoPagoWebhookController extends Controller
             return response()->json(['status' => 'sin cambios']);
         }
 
-        $esperado = round((float) $pago->monto * (float) config('services.mercadopago.tasa_ars'), 2);
-        if ($mp['currency_id'] !== 'ARS' || abs($mp['transaction_amount'] - $esperado) > 0.01) {
+        // El monto en pesos que se fijó al crear la preferencia; los pedidos anteriores a esa columna se recalculan con la tasa.
+        $esperado = $pago->monto_ars !== null ? (float) $pago->monto_ars : (float) \App\Support\Cobro::montoArs((float) $pago->monto);
+        if ($mp['currency_id'] !== 'ARS' || ! \App\Support\Cobro::mismoMonto((float) $mp['transaction_amount'], $esperado)) {
             Log::warning('MP: monto o moneda no coinciden', ['pago' => $pago->id, 'mp' => $dataId, 'esperado' => $esperado, 'recibido' => $mp['transaction_amount']]);
             $registrar('monto_no_coincide', ['pago' => $pago->id, 'esperado' => $esperado, 'recibido' => $mp['transaction_amount']]);
 

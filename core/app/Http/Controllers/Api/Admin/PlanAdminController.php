@@ -5,47 +5,39 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Models\Plan;
+use App\Support\Catalogo;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 
+/** Los planes se definen en config/planes.php: el Panel Admin los muestra, no los edita. */
 final class PlanAdminController extends AdminController
 {
-    public const CACHE_CATALOGO = 'catalogo:publico:v2';
-
+    /** Filas de la tabla planes (con su id, para asignar planes a clientes) junto con el estado y precio del catálogo. */
     public function index(): JsonResponse
     {
-        return response()->json(['success' => true, 'planes' => Plan::orderBy('precio_mensual')->get()]);
+        $planes = Plan::orderBy('memoria_mb')->get()->map(function (Plan $p): array {
+            $c = Catalogo::plan($p->nombre);
+            $venta = Catalogo::comprable($p->nombre);
+
+            return $p->toArray() + [
+                'estado' => $c['estado'] ?? 'oculto',
+                'precio_catalogo' => $venta ? round((float) $c['precio_mensual'], 2) : null,
+                'precio_anual' => $venta ? round((float) $c['precio_anual'], 2) : null,
+            ];
+        });
+
+        return response()->json(['success' => true, 'planes' => $planes, 'fuente' => 'config/planes.php']);
     }
 
-    public function update(Request $request, int $id): JsonResponse
+    public function update(): JsonResponse
     {
-        $data = $request->validate([
-            'precio_mensual' => 'sometimes|numeric|min:0|max:99999',
-            'memoria_mb' => 'sometimes|integer|gt:0',
-            'cpu_cores' => 'sometimes|integer|gt:0',
-            'almacenamiento_gb' => 'sometimes|integer|gt:0',
-            'max_jugadores' => 'sometimes|nullable|integer|between:1,1000',
-            'visible' => 'sometimes|boolean',
-        ]);
-
-        $plan = Plan::findOrFail($id);
-        $plan->forceFill($data)->save();
-        Cache::forget(self::CACHE_CATALOGO); // planes.html y checkout ven el cambio al instante
-        $this->auditar('admin.plan_update', null, ['plan' => $plan->nombre] + $data);
-
-        return response()->json(['success' => true, 'plan' => $plan->fresh()]);
+        return response()->json([
+            'error' => 'Los planes se editan en config/planes.php y se aplican con php artisan planes:sincronizar.',
+        ], 409);
     }
 
-    /** Catálogo público: solo planes visibles. */
+    /** Catálogo público: lo que no está oculto en config/planes.php. */
     public function publico(): JsonResponse
     {
-        $prueba = config('services.trial.planes');
-        // Catálogo cacheado 10 min; se invalida al editar un plan desde el Panel Admin.
-        $planes = Cache::remember(self::CACHE_CATALOGO, 600, fn () => Plan::where('visible', true)->orderBy('precio_mensual')
-            ->get(['id', 'nombre', 'precio_mensual', 'memoria_mb', 'cpu_cores', 'almacenamiento_gb', 'max_jugadores'])
-            ->map(fn (Plan $p) => $p->toArray() + ['prueba' => in_array($p->nombre, $prueba, true)])->all());
-
-        return response()->json(['trial_dias' => (int) config('services.trial.dias'), 'planes' => $planes]);
+        return response()->json(['trial_dias' => (int) config('services.trial.dias'), 'planes' => Catalogo::publico()]);
     }
 }

@@ -7,15 +7,15 @@ namespace App\Http\Controllers;
 use App\Models\AuditoriaReembolso;
 use App\Models\Cliente;
 use App\Models\Pago;
+use App\Services\ActivadorPagos;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 
 final class RefundController extends Controller
 {
-    public function solicitarReembolso(Request $request, int $pagoId): JsonResponse
+    public function solicitarReembolso(Request $request, int $pagoId, ActivadorPagos $activador): JsonResponse
     {
         $data = $request->validate([
             'motivo_solicitud' => ['required', 'string', 'min:5', 'max:500'],
@@ -45,8 +45,11 @@ final class RefundController extends Controller
             return response()->json(['error' => 'El plazo de reembolso de 30 días ha expirado.'], 422);
         }
 
-        $auditoria = DB::transaction(function () use ($pago, $cliente, $data): AuditoriaReembolso {
-            $pago->update(['estado' => 'reembolsado']);
+        $auditoria = DB::transaction(function () use ($pago, $cliente, $data, $activador): ?AuditoriaReembolso {
+            // Pago + suscripción en la misma transacción: el plan deja de estar vigente junto con el reembolso.
+            if (! $activador->reembolsar($pago)) {
+                return null;
+            }
 
             return AuditoriaReembolso::create([
                 'pago_id' => $pago->id,
@@ -56,31 +59,22 @@ final class RefundController extends Controller
                 'estado_auditoria' => 'solicitado',
             ]);
         });
-
-        try {
-            Http::timeout(15)
-                ->withHeaders(['x-daemon-secret' => (string) config('services.daemon.secret')])
-                ->post('http://backend:3000/daemon/server/destroy-forced', [
-                    'firebase_uid' => $firebaseUid,
-                    'cliente_id' => $cliente->id,
-                    'motivo' => $data['motivo_solicitud'],
-                ])
-                ->throw();
-
-            $auditoria->update(['estado_auditoria' => 'procesado']);
-        } catch (\Throwable $error) {
-            $auditoria->update(['estado_auditoria' => 'fallido']);
-
-            return response()->json([
-                'error' => 'El reembolso quedó registrado, pero no se pudo purgar la infraestructura.',
-                'auditoria_id' => $auditoria->id,
-            ], 502);
+        if (! $auditoria) {
+            return response()->json(['error' => 'Solo se pueden reembolsar pagos completados.'], 422);
         }
+
+        // Los servidores no se borran: reembolsar() los congela al confirmar la transacción (igual que el Panel Admin).
+        // Si el demonio no respondió, quedan pendientes de congelar y suscripciones:vencer reintenta.
+        $auditoria->update(['estado_auditoria' => 'procesado']);
+        $pendiente = $pago->suscripcion()->whereNotNull('congelar_pendiente_desde')->exists();
 
         return response()->json([
             'success' => true,
-            'message' => 'Reembolso aprobado y servidores purgados.',
+            'message' => $pendiente
+                ? 'Reembolso aprobado. Tus servidores se van a detener en breve.'
+                : 'Reembolso aprobado y servidores detenidos.',
             'auditoria_id' => $auditoria->id,
+            'congelado_pendiente' => $pendiente,
         ], 202);
     }
 

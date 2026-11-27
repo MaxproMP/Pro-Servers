@@ -74,3 +74,7 @@ frontend/prueba-canvas/
 # Auditoría local del bot arquitecto
 proservers-architect/data/
 __pycache__/
+
+# Vista previa estática de planes (tools/preview/generar.py): precios de borrador y credenciales locales
+/preview/
+.htpasswd-local

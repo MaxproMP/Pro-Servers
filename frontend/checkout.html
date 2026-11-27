@@ -7,7 +7,7 @@
 <script src="/assets/proservers-consent.js?v=2" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Checkout · ProServers</title>
-<meta name="description" content="Contratá tu plan de ProServers: elegí el ciclo de facturación y pagá con tarjeta de crédito o débito, Google Pay, Mercado Pago, Ualá Bis o transferencia.">
+<meta name="description" content="Contratá tu plan de ProServers: elegí el ciclo de facturación y pagá con tarjeta de crédito o débito, Mercado Pago, Ualá Bis o transferencia.">
 <link rel="icon" type="image/x-icon" href="/img/favicon.ico">
 <link rel="preload" href="/assets/fonts/PlusJakartaSans-latin-400-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/fonts/fuentes.css?v=1">
@@ -98,6 +98,8 @@ h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;font-weight:800;margin:3
 .rows dt{color:var(--mu)}
 .rows dd{font-family:'JetBrains Mono',monospace}
 .rows .save dd{color:var(--ok)}
+.tr-row dd{display:flex;align-items:center;gap:10px;word-break:break-all}
+.tr-copy{padding:4px 10px;font-size:12px;flex:none}
 .total{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
 .total span{color:var(--mu);font-weight:600}
 .total b{font:700 34px 'JetBrains Mono',monospace;letter-spacing:-.03em}
@@ -187,11 +189,11 @@ const auth = getAuth(getApps().length ? getApp() : initializeApp({
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const money = (n) => 'US$ ' + Number(n).toFixed(2);
-const ars = (n) => '$ ' + Number(n).toLocaleString((window.PSI18N?.locale || 'es-AR'), { maximumFractionDigits: 0 });
+const ars = (n) => '$ ' + Number(n).toLocaleString((window.PSI18N?.locale || 'es-AR'), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 async function api(path, opts = {}) {
   const res = await fetch(path, { ...opts, headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: 'Bearer ' + await auth.currentUser.getIdToken(), ...(opts.headers || {}) } });
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw Object.assign(new Error(data?.message || data?.error || `Error ${res.status}`), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(data?.message || data?.error || `Error ${res.status}`), { status: res.status, data });
   return data;
 }
 
@@ -201,17 +203,28 @@ const NOMBRE = (n) => n.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()
 // o "Próximamente" (deshabilitado; no se pide nada por el chat de soporte).
 const METODOS = [
   { id: 'tarjeta', nombre: 'Tarjeta de crédito o débito', corto: 'tarjeta', det: 'Visa, Mastercard, American Express, Naranja y más, por el checkout seguro de Mercado Pago.', ico: '<i data-feather="credit-card"></i>', c: '#e8eaf0' },
-  { id: 'googlepay', nombre: 'Google Pay', det: 'Pagás con la tarjeta que tenés en Google Pay.', ico: 'G', c: '#60a5fa' },
   { id: 'mercadopago', nombre: 'Mercado Pago', det: 'Tarjetas, dinero en cuenta y efectivo. Cobra en pesos.', ico: 'MP', c: '#38bdf8' },
+  { id: 'transferencia_mp', nombre: 'Transferencia con Mercado Pago', corto: 'Mercado Pago', det: 'Pagá con tu saldo de Mercado Pago, o transferí desde tu banco a tu cuenta de Mercado Pago.', ico: 'MP', c: '#60a5fa' },
   { id: 'uala', nombre: 'Ualá Bis', det: 'Link de cobro de Ualá: tarjeta de débito, crédito o saldo Ualá.', ico: 'UB', c: '#f472b6' },
-  { id: 'transferencia', nombre: 'Transferencia bancaria', det: 'CBU/CVU o alias.', ico: '$', c: '#fcd34d' },
+  { id: 'transferencia', nombre: 'Transferencia bancaria', det: 'CBU/CVU o alias. La transferencia se confirma a mano, puede demorar en acreditarse.', ico: '$', c: '#fcd34d' },
 ];
-const envio = (m) => ({ transferencia: 'los datos de transferencia', tarjeta: 'un link de pago seguro con tarjeta', googlepay: 'un link de pago seguro para usar la tarjeta de tu Google Pay' }[m.id] || `el link de pago de ${m.nombre}`);
+// El servidor decide el estado de cada medio (flags y configuración): activo, proximamente u oculto (no se muestra).
+const visibles = () => METODOS.filter(m => (S.estados[m.id] || 'proximamente') !== 'oculto');
+const envio = (m) => ({ transferencia: 'los datos de transferencia', tarjeta: 'un link de pago seguro con tarjeta' }[m.id] || `el link de pago de ${m.nombre}`);
 const online = (id) => S.pasarelas[id] === true;
 
 const q = new URLSearchParams(location.search);
-const S = { plan: null, ciclo: [1, 3, 6, 12].includes(Number(q.get('ciclo'))) ? Number(q.get('ciclo')) : 1, metodo: null, pasarelas: {}, tasa: null, desc: { 1: 0, 3: 10, 6: 15, 12: 20 }, cap: null };
-const quote = (m) => Math.round(S.plan.base * m * (1 - S.desc[m] / 100) * 100) / 100;
+const S = { plan: null, ciclo: [1, 3, 6, 12].includes(Number(q.get('ciclo'))) ? Number(q.get('ciclo')) : 1, metodo: null, pasarelas: {}, estados: {}, tasa: null, cap: null, cot: null };
+
+/* El total en pesos lo calcula el servidor (misma función que el cobro): el navegador no lo deriva de la tasa. */
+async function cotizar() {
+  S.cot = null; pintarResumen();
+  const c = await api(`/api/checkout/cotizacion?plan_nombre=${encodeURIComponent(S.plan.nombre)}&ciclo_meses=${S.ciclo}`).catch(() => null);
+  if (c && c.ciclo_meses === S.ciclo) { S.cot = c; pintarResumen(); }
+}
+/* Totales en USD por ciclo, calculados en el servidor desde config/planes.php. */
+const quote = (m) => Number(S.plan.precios[m]);
+const descuento = (m) => Math.round((1 - quote(m) / (S.plan.base * m)) * 100);
 
 function pintarPlan() {
   const p = S.plan, capRam = S.cap && p.ram > S.cap.ram, capCpu = S.cap && p.cpu > S.cap.cpu;
@@ -227,17 +240,20 @@ function pintarPlan() {
 
 function pintarCiclos() {
   $('cycles').innerHTML = [1, 3, 6, 12].map(m => `<button type="button" class="cyc" role="radio" data-m="${m}" aria-checked="${m === S.ciclo}">
-      <b>${m === 1 ? 'Mensual' : m === 3 ? 'Trimestral' : m === 6 ? 'Semestral' : 'Anual'}</b><span>${money(quote(m) / m)}<small style="color:var(--mu)"> /mes</small></span><small>${S.desc[m] ? `Ahorrás ${S.desc[m]}%` : ''}</small></button>`).join('');
+      <b>${m === 1 ? 'Mensual' : m === 3 ? 'Trimestral' : m === 6 ? 'Semestral' : 'Anual'}</b><span>${money(quote(m) / m)}<small style="color:var(--mu)"> /mes</small></span><small>${descuento(m) > 0 ? `Ahorrás ${descuento(m)}%` : ''}</small></button>`).join('');
 }
 
 function pintarMetodos() {
-  $('methods').innerHTML = METODOS.map(m => `<button type="button" class="method" role="radio" data-id="${m.id}" aria-checked="${S.metodo === m.id}"${online(m.id) ? '' : ' disabled aria-disabled="true" style="opacity:.55;cursor:not-allowed"'}>
+  $('methods').innerHTML = visibles().map(m => `<button type="button" class="method" role="radio" data-id="${m.id}" aria-checked="${S.metodo === m.id}"${online(m.id) ? '' : ' disabled aria-disabled="true" style="opacity:.55;cursor:not-allowed"'}>
       <span class="ico" style="--ic:${m.c}" aria-hidden="true">${m.ico}</span><span><b>${m.nombre}</b><small>${m.det}</small></span>
-      ${online(m.id) ? '<span class="chip ok">Pago online</span>' : '<span class="chip am">Próximamente</span>'}<span class="radio"></span></button>`).join('');
+      ${online(m.id) ? `<span class="chip ok">${m.id === 'transferencia' ? 'Disponible' : 'Pago online'}</span>` : '<span class="chip am">Próximamente</span>'}<span class="radio"></span></button>`).join('');
   const m = METODOS.find(x => x.id === S.metodo);
-  $('how').innerHTML = !m ? '' : online(m.id)
-    ? `<li>Te llevamos a ${m.nombre} para pagar con su checkout seguro.</li><li>Al aprobarse, la pasarela nos avisa y tu plan se activa solo.</li>`
-    : `<li>Este medio de pago estará disponible próximamente.</li>`;
+  $('how').innerHTML = !m ? '' : !online(m.id) ? `<li>Este medio de pago estará disponible próximamente.</li>`
+    : m.id === 'transferencia'
+      ? `<li>Te mostramos los datos de la cuenta, el monto exacto y una referencia.</li><li>Transferí ese monto y poné la referencia en el concepto.</li><li>Cuando confirmamos la acreditación, tu plan se activa.</li><li>La transferencia se confirma a mano, puede demorar en acreditarse.</li>`
+      : m.id === 'transferencia_mp'
+      ? `<li>Te llevamos al checkout seguro de Mercado Pago.</li><li>Pagá con tu saldo de Mercado Pago, o transferí desde tu banco a tu cuenta de Mercado Pago.</li><li>Al aprobarse, Mercado Pago nos avisa y tu plan se activa solo.</li>`
+      : `<li>Te llevamos a ${m.nombre} para pagar con su checkout seguro.</li><li>Al aprobarse, la pasarela nos avisa y tu plan se activa solo.</li>`;
   $('st-3').classList.toggle('on', !!m);
   feather.replace();
 }
@@ -247,11 +263,11 @@ function pintarResumen() {
   $('s-plan').textContent = NOMBRE(S.plan.nombre);
   $('s-base').textContent = money(S.plan.base);
   $('s-ciclo').textContent = `${S.ciclo} ${S.ciclo === 1 ? 'mes' : 'meses'}`;
-  $('s-desc').textContent = S.desc[S.ciclo] ? `-${money(bruto - total)} (${S.desc[S.ciclo]}%)` : '—';
-  $('s-total').textContent = money(total);
-  $('s-ars').textContent = ['mercadopago', 'tarjeta'].includes(S.metodo) && S.tasa ? `≈ ${ars(total * S.tasa)} en Mercado Pago (US$ 1 = ${ars(S.tasa)})` : '';
+  $('s-desc').textContent = descuento(S.ciclo) > 0 ? `-${money(bruto - total)} (${descuento(S.ciclo)}%)` : '—';
+  $('s-total').textContent = S.cot?.monto_ars ? ars(S.cot.monto_ars) : money(total);
+  $('s-ars').textContent = S.cot?.monto_ars ? `Se cobra en pesos. Equivale a ${money(S.cot.monto_usd)} y el monto final se calcula al momento del pago.` : '';
   const m = METODOS.find(x => x.id === S.metodo);
-  $('btn-pay').disabled = !m || !online(m.id);
+  $('btn-pay').disabled = !m || !online(m.id) || !S.cot?.monto_ars;
   $('pay-label').textContent = !m ? 'Elegí un medio de pago' : online(m.id) ? `Pagar con ${m.corto || m.nombre}` : 'Próximamente';
 }
 
@@ -267,13 +283,37 @@ async function pagar() {
   $('btn-pay').disabled = true; $('pay-err').textContent = ''; $('pay-label').textContent = 'Conectando con la pasarela…';
   try {
     if (!online(m.id)) { $('pay-err').textContent = 'Este medio de pago estará disponible próximamente.'; pintarResumen(); return; }
-    {
-      const d = await api(`/api/checkout/${m.id}`, { method: 'POST', body: JSON.stringify({ plan_nombre: S.plan.nombre, ciclo_meses: S.ciclo }) });
-      location.href = d.redirect_url;
-      return;
-    }
-  } catch (e) { $('pay-err').textContent = e.message; pintarResumen(); }
+    // Se manda el total en pesos que el cliente está viendo: si el servidor calcula otro, no crea el cobro (409).
+    const d = await api(`/api/checkout/${m.id}`, { method: 'POST', body: JSON.stringify({ plan_nombre: S.plan.nombre, ciclo_meses: S.ciclo, monto_ars: S.cot.monto_ars }) });
+    if (d.transferencia) { mostrarTransferencia(d.transferencia); return; }
+    location.href = d.redirect_url;
+  } catch (e) {
+    $('pay-err').textContent = e.message;
+    if (e.status === 409 && e.data?.monto_ars) { S.cot = { ...S.cot, monto_ars: e.data.monto_ars }; cotizar(); }
+    pintarResumen();
+  }
 }
+
+/* Transferencia: datos de la cuenta, monto exacto, referencia y vencimiento, cada uno con su botón de copiar. */
+function mostrarTransferencia(t) {
+  const fila = (etq, valor, copia = valor) => `<div class="tr-row"><dt>${etq}</dt><dd><b>${esc(valor)}</b><button type="button" class="btn btn-ghost tr-copy" data-copiar="${esc(copia)}"><i data-feather="copy"></i><span>Copiar</span></button></dd></div>`;
+  const vence = new Date(t.vence_at).toLocaleString((window.PSI18N?.locale || 'es-AR'), { dateStyle: 'medium', timeStyle: 'short' });
+  const el = $('estado-pago');
+  el.className = 'notice am';
+  el.innerHTML = `<i data-feather="clock"></i><div style="flex:1"><b>Transferí el monto exacto y poné la referencia en el concepto.</b>
+    <dl class="rows" style="margin-top:10px">${fila('Alias', t.alias)}${fila('CBU', t.cbu)}${fila('Titular', t.titular)}${fila('Monto', ars(t.monto_ars), Number(t.monto_ars).toFixed(2))}${fila('Referencia', t.referencia)}</dl>
+    <p style="margin-top:8px">El pedido vence el ${esc(vence)}. Cuando confirmemos la acreditación tu plan se activa solo; podés cerrar esta página.</p><p style="margin-top:4px">La transferencia se confirma a mano, puede demorar en acreditarse.</p></div>`;
+  feather.replace();
+  $('pay-section').classList.add('hidden'); $('sum').classList.add('hidden');
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  esperarActivacion(true);
+}
+$('estado-pago').addEventListener('click', async e => {
+  const b = e.target.closest('[data-copiar]'); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copiar); b.querySelector('span').textContent = 'Copiado'; }
+  catch { b.querySelector('span').textContent = 'No se pudo copiar'; }
+  setTimeout(() => { b.querySelector('span').textContent = 'Copiar'; }, 1800);
+});
 
 async function activarPrueba() {
   if (sinAceptar('trial-err', $('acepto-trial'))) return;
@@ -309,7 +349,7 @@ async function esperarActivacion(asistido = false) {
 }
 
 /* Eventos */
-$('cycles').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; S.ciclo = Number(b.dataset.m); pintarCiclos(); pintarResumen(); });
+$('cycles').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; S.ciclo = Number(b.dataset.m); pintarCiclos(); cotizar(); });
 $('methods').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b || b.disabled) return; S.metodo = b.dataset.id; pintarMetodos(); pintarResumen(); });
 $('btn-pay').onclick = pagar;
 $('btn-trial').onclick = activarPrueba;
@@ -326,12 +366,13 @@ if (!auth.currentUser) { location.replace('/index.html'); } else {
       fetch('/ping').then(r => r.ok ? r.json() : null).catch(() => null),
     ]);
     const p = cat.planes.find(x => x.nombre === q.get('plan'));
-    if (!p) { location.replace('/planes.html'); throw new Error('plan'); }
-    S.plan = { nombre: p.nombre, base: Number(p.precio_mensual), ram: Number(p.memoria_mb), cpu: Number(p.cpu_cores), disk: Number(p.almacenamiento_gb), players: p.max_jugadores === null ? null : Number(p.max_jugadores), prueba: !!p.prueba };
-    S.pasarelas = pas.pasarelas || {}; S.tasa = pas.tasa_ars; S.desc = pas.descuentos || S.desc;
+    // Plan inexistente o "solo a cotizar": no se compra acá, se pide presupuesto en la página de planes.
+    if (!p || p.estado !== 'publicado' || !p.precios) { location.replace('/planes.html'); throw new Error('plan'); }
+    S.plan = { nombre: p.nombre, base: Number(p.precio_mensual), precios: p.precios, ram: Number(p.memoria_mb), cpu: Number(p.cpu_cores), disk: Number(p.almacenamiento_gb), players: p.max_jugadores === null ? null : Number(p.max_jugadores), prueba: !!p.prueba };
+    S.pasarelas = pas.pasarelas || {}; S.estados = pas.estados || {}; S.tasa = pas.tasa_ars;
     if (ping?.ramTopeMb) S.cap = { ram: Number(ping.ramTopeMb), cpu: Number(ping.cpuTope) || Infinity };
     $('title').textContent = `Plan ${NOMBRE(p.nombre)}`;
-    pintarPlan(); pintarCiclos(); pintarMetodos(); pintarResumen();
+    pintarPlan(); pintarCiclos(); pintarMetodos(); pintarResumen(); cotizar();
 
     if (q.get('trial') === 'true' && S.plan.prueba) {
       const st = await api('/api/trial/status').catch(() => null);

@@ -217,6 +217,7 @@ pre.log{background:#000;border:1px solid var(--bd);border-radius:8px;padding:8px
   <div class="actions">
     <button class="btn ghost only-ceo" id="btn-sync">Sync Mongo / Purgar</button>
     <a class="btn pri" href="/crear.html" id="btn-deploy">Desplegar nodo</a>
+    <a class="btn am only-ceo" id="btn-devmode" href="https://preview.professional-servers.com.ar/" target="_blank" rel="noopener noreferrer" title="Vista previa protegida: pide usuario y contraseña">Modo desarrollador</a>
     <button class="btn ghost" id="btn-usermode">Modo usuario</button>
     <span class="badge" id="role-badge">–</span>
   </div>
@@ -354,8 +355,8 @@ pre.log{background:#000;border:1px solid var(--bd);border-radius:8px;padding:8px
   <section class="mod ps-pane" id="m5">
     <div class="mh"><div><h1>Catálogo, staff y sistema</h1><p>Oferta comercial en vivo, roles, auditoría y mantenimiento.</p></div></div>
     <div class="bento">
-      <div class="card span12 only-admin" id="c-plans"><div class="chd"><h2>Planes (SQL Server)</h2><span class="sub">Los cambios se aplican al guardar cada fila. Historial de cambios de precios: <span class="pend">Pendiente (backend)</span></span></div>
-        <div class="tw"><table><thead><tr><th>Plan</th><th>Precio USD/mes</th><th>RAM MB</th><th>CPU</th><th>Disco GB</th><th>Visible</th><th class="r"></th></tr></thead><tbody id="plans-body"></tbody></table></div></div>
+      <div class="card span12 only-admin" id="c-plans"><div class="chd"><h2>Planes</h2><span class="sub">Se editan en config/planes.php y se aplican con php artisan planes:sincronizar.</span></div>
+        <div class="tw"><table><thead><tr><th>Plan</th><th>Estado</th><th>Precio USD/mes</th><th>Precio USD/año</th><th>RAM MB</th><th>CPU</th><th>Disco GB</th><th>Jugadores</th></tr></thead><tbody id="plans-body"></tbody></table></div></div>
       <div class="card span12 only-admin"><div class="chd"><h2>Personalización de Portada</h2><span class="sub" id="vid-sub">Video de fondo del login y de la landing. Sin valor: login con video local y landing con imagen.</span></div>
         <div class="row" style="align-items:flex-end"><label class="f" style="flex:1;min-width:240px">Video de fondo del login (link de YouTube)<input id="vid-in" maxlength="255" autocomplete="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=..."></label>
           <button class="btn pri" id="vid-save">Guardar video</button><button class="btn ghost" id="vid-local">Quitar video</button></div>
@@ -761,7 +762,7 @@ async function openClient(id) {
         <label class="f">Rol<select id="e-rol" ${!isCeo() || c.rol === 'ceo' ? 'disabled' : ''}>${['usuario', 'soporte', 'admin'].map(r => `<option ${c.rol === r ? 'selected' : ''}>${r}</option>`).join('')}${c.rol === 'ceo' ? '<option selected>ceo</option>' : ''}</select></label>
         <div style="display:flex;align-items:flex-end"><button class="btn pri" data-act="save">Guardar cambios</button></div></div></div>
       <div class="dsec"><h4>Plan y compensación</h4><div class="row">
-        <label class="f" style="flex:1">Plan<select id="e-plan">${S.plans.map(p => `<option value="${p.id}" ${c.plan?.id === p.id ? 'selected' : ''}>${esc(p.nombre)} · ${money(p.precio_mensual)}</option>`).join('')}</select></label>
+        <label class="f" style="flex:1">Plan<select id="e-plan">${S.plans.map(p => `<option value="${p.id}" ${c.plan?.id === p.id ? 'selected' : ''}>${esc(p.nombre)}${p.precio_catalogo === null ? '' : ' · ' + money(p.precio_catalogo)}</option>`).join('')}</select></label>
         <button class="btn pri" data-act="plan">Asignar plan</button></div>
         <div class="row" style="margin-top:10px"><label class="f">Horas<input id="e-horas" type="number" min="1" max="8760" value="24" style="width:90px"></label>
         <button class="btn ok" data-act="compensate" ${sub ? '' : 'disabled title="Sin suscripción activa"'}>+24h Compensación</button></div></div>
@@ -807,7 +808,7 @@ async function openClient(id) {
 }
 
 /* ---------- Módulo 3: contabilidad ---------- */
-const PAGO_B = { completado: 'ok', pendiente: 'am', reembolsado: 'cy', fallido: 'rd' };
+const PAGO_B = { completado: 'ok', pendiente: 'am', reembolsado: 'cy', fallido: 'rd', vencido: 'rd' };
 async function loadAcct() {
   S.acct = await api('GET', '/accounting'); const k = S.acct.kpis;
   const t = (l, v, s = '') => `<div class="card kpi ps-focus-item"><div class="l">${l}</div><div class="v num" style="font-size:22px">${v}</div><div class="s">${s}</div></div>`;
@@ -824,7 +825,7 @@ function paintPagos() {
   $('#pagos-body').innerHTML = list.length ? list.map(p => `<tr><td class="num">#${String(p.id).padStart(6, '0')}</td><td class="sub">${fdate(p.fecha)}</td>
     <td>${p.cliente ? `${esc(p.cliente.username)}<div class="sub">${esc(p.cliente.email)}</div>` : '—'}</td><td>${esc(p.plan || '—')}</td><td>${esc(p.pasarela_pago)}</td><td>${esc(p.medio_pago)}</td>
     <td><span class="b ${PAGO_B[p.estado] || 'mu'}">${esc(p.estado)}</span></td><td class="r num">${money(p.monto)}</td>
-    <td class="r"><div class="acts"><button class="btn sm" data-act="pdf" data-id="${p.id}">Descargar factura PDF</button>${p.estado === 'completado' ? `<button class="btn sm danger" data-act="refund" data-id="${p.id}" data-monto="${p.monto}">Reembolsar</button>` : ''}${p.estado === 'pendiente' ? `<button class="btn sm pri" data-act="confirm" data-id="${p.id}" data-tx="${esc(p.transaccion_id)}" data-monto="${p.monto}" data-pas="${esc(p.pasarela_pago)}">Confirmar cobro</button>` : ''}</div></td></tr>`).join('')
+    <td class="r"><div class="acts"><button class="btn sm" data-act="pdf" data-id="${p.id}">Descargar factura PDF</button>${p.estado === 'completado' ? `<button class="btn sm danger" data-act="refund" data-id="${p.id}" data-monto="${p.monto}">Reembolsar</button>` : ''}${['pendiente', 'vencido'].includes(p.estado) ? `<button class="btn sm pri" data-act="confirm" data-id="${p.id}" data-tx="${esc(p.transaccion_id)}" data-monto="${p.monto}" data-ars="${p.monto_ars ?? ''}" data-vence="${esc(p.vence_at || '')}" data-vencido="${p.estado === 'vencido' || (p.vence_at && new Date(p.vence_at) < new Date()) ? 1 : 0}" data-pas="${esc(p.pasarela_pago)}">Confirmar cobro</button>` : ''}</div></td></tr>`).join('')
     : `<tr><td colspan="9" class="empty">${S.acct.pagos.length ? 'No hay pagos que coincidan.' : 'Aún no hay pagos registrados.'}</td></tr>`;
 }
 async function payDialog() {
@@ -844,11 +845,13 @@ async function payDialog() {
 function confirmDialog(b) {
   modal({ title: `Confirmar cobro ${esc(b.dataset.tx)}`, body: `
     <p class="sub" style="margin-bottom:10px">Confirmá solo después de ver el dinero acreditado en ${esc(b.dataset.pas)}. Activa el plan por su ciclo y aplica los límites al instante.</p>
-    <div class="grid2"><label class="f">Monto esperado<input value="${money(+b.dataset.monto)}" readonly></label>
+    <div class="grid2"><label class="f">Monto esperado<input value="${b.dataset.ars ? '$ ' + num(+b.dataset.ars, 2) + ' ARS · ' : ''}${money(+b.dataset.monto)}" readonly></label>
     <label class="f">Medio<select id="c-medio"><option>transferencia</option><option>tarjeta</option><option>saldo</option><option>efectivo</option></select></label></div>
-    <label class="f">Nota (opcional)<input id="c-nota" maxlength="200" placeholder="N° de operación en la pasarela"></label>`,
+    <label class="f">Nota (opcional)<input id="c-nota" maxlength="200" placeholder="N° de operación en la pasarela"></label>
+    ${b.dataset.vencido === '1' ? `<p class="sub" style="margin-top:6px">Este pedido venció el ${fday(b.dataset.vence)}: el cliente pudo haber transferido otro monto.</p>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="c-forzar" style="width:auto"><span>Acreditar aunque esté vencido</span></label>` : ''}`,
     actions: [{ label: 'Cancelar' }, { label: 'Confirmar y activar', kind: 'pri', onClick: async () => {
-      await api('POST', '/accounting/confirm', { pago_id: +b.dataset.id, medio_pago: $('#c-medio').value, nota: $('#c-nota').value }); toast('Cobro confirmado: plan activado.', 'ok'); loadAcct();
+      await api('POST', '/accounting/confirm', { pago_id: +b.dataset.id, medio_pago: $('#c-medio').value, nota: $('#c-nota').value, forzar_vencido: !!$('#c-forzar')?.checked }); toast('Cobro confirmado: plan activado.', 'ok'); loadAcct();
     } }] });
 }
 function refundDialog(id, max) {
@@ -895,13 +898,10 @@ async function openTicket(id, silent = false) {
 /* ---------- Módulo 5: catálogo, staff, auditoría ---------- */
 async function loadPlans() {
   if (!isAdmin()) return; S.plans = (await api('GET', '/plans')).planes;
-  $('#plans-body').innerHTML = S.plans.map(p => `<tr data-id="${p.id}"><td><b>${esc(p.nombre)}</b></td>
-    <td><input class="num" data-f="precio_mensual" type="number" min="0" step="0.01" value="${p.precio_mensual}" style="width:96px"></td>
-    <td><input class="num" data-f="memoria_mb" type="number" min="1" value="${p.memoria_mb}" style="width:100px"></td>
-    <td><input class="num" data-f="cpu_cores" type="number" min="1" value="${p.cpu_cores}" style="width:70px"></td>
-    <td><input class="num" data-f="almacenamiento_gb" type="number" min="1" value="${p.almacenamiento_gb}" style="width:84px"></td>
-    <td><label class="switch"><input type="checkbox" data-f="visible" ${p.visible ? 'checked' : ''}></label></td>
-    <td class="r"><button class="btn sm pri" data-act="save-plan">Guardar</button></td></tr>`).join('');
+  const EST = { publicado: ['Publicado', 'ok'], solo_cotizar: ['Solo cotizar', 'am'], oculto: ['Oculto', 'mu'] };
+  $('#plans-body').innerHTML = S.plans.map(p => { const [et, ec] = EST[p.estado] || EST.oculto; return `<tr><td><b>${esc(p.nombre)}</b></td>
+    <td><span class="b ${ec}">${et}</span></td><td>${p.precio_catalogo === null ? '—' : money(p.precio_catalogo)}</td><td>${p.precio_anual === null ? '—' : money(p.precio_anual)}</td>
+    <td>${Number(p.memoria_mb)}</td><td>${Number(p.cpu_cores)}</td><td>${Number(p.almacenamiento_gb)}</td><td>${p.max_jugadores === null ? '∞' : Number(p.max_jugadores)}</td></tr>`; }).join('');
 }
 /* Mismas reglas que el servidor: youtube.com/watch?v=, youtu.be/, youtube.com/embed/ o youtube-nocookie.com. Nada más. */
 function idYoutube(texto) {
@@ -1215,11 +1215,6 @@ function bind() {
     }
     if (a === 'tk-restart') { if (!await ask2('Reiniciar nodo', 'Se reiniciará el nodo del cliente y sus jugadores se desconectarán.', 'Reiniciar', 'am')) return; await api('POST', '/server-action', { serverId: b.dataset.id, action: 'restart' }); toast('Nodo reiniciado.', 'ok'); loadLive(); }
     if (a === 'tk-diag') { b.disabled = true; toast('Analizando el log con Mine AI…'); try { await api('POST', `/tickets/${S.ticket.ticket.id}/diagnose`, { serverId: b.dataset.id }); toast('Diagnóstico agregado al ticket.', 'ok'); await openTicket(S.ticket.ticket.id); } finally { b.disabled = false; } }
-  });
-  $('#plans-body').onclick = safe(async (e) => {
-    const b = e.target.closest('[data-act="save-plan"]'); if (!b) return; const tr = b.closest('tr'), data = {};
-    $$('[data-f]', tr).forEach(i => data[i.dataset.f] = i.type === 'checkbox' ? i.checked : +i.value);
-    await api('PATCH', '/plans/' + tr.dataset.id, data); toast('Plan actualizado.', 'ok'); S.plans = [];
   });
   $('#vid-save').onclick = safe(() => guardarVideo($('#vid-in').value.trim()));
   $('#vid-local').onclick = safe(async () => { if (await ask('Quitar video', 'Se quita el video de YouTube: el login muestra la imagen de portada hasta que guardes otro link.', 'Quitar')) guardarVideo(''); });

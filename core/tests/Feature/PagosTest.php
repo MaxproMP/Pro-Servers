@@ -36,21 +36,21 @@ function notificarMp(string $paymentId, string $secret = 'mp-secret')
 
 function iniciarMp(int $ciclo = 3): Pago
 {
-    test()->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => $ciclo], test()->h)
+    test()->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => $ciclo, 'monto_ars' => arsDe('oro', (int) $ciclo)], test()->h)
         ->assertOk()->assertJson(['redirect_url' => 'https://sandbox.mp.test/pay']);
 
     return Pago::latest('id')->firstOrFail();
 }
 
-it('Mercado Pago y tarjetas (dentro de Checkout Pro) quedan habilitados; Google Pay y Ualá siguen Próximamente', function () {
+it('Mercado Pago y tarjetas (dentro de Checkout Pro) quedan habilitados; Ualá sigue Próximamente', function () {
     $this->getJson('/api/checkout/pasarelas', $this->h)->assertOk()
-        ->assertJson(['pasarelas' => ['mercadopago' => true, 'tarjeta' => true, 'googlepay' => false, 'uala' => false], 'tasa_ars' => 1000]);
+        ->assertJson(['pasarelas' => ['mercadopago' => true, 'tarjeta' => true, 'uala' => false], 'tasa_ars' => 1000]);
 });
 
 it('con PAGOS_ACTIVOS=false el checkout responde 503, no crea nada y el botón queda en Próximamente', function () {
     config(['services.pagos_activos' => false]);
     $this->getJson('/api/checkout/pasarelas', $this->h)->assertJsonPath('pasarelas.mercadopago', false);
-    $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => 1], $this->h)->assertStatus(503);
+    $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => arsDe('oro', (int) 1)], $this->h)->assertStatus(503);
     expect(Pago::count())->toBe(0)->and(Suscripcion::count())->toBe(0);
 });
 
@@ -80,7 +80,7 @@ it('una cuenta que no corresponde al modo corta con error de configuración y no
     configMpReal($modo);
     cuentaMp($cuenta);
 
-    $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => 1], $this->h)
+    $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => arsDe('oro', (int) 1)], $this->h)
         ->assertStatus(500)->assertJsonPath('error', 'Error de configuración del cobro. Avisá a soporte.');
     expect(Pago::count())->toBe(0)->and(Suscripcion::count())->toBe(0);
 })->with([
@@ -95,7 +95,7 @@ it('si users/me falla no se crea pago y queda en log', function () {
     Http::fake(['api.mercadopago.com/users/me' => Http::response(['message' => 'x'], 500)]);
     \Illuminate\Support\Facades\Log::spy();
 
-    $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => 1], $this->h)->assertStatus(500);
+    $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => arsDe('oro', (int) 1)], $this->h)->assertStatus(500);
     expect(Pago::count())->toBe(0)->and(Suscripcion::count())->toBe(0);
     \Illuminate\Support\Facades\Log::shouldHaveReceived('error')->with('MP: users/me respondió con error', \Mockery::type('array'));
 });
@@ -153,26 +153,26 @@ it('la preferencia cobra en ARS el precio del plan por la tasa y apunta al webho
 });
 
 it('una pasarela sin integración no crea pagos huérfanos', function () {
-    $this->postJson('/api/checkout/uala', ['plan_nombre' => 'oro', 'ciclo_meses' => 1], $this->h)->assertStatus(503);
+    $this->postJson('/api/checkout/uala', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => arsDe('oro', (int) 1)], $this->h)->assertStatus(503);
     expect(Pago::count())->toBe(0);
 });
 
 it('solo acepta los ciclos con descuento publicados', function () {
-    $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => 2], $this->h)->assertStatus(422);
+    $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => 2, 'monto_ars' => arsDe('oro', (int) 2)], $this->h)->assertStatus(422);
 });
 
 it('el pedido se calcula en servidor y se manda la referencia al SDK', function () {
     $this->mp->shouldReceive('crearPreferencia')->once()
-        ->withArgs(fn ($plan, $ciclo, $monto, $ref, $email) => $plan->nombre === 'oro' && $ciclo === 3 && $monto === 40.5 && str_starts_with($ref, 'PRO-') && $email === 'pay@gmail.com')
+        ->withArgs(fn ($plan, $ciclo, $monto, $ref, $email) => $plan->nombre === 'oro' && $ciclo === 3 && $monto === 108.0 && str_starts_with($ref, 'PRO-') && $email === 'pay@gmail.com')
         ->andReturn('https://sandbox.mp.test/pay');
     $pago = iniciarMp(3);
 
-    expect((float) $pago->monto)->toBe(40.5)->and($pago->estado)->toBe('pendiente')->and($pago->pasarela_pago)->toBe('mercadopago');
+    expect((float) $pago->monto)->toBe(108.0)->and($pago->estado)->toBe('pendiente')->and($pago->pasarela_pago)->toBe('mercadopago');
 });
 
 it('si MP falla, el pago queda fallido y la suscripción cancelada', function () {
     $this->mp->shouldReceive('crearPreferencia')->andThrow(new \RuntimeException('MP caído'));
-    $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => 1], $this->h)->assertStatus(502);
+    $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => arsDe('oro', (int) 1)], $this->h)->assertStatus(502);
 
     expect(Pago::firstOrFail()->estado)->toBe('fallido')->and(Suscripcion::firstOrFail()->estado)->toBe('cancelada');
 });
@@ -185,7 +185,7 @@ it('el webhook de MP rechaza firmas inválidas', function () {
 
 it('un pago aprobado en MP activa la suscripción por su ciclo, una sola vez', function () {
     $pago = iniciarMp(3);
-    mpPago($this->mp, '987', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 40500.0]);
+    mpPago($this->mp, '987', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 108000.0]);
     Http::fake(['*' => Http::response(['success' => true])]);
 
     notificarMp('987')->assertOk();
@@ -224,7 +224,7 @@ it('confirmar un pago manual desde el Panel Admin activa la suscripción y reemp
 
 it('el pago asistido deja la suscripción pendiente, abre un ticket y no duplica pedidos', function () {
     $r = $this->postJson('/api/checkout/asistido', ['plan_nombre' => 'oro', 'ciclo_meses' => 3, 'medio' => 'uala'], $this->h)
-        ->assertCreated()->assertJson(['monto_usd' => 40.5, 'medio' => 'Ualá Bis']);
+        ->assertCreated()->assertJson(['monto_usd' => 108.0, 'medio' => 'Ualá Bis']);
     $this->postJson('/api/checkout/asistido', ['plan_nombre' => 'oro', 'ciclo_meses' => 3, 'medio' => 'uala'], $this->h)
         ->assertCreated()->assertJson(['transaccion_id' => $r->json('transaccion_id')]);
 
@@ -258,35 +258,24 @@ it('el Panel Admin confirma un pago asistido una sola vez y activa el plan por s
         ->and((int) round(now()->diffInMonths($sub->fecha_vencimiento)))->toBe(6);
 });
 
-it('Google Pay y Ualá siguen Próximamente: 503 y no crean pedidos', function () {
-    foreach (['googlepay', 'uala'] as $medio) {
-        $this->postJson("/api/checkout/{$medio}", ['plan_nombre' => 'oro', 'ciclo_meses' => 1], $this->h)->assertStatus(503);
-    }
+it('Ualá sigue Próximamente: 503 y no crea pedidos', function () {
+    $this->postJson('/api/checkout/uala', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => arsDe('oro', (int) 1)], $this->h)->assertStatus(503);
     expect(Pago::count())->toBe(0);
 });
 
 it('la tarjeta usa la misma preferencia de Checkout Pro (sin flujo propio) y con PAGOS_ACTIVOS=false da 503', function () {
-    $this->postJson('/api/checkout/tarjeta', ['plan_nombre' => 'oro', 'ciclo_meses' => 1], $this->h)
+    $this->postJson('/api/checkout/tarjeta', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => arsDe('oro', (int) 1)], $this->h)
         ->assertOk()->assertJson(['redirect_url' => 'https://sandbox.mp.test/pay']);
     expect(Pago::firstOrFail()->pasarela_pago)->toBe('mercadopago');
 
     config(['services.pagos_activos' => false]);
-    $this->postJson('/api/checkout/tarjeta', ['plan_nombre' => 'oro', 'ciclo_meses' => 1], $this->h)->assertStatus(503);
-});
-
-it('Google Pay queda asistido (sin pasarela nativa) y se registra con medio tarjeta', function () {
-    $this->getJson('/api/checkout/pasarelas', $this->h)->assertJsonPath('pasarelas.googlepay', false)->assertJsonPath('pasarelas.tarjeta', true);
-    $this->postJson('/api/checkout/googlepay', ['plan_nombre' => 'oro', 'ciclo_meses' => 1], $this->h)->assertStatus(503);
-
-    $this->postJson('/api/checkout/asistido', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'medio' => 'googlepay'], $this->h)
-        ->assertCreated()->assertJsonPath('medio', 'Google Pay');
-    expect(Pago::latest('id')->first()->medio_pago)->toBe('tarjeta');
+    $this->postJson('/api/checkout/tarjeta', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => arsDe('oro', (int) 1)], $this->h)->assertStatus(503);
 });
 
 it('al aprobarse el pago se envía el comprobante una sola vez, aunque MP reintente', function () {
     Mail::fake();
     $pago = iniciarMp(3);
-    mpPago($this->mp, '555', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 40500.0]);
+    mpPago($this->mp, '555', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 108000.0]);
     Http::fake(['*' => Http::response(['success' => true])]);
 
     notificarMp('555')->assertOk();
@@ -300,7 +289,7 @@ it('el comprobante llega en el idioma que eligió la cuenta, aunque el aviso ven
     Mail::fake();
     $pago = iniciarMp(3);
     Cliente::where('email', 'pay@gmail.com')->update(['idioma' => 'en']);
-    mpPago($this->mp, '556', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 40500.0]);
+    mpPago($this->mp, '556', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 108000.0]);
     Http::fake(['*' => Http::response(['success' => true])]);
 
     notificarMp('556')->assertOk();
@@ -311,7 +300,7 @@ it('el comprobante llega en el idioma que eligió la cuenta, aunque el aviso ven
 it('un pago rechazado o pendiente en MP no activa nada ni envía comprobante', function (string $estadoMp) {
     Mail::fake();
     $pago = iniciarMp(3);
-    mpPago($this->mp, '700', ['status' => $estadoMp, 'external_reference' => $pago->transaccion_id, 'transaction_amount' => 40500.0]);
+    mpPago($this->mp, '700', ['status' => $estadoMp, 'external_reference' => $pago->transaccion_id, 'transaction_amount' => 108000.0]);
 
     notificarMp('700')->assertOk()->assertJson(['status' => 'sin cambios']);
 
@@ -321,8 +310,8 @@ it('un pago rechazado o pendiente en MP no activa nada ni envía comprobante', f
 
 it('una notificación de un pedido desconocido o de moneda distinta no activa nada', function () {
     $pago = iniciarMp(1);
-    mpPago($this->mp, '801', ['external_reference' => 'PRO-NOEXISTE', 'transaction_amount' => 15000.0]);
-    mpPago($this->mp, '802', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 15000.0, 'currency_id' => 'USD']);
+    mpPago($this->mp, '801', ['external_reference' => 'PRO-NOEXISTE', 'transaction_amount' => 40000.0]);
+    mpPago($this->mp, '802', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 40000.0, 'currency_id' => 'USD']);
 
     notificarMp('801')->assertOk()->assertJson(['status' => 'sin cambios']);
     notificarMp('802')->assertStatus(422);
@@ -335,10 +324,10 @@ it('live_mode que no coincide con MP_MODO no activa nada ni envía comprobante, 
     $pago = iniciarMp(1);
 
     // modo prueba + pago real
-    mpPago($this->mp, '810', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 15000.0, 'live_mode' => true]);
+    mpPago($this->mp, '810', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 40000.0, 'live_mode' => true]);
     notificarMp('810')->assertStatus(422);
     // modo prueba + sin dato de live_mode
-    mpPago($this->mp, '811', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 15000.0, 'live_mode' => null]);
+    mpPago($this->mp, '811', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 40000.0, 'live_mode' => null]);
     notificarMp('811')->assertStatus(422);
 
     expect($pago->fresh()->estado)->toBe('pendiente')->and($pago->suscripcion->fresh()->estado)->toBe('pendiente');
@@ -347,7 +336,7 @@ it('live_mode que no coincide con MP_MODO no activa nada ni envía comprobante, 
 
     // modo productivas + pago de prueba
     config(['services.mercadopago.modo' => 'productivas']);
-    mpPago($this->mp, '812', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 15000.0, 'live_mode' => false]);
+    mpPago($this->mp, '812', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 40000.0, 'live_mode' => false]);
     notificarMp('812')->assertStatus(422);
     expect($pago->fresh()->estado)->toBe('pendiente');
 });
@@ -355,7 +344,7 @@ it('live_mode que no coincide con MP_MODO no activa nada ni envía comprobante, 
 it('con live_mode acorde al modo sí activa (prueba=false, productivas=true)', function () {
     $pago = iniciarMp(1);
     config(['services.mercadopago.modo' => 'productivas']);
-    mpPago($this->mp, '813', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 15000.0, 'live_mode' => true]);
+    mpPago($this->mp, '813', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 40000.0, 'live_mode' => true]);
     notificarMp('813')->assertOk();
     expect($pago->fresh()->estado)->toBe('completado');
 });
@@ -363,7 +352,7 @@ it('con live_mode acorde al modo sí activa (prueba=false, productivas=true)', f
 it('el webhook consulta el pago a MP, no confía en el cuerpo, y guarda cada notificación en la auditoría', function () {
     $audit = $this->mock(AuditLogService::class);
     $pago = iniciarMp(1);
-    mpPago($this->mp, '900', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 15000.0]);
+    mpPago($this->mp, '900', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 40000.0]);
     Http::fake(['*' => Http::response(['success' => true])]);
     $resultados = [];
     $audit->shouldReceive('record')->andReturnUsing(function ($evento, $tipo, $id, $srv, $payload) use (&$resultados) {
@@ -383,4 +372,162 @@ it('una notificación de tipo distinto o sin firma se ignora o se rechaza sin to
     $pago = iniciarMp(1);
     $this->postJson('/api/webhooks/mercadopago', ['type' => 'payment', 'data' => ['id' => '1']])->assertStatus(401);
     expect($pago->fresh()->estado)->toBe('pendiente');
+});
+
+/** Pago aprobado por webhook (id de MP 987). */
+function pagoAprobado(): Pago
+{
+    $pago = iniciarMp(1);
+    mpPago(test()->mp, '987', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 40000.0]);
+    Http::fake(['*' => Http::response(['success' => true])]);
+    notificarMp('987')->assertOk();
+    expect($pago->fresh()->estado)->toBe('completado');
+
+    return $pago->fresh();
+}
+
+it('el reembolso del cliente da de baja la suscripción en el mismo proceso y un webhook repetido no la reactiva', function () {
+    $pago = pagoAprobado();
+    $sub = $pago->suscripcion;
+    expect(Suscripcion::vigentes()->whereKey($sub->id)->exists())->toBeTrue();
+
+    $this->postJson("/api/payments/{$pago->id}/refund", ['motivo_solicitud' => 'ya no lo uso'], $this->h)->assertStatus(202);
+
+    expect($pago->fresh()->estado)->toBe('reembolsado')
+        ->and($sub->fresh()->estado)->toBe('reembolsada')
+        ->and(Suscripcion::vigentes()->whereKey($sub->id)->exists())->toBeFalse()
+        ->and($sub->cliente->fresh()->plan_activo)->toBe('ninguno');
+
+    notificarMp('987')->assertOk(); // MP reenvía "approved"
+    expect($pago->fresh()->estado)->toBe('reembolsado')
+        ->and($sub->fresh()->estado)->toBe('reembolsada')
+        ->and(Suscripcion::vigentes()->whereKey($sub->id)->exists())->toBeFalse();
+
+    // Un segundo pedido de reembolso sobre el mismo pago se rechaza.
+    $this->postJson("/api/payments/{$pago->id}/refund", ['motivo_solicitud' => 'otra vez'], $this->h)->assertStatus(422);
+});
+
+it('un pago reembolsado o con contracargo sigue así aunque llegue una notificación "approved"', function (string $estado) {
+    $pago = pagoAprobado();
+    $pago->update(['estado' => $estado]);
+    $pago->suscripcion->update(['estado' => 'reembolsada', 'fecha_vencimiento' => now()]);
+
+    notificarMp('987')->assertOk();
+    expect($pago->fresh()->estado)->toBe($estado)
+        ->and($pago->suscripcion->fresh()->estado)->toBe('reembolsada');
+})->with(['reembolsado', 'contracargo']);
+
+it('el reembolso total desde el Panel Admin también da de baja la suscripción y no se repite', function () {
+    $pago = pagoAprobado();
+    $this->withoutMiddleware(\App\Http\Middleware\FirebaseTokenMiddleware::class);
+    $ceo = Cliente::create(['firebase_uid' => 'uid-ceo', 'email' => 'ceo@test.com', 'username' => 'ceo', 'nombre' => 'Ceo', 'password' => 'x', 'role' => 'ceo', 'plan_activo' => 'ninguno']);
+
+    $this->actingAs($ceo)->postJson('/api/admin/accounting/refund', ['pago_id' => $pago->id, 'motivo' => 'devolución total'])->assertCreated();
+    expect($pago->suscripcion->fresh()->estado)->toBe('reembolsada');
+    $this->actingAs($ceo)->postJson('/api/admin/accounting/refund', ['pago_id' => $pago->id, 'motivo' => 'de nuevo'])->assertStatus(422);
+});
+
+it('el reembolso parcial desde el Panel Admin también deja la suscripción reembolsada y fuera de vigentes()', function () {
+    $pago = pagoAprobado();
+    $sub = $pago->suscripcion;
+    $this->withoutMiddleware(\App\Http\Middleware\FirebaseTokenMiddleware::class);
+    $ceo = Cliente::create(['firebase_uid' => 'uid-ceo2', 'email' => 'ceo2@test.com', 'username' => 'ceo2', 'nombre' => 'Ceo', 'password' => 'x', 'role' => 'ceo', 'plan_activo' => 'ninguno']);
+
+    $this->actingAs($ceo)->postJson('/api/admin/accounting/refund', ['pago_id' => $pago->id, 'motivo' => 'devolución parcial', 'monto' => 1])->assertCreated();
+
+    expect($pago->fresh()->estado)->toBe('reembolsado')
+        ->and($sub->fresh()->estado)->toBe('reembolsada')
+        ->and(Suscripcion::vigentes()->whereKey($sub->id)->exists())->toBeFalse()
+        ->and(\App\Models\AuditoriaReembolso::where('pago_id', $pago->id)->value('monto_devuelto'))->toEqual(1);
+});
+
+/** [freeze, motivo] de cada llamada a /api/admin/freeze. */
+function freezesAlDemonio(): array
+{
+    return Http::recorded(fn ($r) => str_ends_with($r->url(), '/api/admin/freeze'))
+        ->map(fn ($p) => [$p[0]['freeze'], $p[0]['motivo'] ?? null])->values()->all();
+}
+
+function ceoPagos(): Cliente
+{
+    test()->withoutMiddleware(\App\Http\Middleware\FirebaseTokenMiddleware::class);
+
+    return Cliente::firstOrCreate(['firebase_uid' => 'uid-ceo-f'], ['email' => 'ceof@test.com', 'username' => 'ceof', 'nombre' => 'Ceo', 'password' => 'x', 'role' => 'ceo', 'plan_activo' => 'ninguno']);
+}
+
+it('el reembolso del cliente congela sus servidores (motivo reembolso) y ya no los borra', function () {
+    $pago = pagoAprobado();
+
+    $this->postJson("/api/payments/{$pago->id}/refund", ['motivo_solicitud' => 'ya no lo uso'], $this->h)
+        ->assertStatus(202)->assertJson(['congelado_pendiente' => false]);
+
+    expect(freezesAlDemonio())->toBe([[true, 'reembolso']])
+        ->and($pago->suscripcion->fresh()->congelar_pendiente_desde)->toBeNull();
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), 'destroy-forced'));
+});
+
+it('el reembolso total o parcial desde el Panel Admin congela los servidores', function (?float $monto) {
+    $pago = pagoAprobado();
+
+    $this->actingAs(ceoPagos())->postJson('/api/admin/accounting/refund', array_filter(['pago_id' => $pago->id, 'motivo' => 'devolución', 'monto' => $monto]))->assertCreated();
+
+    expect(freezesAlDemonio())->toBe([[true, 'reembolso']])
+        ->and($pago->suscripcion->fresh()->congelar_pendiente_desde)->toBeNull();
+})->with(['total' => [null], 'parcial' => [1.0]]);
+
+it('si el demonio falla al congelar, el reembolso se mantiene y queda pendiente de congelar', function () {
+    $pago = pagoAprobado();
+    Http::swap(new Illuminate\Http\Client\Factory());
+    Http::fake(['*/api/admin/freeze' => Http::response(['success' => false, 'errores' => ['docker caído']], 500), '*' => Http::response(['success' => true])]);
+
+    $this->postJson("/api/payments/{$pago->id}/refund", ['motivo_solicitud' => 'ya no lo uso'], $this->h)
+        ->assertStatus(202)->assertJson(['congelado_pendiente' => true]);
+
+    expect($pago->fresh()->estado)->toBe('reembolsado')
+        ->and($pago->suscripcion->fresh()->estado)->toBe('reembolsada')
+        ->and($pago->suscripcion->fresh()->congelar_pendiente_desde)->not->toBeNull();
+});
+
+it('volver a pagar tras un reembolso descongela solo lo congelado por reembolso', function () {
+    $pago = pagoAprobado();
+    $this->postJson("/api/payments/{$pago->id}/refund", ['motivo_solicitud' => 'ya no lo uso'], $this->h)->assertStatus(202);
+
+    $nuevo = iniciarMp(1);
+    mpPago($this->mp, '988', ['external_reference' => $nuevo->transaccion_id, 'transaction_amount' => 40000.0]);
+    notificarMp('988')->assertOk();
+
+    expect($nuevo->suscripcion->fresh()->estado)->toBe('activa')
+        ->and(freezesAlDemonio())->toBe([[true, 'reembolso'], [false, 'reembolso']]); // el demonio libera solo motivo=reembolso
+});
+
+it('una cuenta congelada a mano por el staff sigue congelada aunque vuelva a pagar tras un reembolso', function () {
+    $pago = pagoAprobado();
+    $this->postJson("/api/payments/{$pago->id}/refund", ['motivo_solicitud' => 'ya no lo uso'], $this->h)->assertStatus(202);
+    $nuevo = iniciarMp(1);
+    Cliente::where('firebase_uid', 'uid-pay')->update(['estado' => 'congelado']); // Zona de Hielo antes de que MP confirme
+    mpPago($this->mp, '988', ['external_reference' => $nuevo->transaccion_id, 'transaction_amount' => 40000.0]);
+    notificarMp('988')->assertOk();
+
+    expect($nuevo->suscripcion->fresh()->estado)->toBe('activa')
+        ->and(freezesAlDemonio())->toBe([[true, 'reembolso']]); // ningún descongelado
+});
+
+it('si falla el descongelado al volver a pagar, queda marcado para que el scheduler lo reintente', function () {
+    $pago = pagoAprobado();
+    $this->postJson("/api/payments/{$pago->id}/refund", ['motivo_solicitud' => 'ya no lo uso'], $this->h)->assertStatus(202);
+    $nuevo = iniciarMp(1);
+    Http::swap(new Illuminate\Http\Client\Factory());
+    Http::fake(['*/api/admin/freeze' => Http::response(['success' => false], 500), '*' => Http::response(['success' => true])]);
+
+    mpPago($this->mp, '988', ['external_reference' => $nuevo->transaccion_id, 'transaction_amount' => 40000.0]);
+    notificarMp('988')->assertOk();
+
+    expect($nuevo->suscripcion->fresh()->estado)->toBe('activa')
+        ->and($pago->suscripcion->fresh()->descongelar_pendiente_desde)->not->toBeNull();
+
+    Http::swap(new Illuminate\Http\Client\Factory());
+    Http::fake(['*' => Http::response(['success' => true, 'afectados' => 1, 'errores' => []])]);
+    $this->artisan('suscripciones:vencer')->assertSuccessful();
+    expect($pago->suscripcion->fresh()->descongelar_pendiente_desde)->toBeNull();
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/api/admin/freeze') && $r['freeze'] === false && $r['motivo'] === 'reembolso');
 });

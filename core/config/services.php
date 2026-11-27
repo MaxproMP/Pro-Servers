@@ -49,10 +49,38 @@ return [
         'public_key' => env('MP_PUBLIC_KEY'),
         'webhook_secret' => env('MP_WEBHOOK_SECRET'),
         'tasa_ars' => env('MP_TASA_ARS'), // pesos por dólar que se cobran en Mercado Pago
+        // Medio "Transferencia con Mercado Pago": la misma preferencia de Checkout Pro (saldo o transferencia a la
+        // cuenta de MP del comprador). Apagado: "Próximamente". Encendido sin credenciales de MP: no se muestra.
+        'transferencia_habilitada' => filter_var(env('MP_TRANSFERENCIA_HABILITADA', false), FILTER_VALIDATE_BOOL),
+    ],
+
+    // Transferencia bancaria: apagada por defecto ("Próximamente"). Encendida y sin alias, CBU o titular, no se muestra.
+    // El staff confirma la acreditación desde el Panel Admin.
+    'transferencia' => [
+        'habilitada' => filter_var(env('TRANSFERENCIA_HABILITADA', false), FILTER_VALIDATE_BOOL),
+        'alias' => env('TRANSFERENCIA_ALIAS'),
+        'cbu' => env('TRANSFERENCIA_CBU'),
+        'titular' => env('TRANSFERENCIA_TITULAR'),
+        'vence_horas' => max(1, (int) env('TRANSFERENCIA_VENCE_HORAS', 72)),
+    ],
+
+    // Ualá Bis (API Cobros Online v2, https://developers.ualabis.com.ar/v2). Apagado por defecto; credenciales de
+    // "Ualá Bis → Cobros online → API". UALA_MODO=prueba usa el ambiente stage, productivas el de producción.
+    'uala' => [
+        'habilitado' => filter_var(env('UALA_HABILITADO', false), FILTER_VALIDATE_BOOL),
+        'modo' => env('UALA_MODO', 'prueba'),
+        'username' => env('UALA_USERNAME'),
+        'client_id' => env('UALA_CLIENT_ID'),
+        'client_secret_id' => env('UALA_CLIENT_SECRET_ID'),
     ],
 
     // Interruptor general de cobros online: apagado por defecto, lo enciende el dueño.
     'pagos_activos' => (bool) env('PAGOS_ACTIVOS', false),
+
+    // Vencimientos (suscripciones:vencer): días que los servidores siguen encendidos después de vencer el plan, para dar tiempo a renovar.
+    'suscripciones' => [
+        'gracia_dias' => (int) env('SUSCRIPCION_GRACIA_DIAS', 3),
+    ],
 
     // Prueba gratis: una sola por cuenta, sin cobro, solo en planes de entrada.
     'trial' => [

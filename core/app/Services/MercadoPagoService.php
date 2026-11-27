@@ -115,7 +115,7 @@ class MercadoPagoService
                 'title' => 'ProServers Plan '.ucfirst($plan->nombre).' x '.$ciclo.' '.($ciclo === 1 ? 'mes' : 'meses'),
                 'quantity' => 1,
                 'currency_id' => 'ARS',
-                'unit_price' => round($montoUsd * $tasa, 2),
+                'unit_price' => \App\Support\Cobro::montoArs($montoUsd),
             ]],
             ...(filled($email) ? ['payer' => ['email' => $email]] : []),
             'external_reference' => $referencia,

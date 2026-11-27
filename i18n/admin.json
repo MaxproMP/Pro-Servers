@@ -367,14 +367,6 @@
   "Live commercial offer, roles, audit and maintenance.",
   "实时商业方案、角色、审计与维护。"
  ],
- "Planes (SQL Server)": [
-  "Plans (SQL Server)",
-  "套餐（SQL Server）"
- ],
- "Los cambios se aplican al guardar cada fila. Historial de cambios de precios:": [
-  "Changes apply when each row is saved. Price change history:",
-  "每行保存后更改即生效。价格变更记录："
- ],
  "Precio USD/mes": [
   "Price USD/month",
   "价格 美元/月"
@@ -386,10 +378,6 @@
  "Disco GB": [
   "Disk GB",
   "磁盘 GB"
- ],
- "Visible": [
-  "Visible",
-  "可见"
  ],
  "Personalización de Portada": [
   "Cover customization",
@@ -1466,5 +1454,33 @@
  "estado actual": [
   "current status",
   "当前状态"
+ ],
+ "Este pedido venció el {0}: el cliente pudo haber transferido otro monto.": [
+  "This order expired on {0}: the customer may have transferred a different amount.",
+  "此订单已于 {0} 过期：客户可能转账了不同的金额。"
+ ],
+ "Acreditar aunque esté vencido": [
+  "Credit even if expired",
+  "即使过期也入账"
+ ],
+ "Se editan en config/planes.php y se aplican con php artisan planes:sincronizar.": [
+  "Edited in config/planes.php and applied with php artisan planes:sincronizar.",
+  "在 config/planes.php 中编辑，并通过 php artisan planes:sincronizar 应用。"
+ ],
+ "Precio USD/año": [
+  "Price USD/year",
+  "价格 USD/年"
+ ],
+ "Publicado": [
+  "Published",
+  "已发布"
+ ],
+ "Solo cotizar": [
+  "Quote only",
+  "仅报价"
+ ],
+ "Oculto": [
+  "Hidden",
+  "已隐藏"
  ]
 }

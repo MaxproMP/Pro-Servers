@@ -37,6 +37,8 @@ final class AccountingController extends AdminController
                 'medio_pago' => $p->medio_pago,
                 'estado' => $p->estado,
                 'monto' => (float) $p->monto,
+                'monto_ars' => $p->monto_ars === null ? null : (float) $p->monto_ars,
+                'vence_at' => $p->vence_at?->toIso8601String(),
                 'transaccion_id' => $p->transaccion_id,
             ]);
 
@@ -94,18 +96,32 @@ final class AccountingController extends AdminController
             'pago_id' => 'required|integer|exists:pagos,id',
             'medio_pago' => ['required', Rule::in(['transferencia', 'tarjeta', 'saldo', 'efectivo'])],
             'nota' => 'nullable|string|max:200',
+            'forzar_vencido' => 'sometimes|boolean',
         ]);
-        $pago = Pago::findOrFail($data['pago_id']);
-        if ($pago->estado !== 'pendiente') {
+        $pago = Pago::with('suscripcion')->findOrFail($data['pago_id']);
+        if (! in_array($pago->estado, ['pendiente', 'vencido'], true)) {
             return response()->json(['error' => 'Solo se confirman pagos pendientes.'], 422);
         }
-        $activador->completar($pago, $data['medio_pago']);
-        $this->auditar('admin.payment_confirmed', null, ['pago_id' => $pago->id, 'transaccion_id' => $pago->transaccion_id, 'nota' => $data['nota'] ?? null]);
+        // Nadie confirma su propio cobro, ni siquiera el staff.
+        if ((int) $pago->suscripcion?->cliente_id === (int) $this->actor()->id) {
+            return response()->json(['error' => 'No podés confirmar un pago de tu propia cuenta.'], 403);
+        }
+        $vencido = $pago->estado === 'vencido' || ($pago->vence_at !== null && $pago->vence_at->isPast());
+        $forzar = (bool) ($data['forzar_vencido'] ?? false);
+        if ($vencido && ! $forzar) {
+            return response()->json(['error' => 'El pago está vencido. Para acreditarlo igual, confirmá de nuevo marcando "acreditar aunque esté vencido".', 'vencido' => true], 409);
+        }
 
-        return response()->json(['success' => true, 'pago_id' => $pago->id]);
+        $activado = $activador->completar($pago, $data['medio_pago'], $vencido && $forzar, (int) $this->actor()->id);
+        $this->auditar($activado ? 'admin.payment_confirmed' : 'admin.payment_confirm_repeated', null, [
+            'pago_id' => $pago->id, 'transaccion_id' => $pago->transaccion_id, 'nota' => $data['nota'] ?? null,
+            'vencido_forzado' => $vencido && $forzar, 'monto_ars' => $pago->monto_ars === null ? null : (float) $pago->monto_ars,
+        ]);
+
+        return response()->json(['success' => true, 'pago_id' => $pago->id, 'activado' => $activado]);
     }
 
-    public function refund(Request $request): JsonResponse
+    public function refund(Request $request, \App\Services\ActivadorPagos $activador): JsonResponse
     {
         $data = $request->validate([
             'pago_id' => 'required|integer|exists:pagos,id',
@@ -122,8 +138,12 @@ final class AccountingController extends AdminController
             return response()->json(['error' => 'El reembolso no puede superar el pago original.'], 422);
         }
 
-        $aud = DB::transaction(function () use ($pago, $data, $monto): AuditoriaReembolso {
-            $pago->update(['estado' => 'reembolsado']);
+        $total = abs($monto - (float) $pago->monto) < 0.005;
+        $aud = DB::transaction(function () use ($pago, $data, $monto, $activador): ?AuditoriaReembolso {
+            // Total o parcial, el reembolso da de baja la suscripción junto con el pago (ver ActivadorPagos::reembolsar).
+            if (! $activador->reembolsar($pago)) {
+                return null;
+            }
 
             return AuditoriaReembolso::create([
                 'pago_id' => $pago->id,
@@ -133,7 +153,10 @@ final class AccountingController extends AdminController
                 'estado_auditoria' => 'procesado',
             ]);
         });
-        $this->auditar('admin.refund', null, ['pago_id' => $pago->id, 'monto' => $monto]);
+        if (! $aud) {
+            return response()->json(['error' => 'Solo se pueden reembolsar pagos completados.'], 422);
+        }
+        $this->auditar('admin.refund', null, ['pago_id' => $pago->id, 'monto' => $monto, 'total' => $total]);
 
         return response()->json([
             'success' => true,

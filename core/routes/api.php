@@ -110,6 +110,8 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
     // Pagos
     Route::get('/checkout/pasarelas', [CheckoutController::class, 'pasarelas']);
     Route::post('/checkout/asistido', [CheckoutController::class, 'asistido'])->middleware('throttle:sensible');
+    Route::get('/checkout/cotizacion', [CheckoutController::class, 'cotizacion']);
+    Route::get('/checkout/transferencia/{referencia}', [CheckoutController::class, 'verTransferencia'])->where('referencia', 'TR-[A-Z0-9]{6}');
     Route::post('/checkout/{pasarela}', [CheckoutController::class, 'crearPago'])->middleware('throttle:sensible');
     Route::get('/trial/status', [TrialController::class, 'status']);
     Route::post('/trial/start', [TrialController::class, 'start'])->middleware('throttle:5,1');
@@ -199,6 +201,7 @@ Route::get('/settings/video', [SitioController::class, 'video'])->middleware('th
 // === WEBHOOKS (Abiertos a Internet) ===
 // Mercado Pago firma con su propio esquema (x-signature) y el pago se confirma contra su API.
 Route::post('/webhooks/mercadopago', [MercadoPagoWebhookController::class, 'handle'])->middleware('throttle:120,1');
+Route::post('/webhooks/uala', [\App\Http\Controllers\UalaWebhookController::class, 'handle'])->middleware('throttle:120,1');
 Route::post('/internal/audit', [AuditController::class, 'store']);
 Route::post('/internal/acceso/consultar', [\App\Http\Controllers\Api\AccesoInternoController::class, 'consultar'])->middleware('throttle:120,1');
 Route::post('/internal/bot/codigo-vinculacion', [\App\Http\Controllers\Api\BotVinculacionController::class, 'enviarCodigo'])->middleware('throttle:30,1');
