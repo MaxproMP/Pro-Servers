@@ -99,7 +99,12 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
             ] : null,
             'en_prueba' => (bool) $sub?->enPrueba(),
             'vence' => $sub?->fecha_vencimiento?->toIso8601String(),
-            'premium' => $staff || in_array($plan?->nombre, config('services.planes_premium'), true),
+            // premium = gestor de archivos (nombre histórico que usa el panel). Mine AI depende del saldo de créditos.
+            'premium' => $staff || \App\Support\Catalogo::tieneFuncion($plan?->nombre, 'archivos'),
+            'funciones' => [
+                'archivos' => $staff || \App\Support\Catalogo::tieneFuncion($plan?->nombre, 'archivos'),
+                'compartir' => $staff || \App\Support\Catalogo::tieneFuncion($plan?->nombre, 'compartir'),
+            ],
         ]);
     })->middleware('throttle:60,1');
 
@@ -112,6 +117,7 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
     Route::post('/checkout/asistido', [CheckoutController::class, 'asistido'])->middleware('throttle:sensible');
     Route::get('/checkout/cotizacion', [CheckoutController::class, 'cotizacion']);
     Route::get('/checkout/transferencia/{referencia}', [CheckoutController::class, 'verTransferencia'])->where('referencia', 'TR-[A-Z0-9]{6}');
+    Route::post('/checkout/creditos', [CheckoutController::class, 'comprarCreditos'])->middleware('throttle:sensible'); // antes de {pasarela}
     Route::post('/checkout/{pasarela}', [CheckoutController::class, 'crearPago'])->middleware('throttle:sensible');
     Route::get('/trial/status', [TrialController::class, 'status']);
     Route::post('/trial/start', [TrialController::class, 'start'])->middleware('throttle:5,1');
@@ -127,6 +133,9 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
     Route::post('/server/members/add', [\App\Http\Controllers\Api\AccesoCompartidoController::class, 'invitar'])->middleware('throttle:sensible');
     Route::post('/server/members/permissions', [\App\Http\Controllers\Api\AccesoCompartidoController::class, 'permisos'])->middleware('throttle:sensible');
     Route::post('/server/members/remove', [\App\Http\Controllers\Api\AccesoCompartidoController::class, 'quitar'])->middleware('throttle:sensible');
+    // Mine AI: créditos + servicio Python (mineai/). Va antes del comodín /server/{path}, que ya no la reenvía al demonio.
+    Route::post('/server/mine-ai', [\App\Http\Controllers\Api\MineAiController::class, 'consultar'])->middleware('throttle:10,1');
+    Route::get('/mineai/saldo', [\App\Http\Controllers\Api\MineAiController::class, 'saldo']);
     Route::any('/server/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', '.*');
     Route::any('/curseforge/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', '.*');
     Route::get('/modrinth/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', 'search|versions');

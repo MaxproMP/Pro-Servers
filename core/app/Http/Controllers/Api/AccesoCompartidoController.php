@@ -74,6 +74,11 @@ class AccesoCompartidoController extends Controller
         if ($error = $this->errorPermisos($data['permisos'] ?? [])) {
             return $error;
         }
+        // Compartir el panel es una función del plan (Hierro en adelante). Los invitados que ya existen no se tocan.
+        $planDueno = $user->suscripcionActiva()->with('plan')->first()?->plan?->nombre;
+        if (! in_array($user->role, ['ceo', 'admin', 'soporte'], true) && ! \App\Support\Catalogo::tieneFuncion($planDueno, 'compartir')) {
+            return response()->json(['success' => false, 'codigo' => 'plan_sin_compartir', 'error' => 'Compartir el panel está disponible desde el Plan Hierro.'], 403);
+        }
 
         // Mismo mensaje y mismo código para "no existe", "congelada" o "sin cuenta de acceso": no se revela cuál es el caso.
         $q = strtolower(ltrim(trim($data['usuario']), '@'));

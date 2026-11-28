@@ -84,3 +84,8 @@ __pycache__/
 /ssl-prueba/
 /docker-compose.prueba.yml
 /docker-compose.firebase.yml
+
+# Mine AI (Python)
+mineai/.env
+__pycache__/
+.pytest_cache/

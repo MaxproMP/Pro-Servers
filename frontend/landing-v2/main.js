@@ -75,7 +75,7 @@ fetch('/api/plans', { headers: { Accept: 'application/json' } }).then(r => (r.ok
   .then(d => { if (Array.isArray(d?.planes)) pintarPlanes(Object.fromEntries(d.planes.map(x => [x.nombre, x]))); }).catch(() => {});
 
 /* ================= Consola: texto real, letra por letra, barra sincronizada ================= */
-const LINEAS = ['> Iniciando Professional Servers...', '> Cargando panel de control', '> Creando servidor Minecraft Java...', '> Preparando el mundo', '> Instalando modpack desde CurseForge...', '> Configurando consola y archivos del servidor', '> Abriendo túnel seguro con Playit.gg...', '> Conectando con Pro Server Bot en Discord', '> Activando Mine AI para diagnóstico de logs (Plan Oro)', '> Servidor listo. Compartí la dirección con tus amigos.', '> Listo. Bienvenido a Professional Servers.'].map(tr);   // flujo de ejemplo: sin estados reales ni datos de sesión
+const LINEAS = ['> Iniciando Professional Servers...', '> Cargando panel de control', '> Creando servidor Minecraft Java...', '> Preparando el mundo', '> Instalando modpack desde CurseForge...', '> Configurando consola y archivos del servidor', '> Abriendo túnel seguro con Playit.gg...', '> Conectando con Pro Server Bot en Discord', '> Activando Mine AI para diagnóstico de logs', '> Servidor listo. Compartí la dirección con tus amigos.', '> Listo. Bienvenido a Professional Servers.'].map(tr);   // flujo de ejemplo: sin estados reales ni datos de sesión
 const term = $('#term'), termBar = $('#termBar');
 const CHAR_MS = 25, LINEA_MS = 400;                  // ritmo del tipeado
 /* Pinta las líneas completas hasta n y, si hay línea activa, su texto parcial; el cursor va al final de la última línea pintada. Texto fijo, sin datos de sesión ni del backend. */

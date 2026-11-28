@@ -164,6 +164,64 @@ class CheckoutController extends Controller
         };
     }
 
+    /**
+     * Compra de un paquete de consultas de Mine AI (config/creditos.php) con Checkout Pro de Mercado Pago.
+     * El pago queda atado a la suscripción vigente (pagos -> suscripciones, 3FN) con concepto "creditos"; lo acredita
+     * ActivadorPagos::completar al llegar el webhook verificado, una sola vez. Bloqueado mientras PAGOS_ACTIVOS=false.
+     */
+    public function comprarCreditos(Request $request): JsonResponse
+    {
+        $paquetes = array_map('intval', array_keys((array) config('creditos.paquetes')));
+        $data = $request->validate([
+            'paquete' => ['required', 'integer', Rule::in($paquetes)],
+            'monto_ars' => ['required', 'numeric', 'gt:0', 'max:999999999'],
+        ]);
+        if (! (self::pasarelasActivas()['mercadopago'] ?? false)) {
+            return response()->json(['success' => false, 'error' => 'La compra de consultas todavía no está disponible.'], 503);
+        }
+        try {
+            $mp = app(MercadoPagoService::class);
+        } catch (ConfiguracionMercadoPagoException $e) {
+            Log::error('MP: configuración de cobro inválida', ['motivo' => $e->getMessage()]);
+
+            return response()->json(['success' => false, 'error' => 'Error de configuración del cobro. Avisá a soporte.'], 500);
+        }
+        $cliente = $request->user();
+        $suscripcion = Suscripcion::where('cliente_id', $cliente->id)->vigentes()->latest('id')->first();
+        if (! $suscripcion) {
+            return response()->json(['success' => false, 'codigo' => 'plan_requerido', 'error' => 'Necesitás un plan activo para comprar consultas.'], 402);
+        }
+        $consultas = (int) $data['paquete'];
+        $monto = round((float) config('creditos.paquetes')[$consultas], 2);
+        $montoArs = (float) Cobro::montoArs($monto);
+        if (! Cobro::mismoMonto($montoArs, (float) $data['monto_ars'])) {
+            return response()->json(['success' => false, 'error' => 'El monto en pesos cambió. Revisá el nuevo total y confirmá de nuevo.', 'monto_ars' => $montoArs], 409);
+        }
+
+        $transaccionId = 'CRE-'.Str::upper(Str::random(16));
+        $pago = Pago::create([
+            'suscripcion_id' => $suscripcion->id,
+            'concepto' => 'creditos',
+            'creditos' => $consultas,
+            'monto' => $monto,
+            'monto_ars' => $montoArs,
+            'pasarela_pago' => 'mercadopago',
+            'medio_pago' => 'no_definido',
+            'transaccion_id' => $transaccionId,
+            'estado' => 'pendiente',
+        ]);
+        try {
+            $redirect = $mp->crearPreferenciaCreditos($consultas, $monto, $transaccionId, $cliente->email);
+        } catch (\Throwable $e) {
+            Log::warning('MP: no se pudo crear la preferencia de créditos', ['pago' => $pago->id, 'error' => $e->getMessage()]);
+            $pago->update(['estado' => 'fallido']);
+
+            return response()->json(['success' => false, 'error' => 'La pasarela no respondió. Probá de nuevo en unos minutos.'], 502);
+        }
+
+        return response()->json(['success' => true, 'redirect_url' => $redirect, 'transaccion_id' => $transaccionId, 'monto_usd' => $monto, 'monto_ars' => $montoArs]);
+    }
+
     /** Suscripción y pago "pendiente" en una transacción. */
     private function pedido($cliente, Plan $plan, int $ciclo, float $monto, array $pago): array
     {

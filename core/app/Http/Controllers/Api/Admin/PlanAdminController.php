@@ -21,7 +21,8 @@ final class PlanAdminController extends AdminController
             return $p->toArray() + [
                 'estado' => $c['estado'] ?? 'oculto',
                 'precio_catalogo' => $venta ? round((float) $c['precio_mensual'], 2) : null,
-                'precio_anual' => $venta ? round((float) $c['precio_anual'], 2) : null,
+                'precio_anual' => Catalogo::precio($p->nombre, 12),
+                'consultas_ia' => Catalogo::cupoIa($p->nombre),
             ];
         });
 

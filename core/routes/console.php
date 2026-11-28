@@ -19,3 +19,8 @@ Schedule::command('suscripciones:vencer')
 Schedule::command('pagos:vencer-transferencias')
     ->hourly()
     ->withoutOverlapping(30);
+
+// Créditos extra de Mine AI: vencen al terminar el período del plan, o cuando la suscripción se cancela o vence.
+Schedule::command('mineai:vencer-extras')
+    ->hourly()
+    ->withoutOverlapping(30);

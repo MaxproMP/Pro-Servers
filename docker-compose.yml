@@ -75,6 +75,26 @@ services:
     depends_on:
       - laravel-api
 
+  # MINE AI (Python, FastAPI): solo lo llama Laravel por la red interna (http://mineai:8000). Sin puertos publicados.
+  # Lee mineai/.env (copiar de mineai/.env.example): proveedor, secreto interno y claves de Groq o de AWS Bedrock.
+  # Sin ese archivo o sin MINEAI_INTERNAL_TOKEN el servicio responde 503 y Laravel devuelve el crédito.
+  mineai:
+    build: ./mineai
+    container_name: proservers-mineai
+    restart: unless-stopped
+    env_file:
+      - path: ./mineai/.env
+        required: false
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - minecraft-net
+
   # DISCORD BOT
   discord-bot:
     build: ./proservers-bot

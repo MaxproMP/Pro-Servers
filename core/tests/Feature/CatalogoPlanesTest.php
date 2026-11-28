@@ -21,26 +21,55 @@ beforeEach(function () {
 
 // ---------- 1. Catálogo en config/planes.php ----------
 
-it('el catálogo público sale de config/planes.php con los precios de borrador y los totales por ciclo', function () {
+it('el catálogo público sale de config/planes.php con la escalera nueva y los totales por ciclo', function () {
     $planes = collect($this->getJson('/api/plans')->assertOk()->json('planes'))->keyBy('nombre');
 
-    expect($planes->keys()->all())->toBe(['redstone', 'hierro', 'cobre', 'oro', 'diamante', 'netherite', 'ghost-warrior'])
+    expect($planes->keys()->all())->toBe(['redstone', 'hierro', 'cobre', 'oro', 'diamante', 'netherite', 'ghost-warrior', 'enterprise'])
         ->and($planes->only(['redstone', 'hierro', 'cobre', 'oro', 'diamante'])->map(fn ($p) => $p['precio_mensual'])->all())
-        ->toEqual(['redstone' => 10, 'hierro' => 15, 'cobre' => 20, 'oro' => 40, 'diamante' => 80])
-        ->and($planes['redstone']['precios'])->toEqual([1 => 10, 3 => 27, 6 => 51, 12 => 96])
-        ->and($planes['redstone']['memoria_mb'])->toBe(8192)
-        ->and($planes['diamante']['memoria_mb'])->toBe(65536)
+        ->toEqual(['redstone' => 12.99, 'hierro' => 16.49, 'cobre' => 26.49, 'oro' => 43.99, 'diamante' => 80])
+        ->and($planes['redstone']['precios'])->toEqual([1 => 12.99, 3 => 35.07, 6 => 66.25, 12 => 124.7])
+        ->and($planes->map(fn ($p) => [$p['memoria_mb'], $p['cpu_cores'], $p['almacenamiento_gb'], $p['max_jugadores'], $p['consultas_ia']])->all())->toEqual([
+            'redstone' => [8192, 2, 20, 4, 100], 'hierro' => [12288, 6, 40, 10, 300], 'cobre' => [24576, 8, 60, 20, 600],
+            'oro' => [49152, 12, 80, 50, 1500], 'diamante' => [65536, 16, 120, 100, 4000], 'netherite' => [98304, 18, 150, null, 8000],
+            'ghost-warrior' => [262144, 12, 400, null, null], 'enterprise' => [null, null, null, null, null],
+        ])
         ->and($planes['oro']['estado'])->toBe('publicado');
 });
 
+it('el precio anual es el 80 % de 12 meses, para todos los planes que se venden', function () {
+    foreach (['redstone' => 124.70, 'hierro' => 158.30, 'cobre' => 254.30, 'oro' => 422.30, 'diamante' => 768.00] as $plan => $anual) {
+        $mensual = (float) config("planes.{$plan}.precio_mensual");
+        expect(\App\Support\Catalogo::precio($plan, 12))->toBe($anual)->toBe(round($mensual * 12 * 0.8, 2));
+    }
+    $this->getJson('/api/checkout/cotizacion?plan_nombre=redstone&ciclo_meses=12', $this->h)->assertOk()
+        ->assertJson(['monto_usd' => 124.7, 'monto_ars' => 124700]);
+    expect(\App\Support\Catalogo::precio('netherite', 12))->toBeNull()->and(\App\Support\Catalogo::precio('enterprise', 12))->toBeNull();
+});
+
+it('las funciones de cada plan: archivos en todos los que tienen precio, compartir desde Hierro, prueba solo en Redstone', function () {
+    $f = collect($this->getJson('/api/plans')->json('planes'))->keyBy('nombre')->map(fn ($p) => $p['funciones']);
+    expect($f->map(fn ($x) => $x['archivos'])->only(['redstone', 'hierro', 'cobre', 'oro', 'diamante'])->unique()->values()->all())->toBe([true])
+        ->and($f->map(fn ($x) => $x['compartir'])->all())->toEqual(['redstone' => false, 'hierro' => true, 'cobre' => true, 'oro' => true,
+            'diamante' => true, 'netherite' => true, 'ghost-warrior' => true, 'enterprise' => true])
+        ->and($f->filter(fn ($x) => $x['prueba'])->keys()->all())->toBe(['redstone']);
+});
+
+it('Netherite tiene precio cargado pero no se publica ni se vende; Ghost Warrior y Enterprise son presupuesto a medida', function () {
+    $planes = collect($this->getJson('/api/plans')->json('planes'))->keyBy('nombre');
+    expect($planes['netherite']['precio_mensual'])->toBeNull()->and($planes['netherite']['presupuesto'])->toBeFalse()
+        ->and($planes['ghost-warrior']['presupuesto'])->toBeTrue()->and($planes['enterprise']['presupuesto'])->toBeTrue()
+        ->and($planes['enterprise']['id'])->toBeNull();
+    $this->getJson('/api/checkout/cotizacion?plan_nombre=enterprise&ciclo_meses=1', $this->h)->assertStatus(422);
+});
+
 it('cambiar un precio en el archivo cambia la landing, la cotización del checkout y el cobro', function () {
-    config(['planes.oro.precio_mensual' => 42.5, 'planes.oro.precio_anual' => 400]);
+    config(['planes.oro.precio_mensual' => 42.5]);
 
     $oro = collect($this->getJson('/api/plans')->json('planes'))->firstWhere('nombre', 'oro');
-    expect($oro['precio_mensual'])->toEqual(42.5)->and($oro['precios'][1])->toEqual(42.5)->and($oro['precios'][12])->toEqual(400);
+    expect($oro['precio_mensual'])->toEqual(42.5)->and($oro['precios'][1])->toEqual(42.5)->and($oro['precios'][12])->toEqual(408);
 
     $this->getJson('/api/checkout/cotizacion?plan_nombre=oro&ciclo_meses=12', $this->h)->assertOk()
-        ->assertJson(['monto_usd' => 400, 'monto_ars' => 400000]);
+        ->assertJson(['monto_usd' => 408, 'monto_ars' => 408000]);
 
     $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 42500], $this->h)->assertOk();
     expect((float) Pago::firstOrFail()->monto)->toBe(42.5)->and((float) Pago::firstOrFail()->monto_ars)->toBe(42500.0);
@@ -83,8 +112,9 @@ it('planes:sincronizar copia el catálogo a la tabla planes; el simulacro no cam
     $this->artisan('planes:sincronizar')->assertSuccessful();
     $oro = Plan::where('nombre', 'oro')->firstOrFail();
     $nether = Plan::where('nombre', 'netherite')->firstOrFail();
-    expect((float) $oro->precio_mensual)->toBe(40.0)->and((int) $oro->memoria_mb)->toBe(32768)
-        ->and((float) $nether->precio_mensual)->toBe(0.0)->and((bool) $nether->visible)->toBeTrue();
+    expect((float) $oro->precio_mensual)->toBe(43.99)->and((int) $oro->memoria_mb)->toBe(49152)->and((int) $oro->cpu_cores)->toBe(12)
+        ->and((float) $nether->precio_mensual)->toBe(0.0)->and((bool) $nether->visible)->toBeTrue()
+        ->and(Plan::where('nombre', 'enterprise')->exists())->toBeFalse(); // a cotizar sin specs: sin fila
 
     config(['planes.cobre.estado' => 'oculto']);
     $this->artisan('planes:sincronizar')->assertSuccessful();
@@ -114,7 +144,7 @@ it('con todos los flags apagados el checkout muestra solo Mercado Pago (y su tar
         'mercadopago' => 'activo', 'tarjeta' => 'activo', 'transferencia_mp' => 'proximamente', 'uala' => 'proximamente', 'transferencia' => 'proximamente',
     ]);
     foreach (['transferencia', 'uala', 'transferencia_mp'] as $medio) {
-        $this->postJson("/api/checkout/{$medio}", ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 40000], $this->h)->assertStatus(503);
+        $this->postJson("/api/checkout/{$medio}", ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 43990], $this->h)->assertStatus(503);
     }
     Http::assertNothingSent();
     expect(Pago::count())->toBe(0);
@@ -134,19 +164,19 @@ it('Transferencia con Mercado Pago usa la misma preferencia de Checkout Pro, con
     $this->getJson('/api/checkout/pasarelas', $this->h)->assertJsonPath('estados.transferencia_mp', 'activo')->assertJsonPath('pasarelas.transferencia_mp', true);
 
     $this->mp->shouldReceive('crearPreferencia')->once()
-        ->withArgs(fn ($plan, $ciclo, $monto, $ref) => $plan->nombre === 'oro' && $ciclo === 1 && $monto === 40.0 && str_starts_with($ref, 'PRO-'))
+        ->withArgs(fn ($plan, $ciclo, $monto, $ref) => $plan->nombre === 'oro' && $ciclo === 1 && $monto === 43.99 && str_starts_with($ref, 'PRO-'))
         ->andReturn('https://sandbox.mp.test/pay');
-    $this->postJson('/api/checkout/transferencia_mp', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 40000], $this->h)
-        ->assertOk()->assertJson(['redirect_url' => 'https://sandbox.mp.test/pay', 'monto_ars' => 40000]);
+    $this->postJson('/api/checkout/transferencia_mp', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 43990], $this->h)
+        ->assertOk()->assertJson(['redirect_url' => 'https://sandbox.mp.test/pay', 'monto_ars' => 43990]);
 
     // Mismo pedido que Mercado Pago: el webhook existente lo activa (no hay flujo ni webhook nuevo).
     $pago = Pago::firstOrFail();
-    expect($pago->pasarela_pago)->toBe('mercadopago')->and($pago->estado)->toBe('pendiente')->and((float) $pago->monto_ars)->toBe(40000.0);
+    expect($pago->pasarela_pago)->toBe('mercadopago')->and($pago->estado)->toBe('pendiente')->and((float) $pago->monto_ars)->toBe(43990.0);
 
     // La preferencia real cobra esos mismos pesos y no excluye account_money ni ningún otro medio.
     cuentaMp(['test_data' => ['test_user' => true]]); // cuenta de prueba simulada (sin llamar a Mercado Pago)
-    $cuerpo = (new \App\Services\MercadoPagoService())->cuerpoPreferencia(Plan::where('nombre', 'oro')->firstOrFail(), 1, 40.0, $pago->transaccion_id, null);
-    expect((float) $cuerpo['items'][0]['unit_price'])->toBe(40000.0)
+    $cuerpo = (new \App\Services\MercadoPagoService())->cuerpoPreferencia(Plan::where('nombre', 'oro')->firstOrFail(), 1, 43.99, $pago->transaccion_id, null);
+    expect((float) $cuerpo['items'][0]['unit_price'])->toBe(43990.0)
         ->and($cuerpo['items'][0]['currency_id'])->toBe('ARS')
         ->and($cuerpo)->not->toHaveKey('payment_methods')
         ->and(json_encode($cuerpo))->not->toContain('excluded');
@@ -159,7 +189,7 @@ it('Transferencia con Mercado Pago: flag apagado es Próximamente; encendido sin
 
     config(['services.mercadopago.transferencia_habilitada' => true, 'services.mercadopago.access_token' => '']);
     $this->getJson('/api/checkout/pasarelas', $this->h)->assertJsonPath('estados.transferencia_mp', 'oculto')->assertJsonPath('pasarelas.transferencia_mp', false);
-    $this->postJson('/api/checkout/transferencia_mp', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 40000], $this->h)->assertStatus(503);
+    $this->postJson('/api/checkout/transferencia_mp', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 43990], $this->h)->assertStatus(503);
     expect(Pago::count())->toBe(0);
 });
 
@@ -167,7 +197,7 @@ it('con TRANSFERENCIA_HABILITADA en prueba el método aparece y crea el registro
     config(['services.transferencia' => ['habilitada' => true, 'alias' => 'prueba.ficticia.alias', 'cbu' => '0000000000000000000000', 'titular' => 'Titular Ficticio', 'vence_horas' => 72]]);
 
     $this->getJson('/api/checkout/pasarelas', $this->h)->assertJsonPath('estados.transferencia', 'activo');
-    $r = $this->postJson('/api/checkout/transferencia', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 40000], $this->h)->assertCreated()
+    $r = $this->postJson('/api/checkout/transferencia', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 43990], $this->h)->assertCreated()
         ->assertJsonPath('transferencia.alias', 'prueba.ficticia.alias');
 
     $pago = Pago::firstOrFail();
@@ -184,7 +214,7 @@ it('con UALA_HABILITADO y sin credenciales Ualá no se muestra', function () {
     Http::fake();
 
     $this->getJson('/api/checkout/pasarelas', $this->h)->assertJsonPath('estados.uala', 'oculto')->assertJsonPath('pasarelas.uala', false);
-    $this->postJson('/api/checkout/uala', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 40000], $this->h)->assertStatus(503);
+    $this->postJson('/api/checkout/uala', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 43990], $this->h)->assertStatus(503);
     Http::assertNothingSent();
 });
 
@@ -192,7 +222,7 @@ it('con el flag encendido pero sin alias o CBU la transferencia no se muestra', 
     config(['services.transferencia' => ['habilitada' => true, 'alias' => '', 'cbu' => '', 'titular' => 'T', 'vence_horas' => 72]]);
 
     $this->getJson('/api/checkout/pasarelas', $this->h)->assertJsonPath('estados.transferencia', 'oculto')->assertJsonPath('pasarelas.transferencia', false);
-    $this->postJson('/api/checkout/transferencia', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 40000], $this->h)->assertStatus(503);
+    $this->postJson('/api/checkout/transferencia', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 43990], $this->h)->assertStatus(503);
 });
 
 it('con UALA_HABILITADO en prueba (API simulada) el método aparece y crea el registro pendiente', function () {
@@ -203,7 +233,7 @@ it('con UALA_HABILITADO en prueba (API simulada) el método aparece y crea el re
     ]);
 
     $this->getJson('/api/checkout/pasarelas', $this->h)->assertJsonPath('estados.uala', 'activo');
-    $this->postJson('/api/checkout/uala', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 40000], $this->h)->assertOk();
+    $this->postJson('/api/checkout/uala', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 43990], $this->h)->assertOk();
     expect(Pago::firstOrFail()->estado)->toBe('pendiente');
 });
 
@@ -217,7 +247,7 @@ it('Google Pay no existe: no aparece con ninguna combinación de flags y no se p
             ->and($r->json('pasarelas'))->not->toHaveKey('googlepay')
             ->and($r->json('asistidos'))->not->toHaveKey('googlepay');
     }
-    $this->postJson('/api/checkout/googlepay', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 40000], $this->h)->assertStatus(422);
+    $this->postJson('/api/checkout/googlepay', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 43990], $this->h)->assertStatus(422);
     $this->postJson('/api/checkout/asistido', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'medio' => 'googlepay'], $this->h)->assertStatus(422);
     expect(Pago::count())->toBe(0);
 });

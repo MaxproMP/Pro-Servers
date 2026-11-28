@@ -1,0 +1,6 @@
+fastapi==0.115.14
+uvicorn==0.54.0
+httpx==0.29.0
+boto3==1.44.13
+botocore==1.44.13
+pydantic==2.14.4

@@ -35,9 +35,9 @@
   "Isolated servers with dedicated RAM, CPU and storage, and a clear player limit on every plan.",
   "独立隔离的服务器，配备专属内存、CPU 和存储，每个套餐都有明确的玩家上限。"
  ],
- "15 días de prueba gratis en planes de entrada · sin tarjeta": [
-  "15-day free trial on entry plans · no card required",
-  "入门套餐享 15 天免费试用 · 无需绑定银行卡"
+ "15 días de prueba gratis en el plan Redstone · sin tarjeta": [
+  "15-day free trial on the Redstone plan · no card required",
+  "Redstone 套餐享 15 天免费试用 · 无需绑定银行卡"
  ],
  "Mensual": [
   "Monthly",
@@ -226,5 +226,49 @@
  "Quiero un presupuesto para el plan {0}.": [
   "I'd like a quote for the {0} plan.",
   "我想获取 {0} 套餐的报价。"
+ ],
+ "Los precios están sujetos a cambios. Precios en dólares estadounidenses; se cobran en pesos al tipo de cambio del checkout.": [
+  "Prices are subject to change. Prices are in US dollars and charged in Argentine pesos at the exchange rate shown at checkout.",
+  "价格可能会调整。价格以美元计，结算时按结账页面显示的汇率以阿根廷比索收取。"
+ ],
+ "Gestor de archivos": [
+  "File manager",
+  "文件管理器"
+ ],
+ "Compartir acceso al panel": [
+  "Share panel access",
+  "共享面板访问权限"
+ ],
+ "Prueba gratis de {0} días": [
+  "{0}-day free trial",
+  "{0} 天免费试用"
+ ],
+ "consultas / mes": [
+  "queries / month",
+  "次查询 / 月"
+ ],
+ "A definir": [
+  "To be defined",
+  "待定"
+ ],
+ "Precio a definir": [
+  "Price to be defined",
+  "价格待定"
+ ],
+ "Próximamente": [
+  "Coming soon",
+  "即将推出"
+ ],
+ "Consultar": [
+  "Ask us",
+  "咨询"
+ ],
+ "Recursos exclusivos a medida.": [
+  "Exclusive custom resources.",
+  "定制的专属资源。"
+ ],
+ "Las consultas de Mine AI se descuentan del cupo del dueño del servidor, también cuando las usa un miembro invitado.": [
+  "Mine AI queries are deducted from the server owner's allowance, including when an invited member uses them.",
+  "Mine AI 查询从服务器所有者的额度中扣除，受邀成员使用时也是如此。"
  ]
 }

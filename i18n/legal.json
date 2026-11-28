@@ -31,9 +31,9 @@
   "Terms of service, privacy and license",
   "服务条款、隐私政策与许可协议"
  ],
- "Documento Legal Maestro · Versión 1.0 (agosto de 2026) · professional-servers.com.ar": [
-  "Master Legal Document · Version 1.0 (August 2026) · professional-servers.com.ar",
-  "法律主文件 · 版本 1.0（2026 年 8 月）· professional-servers.com.ar"
+ "Documento Legal Maestro · Versión 1.1 · Última actualización: 28 de noviembre de 2026 · professional-servers.com.ar": [
+  "Master Legal Document · Version 1.1 · Last updated: November 28, 2026 · professional-servers.com.ar",
+  "法律主文件 · 1.1 版 · 最后更新：2026 年 11 月 28 日 · professional-servers.com.ar"
  ],
  "Esta versión es una traducción de cortesía. Ante cualquier diferencia o duda de interpretación, prevalece la versión original en español.": [
   "This version is a courtesy translation. In case of any difference or doubt about interpretation, the original Spanish version prevails.",
@@ -167,9 +167,9 @@
   "3.2. Automated technical assistance (Mine AI)",
   "3.2. 自动化技术支持（Mine AI）"
  ],
- "Al usar \"Analizar registros\" de Mine AI, el Cliente consiente que un fragmento de los registros recientes de su consola sea procesado de forma temporal y automatizada por la API de un proveedor externo (Groq) con el único fin de diagnosticar errores técnicos.": [
-  "By using Mine AI's \"Analyze logs\", the Customer consents to a fragment of the recent logs of their console being processed temporarily and automatically by the API of an external provider (Groq) for the sole purpose of diagnosing technical errors.",
-  "使用 Mine AI 的“分析日志”功能，即表示客户同意：其控制台近期日志的片段将由外部服务商（Groq）的 API 临时、自动处理，且仅用于诊断技术错误。"
+ "Al usar \"Analizar registros\" de Mine AI, el Cliente consiente que un fragmento de los registros recientes de su consola sea procesado de forma temporal y automatizada por la API de un proveedor externo (Groq, o Anthropic (Claude) a través de Amazon Web Services (Bedrock)) con el único fin de diagnosticar errores técnicos. Cada consulta descuenta un crédito de la cuenta dueña del servidor.": [
+  "By using Mine AI's \"Analyze logs\", the Customer consents to a fragment of the recent logs of their console being processed temporarily and automatically by the API of an external provider (Groq, or Anthropic (Claude) through Amazon Web Services (Bedrock)) for the sole purpose of diagnosing technical errors. Each query deducts one credit from the account that owns the server.",
+  "使用 Mine AI 的“分析日志”功能，即表示客户同意：其控制台近期日志的片段将由外部服务商（Groq，或通过 Amazon Web Services (Bedrock) 提供的 Anthropic (Claude)）的 API 临时、自动处理，且仅用于诊断技术错误。每次查询从服务器所属账户扣除一个额度。"
  ],
  "3.3. Copias de seguridad en la nube": [
   "3.3. Cloud backups",
@@ -294,5 +294,45 @@
  "Términos de servicio, política de privacidad, licencia (EULA) y Botón de Arrepentimiento de ProServers.": [
   "ProServers terms of service, privacy policy, license (EULA) and Withdrawal Button.",
   "ProServers 的服务条款、隐私政策、许可协议（EULA）和撤销按钮。"
+ ],
+ "Mientras la cuenta esté en la Zona de Hielo no se pueden usar consultas de Mine AI, ni las del cupo mensual ni las extra compradas, tampoco desde las cuentas invitadas a sus servidores.": [
+  "While the account is in the Ice Zone, Mine AI queries cannot be used, neither the monthly allowance nor purchased extras, including from accounts invited to its servers.",
+  "账户处于冰冻区期间，无法使用 Mine AI 查询（包括每月额度和购买的额外查询），受邀访问其服务器的账户也不能使用。"
+ ],
+ "2.6. Precios y créditos": [
+  "2.6. Prices and credits",
+  "2.6. 价格与额度"
+ ],
+ "Los precios están sujetos a cambios.": [
+  "Prices are subject to change.",
+  "价格可能会调整。"
+ ],
+ "Se expresan en dólares estadounidenses (USD) y se cobran en pesos al tipo de cambio informado en el checkout. Los cambios de precio se avisan con anticipación por el panel de control o por correo electrónico.": [
+  "They are expressed in US dollars (USD) and charged in Argentine pesos at the exchange rate shown at checkout. Price changes are announced in advance through the control panel or by email.",
+  "价格以美元 (USD) 计，按结账时显示的汇率以阿根廷比索收取。价格调整会提前通过控制面板或电子邮件通知。"
+ ],
+ "Cada consulta descuenta un crédito de la cuenta dueña del servidor, también cuando la hace un miembro invitado.": [
+  "Each query deducts one credit from the account that owns the server, including when an invited member makes it.",
+  "每次查询从服务器所属账户扣除一个额度，受邀成员发起的查询也是如此。"
+ ],
+ "Si Mine AI no responde o falla al procesar la consulta, el crédito descontado se devuelve.": [
+  "If Mine AI does not respond or fails to process the query, the deducted credit is refunded.",
+  "如果 Mine AI 无响应或处理查询失败，已扣除的额度会退还。"
+ ],
+ "Se pueden comprar paquetes de consultas extra, que se usan cuando se termina el cupo del mes.": [
+  "Extra query packs can be purchased; they are used once the monthly allowance runs out.",
+  "可以购买额外查询包，在每月额度用完后使用。"
+ ],
+ "Los créditos extra vencen al finalizar el período del plan vigente, incluso si la cuenta se cancela. Los créditos mensuales del plan se renuevan cada mes.": [
+  "Extra credits expire at the end of the current plan period, even if the account is cancelled. The plan's monthly credits renew every month.",
+  "额外额度在当前套餐周期结束时过期，即使账户被取消也是如此。套餐的每月额度每月续期。"
+ ],
+ "Si la suscripción se cancela o vence antes de terminar su período, los créditos extra vencen en esa misma fecha. Al cambiar de plan, los créditos extra vigentes se mantienen hasta el fin del período en curso y después vencen; el cupo mensual pasa a ser el del plan nuevo.": [
+  "If the subscription is cancelled or expires before its period ends, extra credits expire on that same date. When changing plans, current extra credits are kept until the end of the current period and then expire; the monthly allowance becomes that of the new plan.",
+  "如果订阅在周期结束前被取消或到期，额外额度在同一天过期。更换套餐时，有效的额外额度保留至当前周期结束后过期；每月额度改为新套餐的额度。"
+ ],
+ "Cada plan incluye un cupo mensual de consultas a Mine AI que se renueva cada mes desde la fecha de inicio de la suscripción. Las consultas del cupo que no se usan no se acumulan para el mes siguiente.": [
+  "Each plan includes a monthly Mine AI query allowance that renews every month from the subscription start date. Unused queries from the allowance do not roll over to the next month.",
+  "每个套餐都包含每月的 Mine AI 查询额度，从订阅开始日期起每月续期。未使用的额度不会累积到下个月。"
  ]
 }

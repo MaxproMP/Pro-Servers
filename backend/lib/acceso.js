@@ -3,8 +3,7 @@
 const crypto = require('crypto');
 
 const ROLES_DUENO = ['ceo', 'admin'];             // pueden operar servidores ajenos
-const ROLES_STAFF = ['ceo', 'admin', 'soporte'];  // acceso a funciones premium sin plan
-const PLANES_PREMIUM = ['oro', 'diamante', 'netherite', 'ghost-warrior']; // Oro o superior
+const ROLES_STAFF = ['ceo', 'admin', 'soporte'];  // acceso a funciones del plan sin plan
 
 /** Comparación en tiempo constante del secret compartido con Laravel. */
 function secretoValido(recibido, esperado) {
@@ -25,9 +24,9 @@ function vistaCompartida(srv, duenoNombre) {
     return { ...resto, shared: true, owner: duenoNombre || null };
 }
 
-/** Gestor de archivos y Mine AI: plan Oro o superior, o staff. */
-function accesoPremium(plan, rol) {
-    return ROLES_STAFF.includes(rol) || PLANES_PREMIUM.includes(String(plan || '').toLowerCase());
+/** Gestor de archivos: el plan incluye la función "archivos" (cabecera x-funciones de Laravel), o staff. */
+function accesoArchivos(funciones, rol) {
+    return ROLES_STAFF.includes(rol) || String(funciones || '').split(',').map(f => f.trim()).includes('archivos');
 }
 
 /** Ventana fija en memoria por clave (uid o IP). Suficiente para un solo proceso. */
@@ -48,4 +47,4 @@ function crearLimitador(max, ventanaMs) {
 }
 
 module.exports = {
-    vistaCompartida, secretoValido, puedeOperar, accesoPremium, crearLimitador, ROLES_STAFF, PLANES_PREMIUM };
+    vistaCompartida, secretoValido, puedeOperar, accesoArchivos, crearLimitador, ROLES_STAFF };

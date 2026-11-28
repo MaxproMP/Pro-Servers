@@ -111,9 +111,9 @@
   "At least 8 characters. We'll email you to verify your account.",
   "至少 8 个字符。我们会发送邮件以验证您的账户。"
  ],
- "15 días gratis en planes de entrada": [
-  "15 days free on entry plans",
-  "入门套餐免费 15 天"
+ "15 días gratis en el plan Redstone": [
+  "15 days free on the Redstone plan",
+  "Redstone 套餐免费 15 天"
  ],
  "Sin tarjeta para la prueba": [
   "No card needed for the trial",
@@ -855,9 +855,9 @@
   "Create your account",
   "创建您的账户"
  ],
- "Gratis. Los planes de entrada incluyen 15 días de prueba sin tarjeta.": [
-  "Free. Entry plans include a 15-day trial with no card.",
-  "免费。入门套餐包含 15 天免卡试用。"
+ "Gratis. El plan Redstone incluye 15 días de prueba sin tarjeta.": [
+  "Free. The Redstone plan includes a 15-day trial with no card required.",
+  "免费。Redstone 套餐包含 15 天免卡试用。"
  ],
  "Correo o contraseña incorrectos.": [
   "Incorrect email or password.",
@@ -1634,5 +1634,113 @@
  "Red Playit": [
   "Playit network",
   "Playit 网络"
+ ],
+ "Lee las últimas 200 líneas del registro y propone una solución. Cada análisis usa 1 consulta del dueño del servidor. Un fragmento del log se procesa con un proveedor de IA externo solo para el diagnóstico; no toca tus archivos.": [
+  "Reads the last 200 lines of the log and suggests a fix. Each analysis uses 1 query from the server owner. A fragment of the log is processed by an external AI provider only for the diagnosis; it doesn't touch your files.",
+  "读取日志的最后 200 行并给出解决方案。每次分析消耗服务器所有者的 1 次查询。日志片段仅为诊断而由外部 AI 服务商处理，不会改动你的文件。"
+ ],
+ "Cargando consultas…": [
+  "Loading queries…",
+  "正在加载查询额度…"
+ ],
+ "Comprar consultas extra": [
+  "Buy extra queries",
+  "购买额外查询"
+ ],
+ "Disponibles": [
+  "Available",
+  "可用"
+ ],
+ "Usadas este mes": [
+  "Used this month",
+  "本月已用"
+ ],
+ "Extra comprados": [
+  "Extra purchased",
+  "已购额外"
+ ],
+ "Próxima renovación": [
+  "Next renewal",
+  "下次续期"
+ ],
+ "consultas · US$ {0}": [
+  "queries · US$ {0}",
+  "次查询 · US$ {0}"
+ ],
+ " (con un plan)": [
+  " (with a plan)",
+  "（需套餐）"
+ ],
+ "· Con un plan": [
+  "· With a plan",
+  "· 需套餐"
+ ],
+ "Con un plan": [
+  "With a plan",
+  "需套餐"
+ ],
+ "El gestor de archivos está incluido en todos los planes.": [
+  "The file manager is included in every plan.",
+  "所有套餐均包含文件管理器。"
+ ],
+ "Staff: las consultas no se descuentan": [
+  "Staff: queries are not deducted",
+  "员工：不扣除查询次数"
+ ],
+ "La compra de consultas todavía no está disponible.": [
+  "Buying queries isn't available yet.",
+  "暂不支持购买查询。"
+ ],
+ "Necesitás un plan activo para comprar consultas.": [
+  "You need an active plan to buy queries.",
+  "需要有效套餐才能购买查询。"
+ ],
+ "Preparando el pago…": [
+  "Preparing the payment…",
+  "正在准备付款…"
+ ],
+ "Comprar consultas": [
+  "Buy queries",
+  "购买查询"
+ ],
+ "Ir a pagar": [
+  "Go to payment",
+  "去付款"
+ ],
+ "Sin consultas disponibles": [
+  "No queries available",
+  "没有可用查询"
+ ],
+ "Compartir el panel está disponible desde el Plan Hierro. Los miembros que ya agregaste conservan su acceso.": [
+  "Panel sharing is available from the Hierro plan. Members you already added keep their access.",
+  "共享面板从 Hierro 套餐起提供。已添加的成员保留访问权限。"
+ ],
+ "Pago recibido. Las consultas se acreditan apenas Mercado Pago lo confirme.": [
+  "Payment received. The queries are credited as soon as Mercado Pago confirms it.",
+  "已收到付款。Mercado Pago 确认后即会到账。"
+ ],
+ "El pago quedó pendiente en Mercado Pago. Las consultas se acreditan cuando se apruebe.": [
+  "The payment is pending in Mercado Pago. The queries are credited once it's approved.",
+  "付款在 Mercado Pago 中待处理。批准后查询即会到账。"
+ ],
+ "El pago no se completó. No se cobró nada.": [
+  "The payment wasn't completed. Nothing was charged.",
+  "付款未完成，未收取任何费用。"
+ ],
+ "Volviste de Mercado Pago.": [
+  "You're back from Mercado Pago.",
+  "你已从 Mercado Pago 返回。"
+ ],
+ "Este servidor es compartido: cada análisis se descuenta de las consultas del dueño del servidor.": [
+  "This server is shared: each analysis is deducted from the server owner's queries.",
+  "此服务器为共享服务器：每次分析从服务器所有者的查询额度中扣除。"
+ ],
+ "Vencen al terminar el período de tu plan, también si lo cancelás. Se usan cuando se termina el cupo del mes.": [
+  "They expire at the end of your plan's period, even if you cancel it. They're used once the monthly allowance runs out.",
+  "在套餐周期结束时过期，即使取消套餐也是如此。每月额度用完后才会使用。"
+ ],
+ "vencen {0}": [
+  "expire {0}",
+  "{0} 过期"
  ]
 }

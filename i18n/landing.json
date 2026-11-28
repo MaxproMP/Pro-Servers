@@ -31,17 +31,17 @@
   "Raw power for your community",
   "为您的社区提供强劲动力"
  ],
- "Servidores de Minecraft Java y Bedrock con panel propio · Inteligencia artificial Mine incorporada con el Plan Oro": [
-  "Minecraft Java and Bedrock servers with a dedicated panel · Mine artificial intelligence built in with the Oro plan",
-  "自带专属面板的 Minecraft Java 版和基岩版服务器 · Oro 套餐内置 Mine 人工智能"
+ "Servidores de Minecraft Java y Bedrock con panel propio · Inteligencia artificial Mine incluida en todos los planes": [
+  "Minecraft Java and Bedrock servers with a dedicated panel · Mine artificial intelligence included in every plan",
+  "自带专属面板的 Minecraft Java 版和基岩版服务器 · 所有套餐均含 Mine 人工智能"
  ],
  "Ver planes": [
   "View plans",
   "查看套餐"
  ],
- "Iniciando Professional Servers... Cargando panel de control. Creando servidor Minecraft Java... Preparando el mundo. Instalando modpack desde CurseForge... Configurando consola y archivos del servidor. Abriendo túnel seguro con Playit.gg... Conectando con Pro Server Bot en Discord. Activando Mine AI para diagnóstico de logs (Plan Oro). Servidor listo. Compartí la dirección con tus amigos. Listo. Bienvenido a Professional Servers.": [
-  "Starting Professional Servers... Loading control panel. Creating Minecraft Java server... Preparing the world. Installing modpack from CurseForge... Setting up the server console and files. Opening secure tunnel with Playit.gg... Connecting with Pro Server Bot on Discord. Enabling Mine AI for log diagnostics (Oro plan). Server ready. Share the address with your friends. Done. Welcome to Professional Servers.",
-  "正在启动 Professional Servers... 正在加载控制面板。正在创建 Minecraft Java 服务器... 正在准备世界。正在从 CurseForge 安装整合包... 正在配置服务器控制台和文件。正在通过 Playit.gg 建立安全隧道... 正在连接 Discord 上的 Pro Server Bot。正在启用 Mine AI 日志诊断（Oro 套餐）。服务器已就绪。把地址分享给你的朋友吧。完成。欢迎使用 Professional Servers。"
+ "Iniciando Professional Servers... Cargando panel de control. Creando servidor Minecraft Java... Preparando el mundo. Instalando modpack desde CurseForge... Configurando consola y archivos del servidor. Abriendo túnel seguro con Playit.gg... Conectando con Pro Server Bot en Discord. Activando Mine AI para diagnóstico de logs. Servidor listo. Compartí la dirección con tus amigos. Listo. Bienvenido a Professional Servers.": [
+  "Starting Professional Servers... Loading control panel. Creating Minecraft Java server... Preparing the world. Installing modpack from CurseForge... Setting up the server console and files. Opening secure tunnel with Playit.gg... Connecting with Pro Server Bot on Discord. Enabling Mine AI for log diagnostics. Server ready. Share the address with your friends. Done. Welcome to Professional Servers.",
+  "正在启动 Professional Servers... 正在加载控制面板。正在创建 Minecraft Java 服务器... 正在准备世界。正在从 CurseForge 安装整合包... 正在配置服务器控制台和文件。正在通过 Playit.gg 建立安全隧道... 正在连接 Discord 上的 Pro Server Bot。正在启用 Mine AI 日志诊断。服务器已就绪。把地址分享给你的朋友吧。完成。欢迎使用 Professional Servers。"
  ],
  "Todo para jugar, en un solo panel.": [
   "Everything you need to play, in a single panel.",
@@ -51,9 +51,9 @@
   "Install mods and modpacks straight from your server panel.",
   "直接在服务器面板中安装模组和整合包。"
  ],
- "Solo Plan Oro": [
-  "Oro plan only",
-  "仅限 Oro 套餐"
+ "En todos los planes": [
+  "In every plan",
+  "所有套餐均含"
  ],
  "Diagnóstico de los logs de tu consola para entender qué falló.": [
   "Diagnosis of your console logs to understand what went wrong.",
@@ -131,9 +131,9 @@
   "Two floating Minecraft islands joined by a tunnel of green light between two portals.",
   "两座漂浮的 Minecraft 小岛，由两个传送门之间的绿色光隧道相连。"
  ],
- "Servidores de Minecraft Java y Bedrock con panel propio, consola en vivo y túnel Playit.gg. Mine AI para diagnóstico de logs desde el Plan Oro.": [
-  "Minecraft Java and Bedrock servers with a dedicated panel, live console and Playit.gg tunnel. Mine AI for log diagnostics from the Oro plan.",
-  "自带专属面板、实时控制台和 Playit.gg 隧道的 Minecraft Java 版与基岩版服务器。Oro 套餐起提供 Mine AI 日志诊断。"
+ "Servidores de Minecraft Java y Bedrock con panel propio, consola en vivo y túnel Playit.gg. Mine AI para diagnóstico de logs incluida en todos los planes.": [
+  "Minecraft Java and Bedrock servers with a dedicated panel, live console and Playit.gg tunnel. Mine AI for log diagnostics included in every plan.",
+  "自带专属面板、实时控制台和 Playit.gg 隧道的 Minecraft Java 版与基岩版服务器。所有套餐均提供 Mine AI 日志诊断。"
  ],
  "Potencia Bruta para Tu Comunidad de Minecraft": [
   "Raw Power for Your Minecraft Community",
@@ -203,9 +203,9 @@
   "> Connecting with Pro Server Bot on Discord",
   "> 正在连接 Discord 上的 Pro Server Bot"
  ],
- "> Activando Mine AI para diagnóstico de logs (Plan Oro)": [
-  "> Enabling Mine AI for log diagnostics (Oro plan)",
-  "> 正在启用 Mine AI 日志诊断（Oro 套餐）"
+ "> Activando Mine AI para diagnóstico de logs": [
+  "> Enabling Mine AI for log diagnostics",
+  "> 正在启用 Mine AI 日志诊断"
  ],
  "> Servidor listo. Compartí la dirección con tus amigos.": [
   "> Server ready. Share the address with your friends.",

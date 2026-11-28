@@ -133,10 +133,32 @@ class MercadoPagoService
         ];
     }
 
+    /** Paquete de consultas de Mine AI: mismo cobro en ARS y mismo webhook; los retornos vuelven al panel. */
+    public function cuerpoPreferenciaCreditos(int $consultas, float $montoUsd, string $referencia, ?string $email): array
+    {
+        $cuerpo = $this->cuerpoPreferencia(new Plan(['nombre' => 'creditos']), 1, $montoUsd, $referencia, $email);
+        $base = rtrim((string) config('app.url'), '/');
+        $cuerpo['items'][0]['id'] = 'creditos-'.$consultas;
+        $cuerpo['items'][0]['title'] = 'ProServers Mine AI: '.$consultas.' consultas';
+        $cuerpo['back_urls'] = ['success' => $base.'/?creditos=ok', 'pending' => $base.'/?creditos=pendiente', 'failure' => $base.'/?creditos=error'];
+
+        return $cuerpo;
+    }
+
+    public function crearPreferenciaCreditos(int $consultas, float $montoUsd, string $referencia, ?string $email): string
+    {
+        return $this->crearDesdeCuerpo($this->cuerpoPreferenciaCreditos($consultas, $montoUsd, $referencia, $email));
+    }
+
     /** Crea la preferencia y devuelve la URL del checkout: sandbox_init_point en prueba, init_point en productivas. */
     public function crearPreferencia(Plan $plan, int $ciclo, float $montoUsd, string $referencia, ?string $email): string
     {
-        $preferencia = (new PreferenceClient())->create($this->cuerpoPreferencia($plan, $ciclo, $montoUsd, $referencia, $email));
+        return $this->crearDesdeCuerpo($this->cuerpoPreferencia($plan, $ciclo, $montoUsd, $referencia, $email));
+    }
+
+    private function crearDesdeCuerpo(array $cuerpo): string
+    {
+        $preferencia = (new PreferenceClient())->create($cuerpo);
         $url = $this->esPrueba() ? $preferencia->sandbox_init_point : $preferencia->init_point;
 
         if (! is_string($url) || $url === '') {

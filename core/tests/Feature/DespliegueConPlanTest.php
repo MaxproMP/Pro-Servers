@@ -68,11 +68,11 @@ it('una suscripción en otro estado (pendiente, vencida, cancelada) no habilita 
 it('la prueba gratis sigue funcionando de punta a punta: se activa y permite desplegar con los límites del plan', function () {
     [$h] = cuentaConSub('uid-prueba');
 
-    $this->postJson('/api/trial/start', ['plan_nombre' => 'cobre'], $h)->assertCreated();
+    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone'], $h)->assertCreated();
     $this->postJson('/api/project/create', ['edition' => 'java'], $h)->assertOk();
 
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/api/project/create')
-        && $r['plan']['nombre'] === 'cobre' && $r['plan']['memoria_mb'] === 16384 && $r['plan']['servidores_max'] === 1);
+        && $r['plan']['nombre'] === 'redstone' && $r['plan']['memoria_mb'] === 8192 && $r['plan']['servidores_max'] === 1);
 
     // a los 16 días la prueba terminó: ya no se despliega
     $this->travel(16)->days();

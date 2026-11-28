@@ -23,52 +23,80 @@ final class Catalogo
         return $p + ['nombre' => strtolower($nombre)];
     }
 
-    /** Se puede pagar: publicado y con precio mensual y anual positivos. */
+    /** Se puede pagar: publicado y con precio mensual positivo (los demás ciclos salen de ese precio). */
     public static function comprable(string $nombre): bool
     {
         $p = self::plan($nombre);
 
-        return $p !== null && $p['estado'] === 'publicado'
-            && (float) ($p['precio_mensual'] ?? 0) > 0 && (float) ($p['precio_anual'] ?? 0) > 0;
+        return $p !== null && $p['estado'] === 'publicado' && (float) ($p['precio_mensual'] ?? 0) > 0;
     }
 
-    /** Total en USD del ciclo: anual = precio_anual; el resto, precio mensual con el descuento del ciclo. Null si no se vende. */
+    /** Total en USD del ciclo: precio mensual x meses con el descuento del ciclo (anual: 20 %). Null si no se vende. */
     public static function precio(string $nombre, int $ciclo): ?float
     {
         if (! self::comprable($nombre) || ! isset(CheckoutController::DESCUENTOS[$ciclo])) {
             return null;
         }
-        $p = self::plan($nombre);
 
-        return $ciclo === 12
-            ? round((float) $p['precio_anual'], 2)
-            : round((float) $p['precio_mensual'] * $ciclo * (1 - CheckoutController::DESCUENTOS[$ciclo] / 100), 2);
+        return round((float) self::plan($nombre)['precio_mensual'] * $ciclo * (1 - CheckoutController::DESCUENTOS[$ciclo] / 100), 2);
+    }
+
+    public const FUNCIONES = ['archivos', 'compartir', 'prueba'];
+
+    /** El plan incluye la función (archivos, compartir, prueba). Un plan desconocido u oculto no incluye nada. */
+    public static function tieneFuncion(?string $nombre, string $funcion): bool
+    {
+        $p = $nombre === null ? null : self::plan($nombre);
+
+        return $p !== null && $p['estado'] !== 'oculto' && (bool) ($p['funciones'][$funcion] ?? false);
+    }
+
+    /** Planes que se venden y ofrecen prueba gratis (hoy solo redstone). */
+    public static function planesConPrueba(): array
+    {
+        return array_values(array_filter(array_map('strval', array_keys((array) config('planes'))),
+            fn (string $n) => self::comprable($n) && self::tieneFuncion($n, 'prueba')));
+    }
+
+    /** Cupo mensual de consultas a Mine AI del plan (0 si no tiene). */
+    public static function cupoIa(?string $nombre): int
+    {
+        $p = $nombre === null ? null : self::plan($nombre);
+
+        return $p === null || $p['estado'] === 'oculto' ? 0 : max(0, (int) ($p['consultas_ia'] ?? 0));
     }
 
     /** Catálogo público: todo lo que no está oculto, con el total de cada ciclo calculado acá. */
     public static function publico(): array
     {
         $ids = Plan::pluck('id', 'nombre');
-        $prueba = (array) config('services.trial.planes');
         $planes = [];
         foreach (array_keys((array) config('planes')) as $nombre) {
             $p = self::plan((string) $nombre);
-            if ($p === null || $p['estado'] === 'oculto' || ! isset($ids[$p['nombre']])) {
+            if ($p === null || $p['estado'] === 'oculto') {
                 continue;
             }
             $venta = self::comprable($p['nombre']);
+            // Lo que se vende necesita su fila en la tabla planes (la suscripción apunta a ella); lo que se cotiza, no.
+            if ($venta && ! isset($ids[$p['nombre']])) {
+                continue;
+            }
+            $entero = fn (string $k) => isset($p[$k]) ? (int) $p[$k] : null;
             $planes[] = [
-                'id' => $ids[$p['nombre']],
+                'id' => $ids[$p['nombre']] ?? null,
                 'nombre' => $p['nombre'],
                 'titulo' => (string) ($p['titulo'] ?? $p['nombre']),
                 'estado' => $venta ? 'publicado' : 'solo_cotizar',
-                'memoria_mb' => (int) $p['memoria_mb'],
-                'cpu_cores' => (int) $p['cpu_cores'],
-                'almacenamiento_gb' => (int) $p['almacenamiento_gb'],
-                'max_jugadores' => $p['max_jugadores'] === null ? null : (int) $p['max_jugadores'],
+                'presupuesto' => ! $venta && (bool) ($p['presupuesto'] ?? false), // "Presupuesto a medida"
+                'memoria_mb' => $entero('memoria_mb'),
+                'cpu_cores' => $entero('cpu_cores'),
+                'almacenamiento_gb' => $entero('almacenamiento_gb'),
+                'max_jugadores' => $entero('max_jugadores'),
+                'consultas_ia' => $entero('consultas_ia'),
+                'funciones' => array_combine(self::FUNCIONES, array_map(fn (string $f) => self::tieneFuncion($p['nombre'], $f), self::FUNCIONES)),
                 'precio_mensual' => $venta ? round((float) $p['precio_mensual'], 2) : null,
                 'precios' => $venta ? array_map(fn (int $c) => self::precio($p['nombre'], $c), array_combine(array_keys(CheckoutController::DESCUENTOS), array_keys(CheckoutController::DESCUENTOS))) : null,
-                'prueba' => $venta && in_array($p['nombre'], $prueba, true),
+                'prueba' => $venta && self::tieneFuncion($p['nombre'], 'prueba'),
             ];
         }
 
