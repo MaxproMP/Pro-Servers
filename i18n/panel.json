@@ -1547,6 +1547,10 @@
   "Could not sign in with that key.",
   "无法使用该密钥登录。"
  ],
+ "Preparando tu servidor. Te avisamos cuando esté listo, normalmente en pocos minutos.": [
+  "Preparing your server. We'll let you know when it's ready, usually within a few minutes.",
+  "正在准备您的服务器。准备就绪后我们会通知您，通常只需几分钟。"
+ ],
  "Todavía no tenés servidores.": [
   "You don't have any servers yet.",
   "您还没有服务器。"

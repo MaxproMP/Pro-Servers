@@ -46,5 +46,11 @@ function crearLimitador(max, ventanaMs) {
     };
 }
 
+/** Cuántos servidores tiene una cuenta como dueña (los compartidos con ella no cuentan). Laravel lo usa para "Preparando tu servidor". */
+function servidoresPropios(db, uid) {
+    if (typeof uid !== 'string' || !uid || !Object.prototype.hasOwnProperty.call(db || {}, uid)) return 0;
+    return Array.isArray(db[uid]?.servers) ? db[uid].servers.length : 0;
+}
+
 module.exports = {
-    vistaCompartida, secretoValido, puedeOperar, accesoArchivos, crearLimitador, ROLES_STAFF };
+    servidoresPropios, vistaCompartida, secretoValido, puedeOperar, accesoArchivos, crearLimitador, ROLES_STAFF };

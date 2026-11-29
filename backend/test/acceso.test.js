@@ -33,3 +33,15 @@ test('el limitador corta al superar el máximo y se reinicia con la ventana', ()
     assert.equal(permitir('otro', 0), true);
     assert.equal(permitir('u', 1000), true);
 });
+
+test('servidoresPropios cuenta solo los servidores de los que la cuenta es dueña', () => {
+    const { servidoresPropios } = require('../lib/acceso');
+    const db = { dueno: { servers: [{ id: 'a' }, { id: 'b' }] }, vacio: { servers: [] }, raro: {} };
+    assert.equal(servidoresPropios(db, 'dueno'), 2);
+    assert.equal(servidoresPropios(db, 'vacio'), 0);
+    assert.equal(servidoresPropios(db, 'raro'), 0);
+    assert.equal(servidoresPropios(db, 'nadie'), 0);
+    assert.equal(servidoresPropios(db, ''), 0);
+    assert.equal(servidoresPropios(db, '__proto__'), 0); // un uid raro no lee propiedades heredadas
+    assert.equal(servidoresPropios(null, 'dueno'), 0);
+});

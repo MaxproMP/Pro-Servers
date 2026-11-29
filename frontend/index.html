@@ -1849,11 +1849,13 @@ async function entrarServidor(s) {
   if (ST.tab === 'archivos' && ST.me.premium) listarArchivos('');
 }
 function listaServidores() {
-  $('servers-list').innerHTML = ST.servers.length ? ST.servers.map((s, i) => `
+  // Entrega manual: pagó el plan y el servidor todavía no está asignado (lo calcula /api/me).
+  const preparando = ST.me?.preparando_servidor ? '<div class="empty" role="status">Preparando tu servidor. Te avisamos cuando esté listo, normalmente en pocos minutos.</div>' : '';
+  $('servers-list').innerHTML = preparando + (ST.servers.length ? ST.servers.map((s, i) => `
     <button type="button" class="srv-card" data-i="${i}" aria-current="${s.id === ST.srv?.id}">
       <b data-title>${esc(s.name || s.projectName || s.id)}</b>
       <span class="meta"><span class="chip" data-badge>${esc((s.edition || 'java').toUpperCase())}</span><span class="chip">${esc(s.software || 'vanilla')}</span><span class="chip">${esc(s.version || 'LATEST')}</span>${s.shared ? `<span class="chip vi">Compartido${s.owner ? ' · @' + esc(s.owner) : ''}</span>` : ''}</span>
-    </button>`).join('') : '<div class="empty">Todavía no tenés servidores.</div>';
+    </button>`).join('') : preparando ? '' : '<div class="empty">Todavía no tenés servidores.</div>');
 }
 function abrirSheet(id, on) {
   $(id).classList.toggle('on', on); $(id).setAttribute('aria-hidden', String(!on));

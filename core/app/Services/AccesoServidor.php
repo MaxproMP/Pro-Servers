@@ -6,6 +6,8 @@ namespace App\Services;
 
 use App\Models\AccesoCompartido;
 use App\Models\Cliente;
+use App\Models\Pago;
+use App\Models\Suscripcion;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -73,5 +75,34 @@ class AccesoServidor
         } catch (\Throwable $e) {
             report($e);
         }
+    }
+
+    /**
+     * Si la cuenta es dueña de algún servidor en el demonio. null si no se sabe (sin cuenta de Firebase o el demonio no
+     * respondió): quien la use no debe mostrar nada en ese caso.
+     */
+    public function tieneServidorPropio(Cliente $cliente): ?bool
+    {
+        if (! filled($cliente->firebase_uid)) {
+            return null;
+        }
+        $r = $this->node->get('/api/internal/servidores-propios', ['uid' => (string) $cliente->firebase_uid], 5);
+        $n = $r['ok'] ? ($r['data']['cantidad'] ?? null) : null;
+
+        return is_int($n) ? $n > 0 : null;
+    }
+
+    /**
+     * "Preparando tu servidor" (entrega manual): plan pago con un pago de plan confirmado y todavía sin servidor propio.
+     * Se apaga solo cuando el servidor queda asignado a la cuenta. La prueba gratis no cuenta (el cliente crea el suyo).
+     */
+    public function preparandoServidor(Cliente $cliente, ?Suscripcion $sub): bool
+    {
+        if (! $sub || $sub->trial_ends_at !== null
+            || ! Pago::where('suscripcion_id', $sub->id)->where('concepto', 'plan')->where('estado', 'completado')->exists()) {
+            return false;
+        }
+
+        return $this->tieneServidorPropio($cliente) === false;
     }
 }

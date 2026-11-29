@@ -105,6 +105,8 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
                 'archivos' => $staff || \App\Support\Catalogo::tieneFuncion($plan?->nombre, 'archivos'),
                 'compartir' => $staff || \App\Support\Catalogo::tieneFuncion($plan?->nombre, 'compartir'),
             ],
+            // Entrega manual: pagó el plan y todavía no tiene servidor asignado.
+            'preparando_servidor' => ! $staff && app(\App\Services\AccesoServidor::class)->preparandoServidor($u, $sub),
         ]);
     })->middleware('throttle:60,1');
 

@@ -7,7 +7,7 @@ const os = require('os');
 const path = require('path');
 const dns = require('dns').promises;
 const net = require('net');
-const { secretoValido, puedeOperar, accesoArchivos, crearLimitador, vistaCompartida } = require('./lib/acceso');
+const { secretoValido, puedeOperar, accesoArchivos, crearLimitador, vistaCompartida, servidoresPropios } = require('./lib/acceso');
 const permisos = require('./lib/permisos');
 const { crearAutorizacion } = require('./lib/autorizacion');
 const ajustes = require('./lib/ajustes');
@@ -1195,6 +1195,10 @@ app.get('/api/internal/dueno', verificarCerebro, (req, res) => {
     const hit = ubicarServidor(String(req.query.serverId || ''));
     if (!hit) return res.status(404).json({ error: 'Servidor no encontrado.' });
     res.json({ uid: hit.uid, nombre: hit.srv.ownerName || null });
+});
+// Cuántos servidores tiene la cuenta como dueña: con 0 y un plan pago, el panel muestra "Preparando tu servidor".
+app.get('/api/internal/servidores-propios', verificarCerebro, (req, res) => {
+    res.json({ cantidad: servidoresPropios(loadDB(), String(req.query.uid || '')) });
 });
 // El acceso de una cuenta cambió o se quitó: se cortan ya sus consolas en vivo de ese servidor.
 app.post('/api/internal/acceso-cambiado', verificarCerebro, (req, res) => {
