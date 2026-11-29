@@ -1742,5 +1742,9 @@
  "vencen {0}": [
   "expire {0}",
   "{0} 过期"
+ ],
+ "Mínimo {0}, máximo {1}, de a {2}. El precio se calcula solo.": [
+  "Minimum {0}, maximum {1}, in steps of {2}. The price is calculated automatically.",
+  "最少 {0}，最多 {1}，以 {2} 为单位。价格自动计算。"
  ]
 }

@@ -133,14 +133,15 @@ class MercadoPagoService
         ];
     }
 
-    /** Paquete de consultas de Mine AI: mismo cobro en ARS y mismo webhook; los retornos vuelven al panel. */
+    /** Consultas de Mine AI (paquete o cantidad personalizada): mismo cobro en ARS y mismo webhook; los retornos vuelven al panel
+     *  (/index.html: "/" es la portada y ahí no se mostraría el aviso de la compra). */
     public function cuerpoPreferenciaCreditos(int $consultas, float $montoUsd, string $referencia, ?string $email): array
     {
         $cuerpo = $this->cuerpoPreferencia(new Plan(['nombre' => 'creditos']), 1, $montoUsd, $referencia, $email);
         $base = rtrim((string) config('app.url'), '/');
         $cuerpo['items'][0]['id'] = 'creditos-'.$consultas;
         $cuerpo['items'][0]['title'] = 'ProServers Mine AI: '.$consultas.' consultas';
-        $cuerpo['back_urls'] = ['success' => $base.'/?creditos=ok', 'pending' => $base.'/?creditos=pendiente', 'failure' => $base.'/?creditos=error'];
+        $cuerpo['back_urls'] = ['success' => $base.'/index.html?creditos=ok', 'pending' => $base.'/index.html?creditos=pendiente', 'failure' => $base.'/index.html?creditos=error'];
 
         return $cuerpo;
     }

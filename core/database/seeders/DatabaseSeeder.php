@@ -19,7 +19,7 @@ class DatabaseSeeder extends Seeder
             ['nombre' => 'oro', 'precio_mensual' => 15, 'memoria_mb' => 32768, 'cpu_cores' => 4, 'almacenamiento_gb' => 80, 'max_jugadores' => 50],
             ['nombre' => 'diamante', 'precio_mensual' => 25, 'memoria_mb' => 65536, 'cpu_cores' => 6, 'almacenamiento_gb' => 120, 'max_jugadores' => 100],
             ['nombre' => 'netherite', 'precio_mensual' => 45, 'memoria_mb' => 131072, 'cpu_cores' => 8, 'almacenamiento_gb' => 200, 'max_jugadores' => 200],
-            ['nombre' => 'ghost-warrior', 'precio_mensual' => 85, 'memoria_mb' => 262144, 'cpu_cores' => 12, 'almacenamiento_gb' => 400, 'max_jugadores' => null],
+            ['nombre' => 'ghost-warrior', 'precio_mensual' => 85, 'memoria_mb' => 131072, 'cpu_cores' => 12, 'almacenamiento_gb' => 400, 'max_jugadores' => null],
         ];
 
         foreach ($planes as $plan) {

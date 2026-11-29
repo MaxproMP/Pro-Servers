@@ -40,7 +40,8 @@ return [
     'ceo_email' => env('CEO_EMAIL', 'rodasmaximo51@gmail.com'),
 
 
-    // Mercado Pago: MP_MODO decide el cobro (lo define el dueño). prueba exige un token TEST-, productivas uno APP_USR-.
+    // Mercado Pago: MP_MODO decide el cobro (lo define el dueño). prueba exige un token de una cuenta de prueba y productivas
+    // uno de una cuenta real: se verifica con GET /users/me (el prefijo TEST-/APP_USR- no lo distingue).
     'mercadopago' => [
         'modo' => env('MP_MODO', 'prueba'),
         'access_token' => env('MP_ACCESS_TOKEN'),

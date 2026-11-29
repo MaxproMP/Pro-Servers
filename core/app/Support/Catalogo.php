@@ -92,7 +92,8 @@ final class Catalogo
                 'cpu_cores' => $entero('cpu_cores'),
                 'almacenamiento_gb' => $entero('almacenamiento_gb'),
                 'max_jugadores' => $entero('max_jugadores'),
-                'consultas_ia' => $entero('consultas_ia'),
+                // Créditos de Mine AI por mes (1 crédito = 1 consulta). Como el precio: un plan que no se vende no los publica.
+                'consultas_ia' => $venta ? $entero('consultas_ia') : null,
                 'funciones' => array_combine(self::FUNCIONES, array_map(fn (string $f) => self::tieneFuncion($p['nombre'], $f), self::FUNCIONES)),
                 'precio_mensual' => $venta ? round((float) $p['precio_mensual'], 2) : null,
                 'precios' => $venta ? array_map(fn (int $c) => self::precio($p['nombre'], $c), array_combine(array_keys(CheckoutController::DESCUENTOS), array_keys(CheckoutController::DESCUENTOS))) : null,

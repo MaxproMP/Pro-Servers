@@ -35,10 +35,6 @@
   "Isolated servers with dedicated RAM, CPU and storage, and a clear player limit on every plan.",
   "独立隔离的服务器，配备专属内存、CPU 和存储，每个套餐都有明确的玩家上限。"
  ],
- "15 días de prueba gratis en el plan Redstone · sin tarjeta": [
-  "15-day free trial on the Redstone plan · no card required",
-  "Redstone 套餐享 15 天免费试用 · 无需绑定银行卡"
- ],
  "Mensual": [
   "Monthly",
   "按月"
@@ -243,10 +239,6 @@
   "{0}-day free trial",
   "{0} 天免费试用"
  ],
- "consultas / mes": [
-  "queries / month",
-  "次查询 / 月"
- ],
  "A definir": [
   "To be defined",
   "待定"
@@ -270,5 +262,73 @@
  "Las consultas de Mine AI se descuentan del cupo del dueño del servidor, también cuando las usa un miembro invitado.": [
   "Mine AI queries are deducted from the server owner's allowance, including when an invited member uses them.",
   "Mine AI 查询从服务器所有者的额度中扣除，受邀成员使用时也是如此。"
+ ],
+ "15 días de prueba gratis en el plan Redstone, con sus mismas funciones · sin tarjeta": [
+  "15-day free trial on the Redstone plan, with the same features · no card required",
+  "Redstone 套餐享 15 天免费试用，功能完全相同 · 无需绑定银行卡"
+ ],
+ "créditos / mes": [
+  "credits / month",
+  "积分 / 月"
+ ],
+ "Alcanza para {0} consultas por mes (1 crédito por consulta).": [
+  "Enough for {0} queries per month (1 credit per query).",
+  "每月可进行 {0} 次查询（每次查询 1 积分）。"
+ ],
+ "La prueba dura {0} días e incluye lo mismo que este plan. Después, si querés seguir, se cobra el precio del plan.": [
+  "The trial lasts {0} days and includes everything in this plan. Afterwards, if you want to continue, you pay the plan price.",
+  "试用期为 {0} 天，内容与本套餐完全相同。之后如需继续使用，将按套餐价格收费。"
+ ],
+ "Créditos de Mine AI": [
+  "Mine AI credits",
+  "Mine AI 积分"
+ ],
+ "Cada plan trae créditos de Mine AI para diagnosticar los registros de tu servidor. Cada consulta usa 1 crédito.": [
+  "Every plan includes Mine AI credits to diagnose your server's logs. Each query uses 1 credit.",
+  "每个套餐都包含 Mine AI 积分，用于诊断服务器日志。每次查询消耗 1 积分。"
+ ],
+ "Los créditos del plan se renuevan cada mes desde el inicio de tu suscripción. Los que no usás no se acumulan.": [
+  "Credits included in your plan renew every month from the start of your subscription. Unused credits don't roll over.",
+  "套餐积分自订阅开始之日起每月更新。未使用的积分不会累积。"
+ ],
+ "Las consultas las paga el dueño del servidor, también cuando las usa un miembro invitado.": [
+  "Queries are paid by the server owner, including when an invited member uses them.",
+  "查询费用由服务器所有者承担，受邀成员使用时也是如此。"
+ ],
+ "Si Mine AI no responde, el crédito se devuelve.": [
+  "If Mine AI doesn't respond, the credit is refunded.",
+  "如果 Mine AI 没有响应，积分将退还。"
+ ],
+ "Créditos extra": [
+  "Extra credits",
+  "额外积分"
+ ],
+ "créditos": [
+  "credits",
+  "积分"
+ ],
+ "{0} USD": [
+  "{0} USD",
+  "{0} 美元"
+ ],
+ "Cantidad personalizada": [
+  "Custom amount",
+  "自定义数量"
+ ],
+ "Cantidad no válida": [
+  "Invalid amount",
+  "数量无效"
+ ],
+ "De {0} a {1} créditos, de a {2}. El precio se calcula solo.": [
+  "From {0} to {1} credits, in steps of {2}. The price is calculated automatically.",
+  "{0} 至 {1} 积分，以 {2} 为单位。价格自动计算。"
+ ],
+ "Pagás con Mercado Pago. Necesitás un plan activo; los créditos se suman a tu cuenta apenas se confirma el pago.": [
+  "You pay with Mercado Pago. You need an active plan; the credits are added to your account as soon as the payment is confirmed.",
+  "通过 Mercado Pago 支付。您需要有效的套餐；付款确认后，积分会立即添加到您的账户。"
+ ],
+ "Si se te terminan, podés comprar créditos extra acá abajo o desde el panel. Los extra vencen al terminar el período de tu plan vigente.": [
+  "If you run out, you can buy extra credits right below or from the panel. Extra credits expire at the end of your current plan period.",
+  "用完后，您可以在下方或面板中购买额外积分。额外积分在当前套餐周期结束时过期。"
  ]
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Api\MineAiController;
 use App\Models\Pago;
 use App\Models\Plan;
 use App\Models\Suscripcion;
@@ -165,15 +166,19 @@ class CheckoutController extends Controller
     }
 
     /**
-     * Compra de un paquete de consultas de Mine AI (config/creditos.php) con Checkout Pro de Mercado Pago.
+     * Compra de consultas de Mine AI (un paquete o una cantidad personalizada, config/creditos.php) con Checkout Pro de Mercado Pago.
      * El pago queda atado a la suscripción vigente (pagos -> suscripciones, 3FN) con concepto "creditos"; lo acredita
      * ActivadorPagos::completar al llegar el webhook verificado, una sola vez. Bloqueado mientras PAGOS_ACTIVOS=false.
      */
     public function comprarCreditos(Request $request): JsonResponse
     {
-        $paquetes = array_map('intval', array_keys((array) config('creditos.paquetes')));
         $data = $request->validate([
-            'paquete' => ['required', 'integer', Rule::in($paquetes)],
+            // Cantidad de créditos: un paquete o una cantidad personalizada (mínimo, máximo y múltiplo de config/creditos.php).
+            'paquete' => ['required', 'integer', function (string $campo, mixed $valor, \Closure $falla) {
+                if (MineAiController::precioCreditos((int) $valor) === null) {
+                    $falla('Esa cantidad de consultas no se vende.');
+                }
+            }],
             'monto_ars' => ['required', 'numeric', 'gt:0', 'max:999999999'],
         ]);
         if (! (self::pasarelasActivas()['mercadopago'] ?? false)) {
@@ -192,7 +197,7 @@ class CheckoutController extends Controller
             return response()->json(['success' => false, 'codigo' => 'plan_requerido', 'error' => 'Necesitás un plan activo para comprar consultas.'], 402);
         }
         $consultas = (int) $data['paquete'];
-        $monto = round((float) config('creditos.paquetes')[$consultas], 2);
+        $monto = (float) MineAiController::precioCreditos($consultas);
         $montoArs = (float) Cobro::montoArs($monto);
         if (! Cobro::mismoMonto($montoArs, (float) $data['monto_ars'])) {
             return response()->json(['success' => false, 'error' => 'El monto en pesos cambió. Revisá el nuevo total y confirmá de nuevo.', 'monto_ars' => $montoArs], 409);

@@ -75,10 +75,6 @@
   "Choose your plan",
   "选择套餐"
  ],
- "Redstone, Oro o Netherite, según el tamaño de tu comunidad.": [
-  "Redstone, Oro or Netherite, depending on the size of your community.",
-  "Redstone、Oro 或 Netherite，取决于您社区的规模。"
- ],
  "Creá tu servidor": [
   "Create your server",
   "创建服务器"
@@ -147,10 +143,6 @@
   "Plan {0} / {1}",
   "套餐 {0} / {1}"
  ],
- "Incluye Mine AI": [
-  "Includes Mine AI",
-  "含 Mine AI"
- ],
  "/mes": [
   "/mo",
   "/月"
@@ -214,5 +206,21 @@
  "> Listo. Bienvenido a Professional Servers.": [
   "> Done. Welcome to Professional Servers.",
   "> 完成。欢迎使用 Professional Servers。"
+ ],
+ "Mine AI · {0} créditos/mes": [
+  "Mine AI · {0} credits/month",
+  "Mine AI · 每月 {0} 积分"
+ ],
+ "Precios en dólares estadounidenses, sujetos a cambios. Se cobran en pesos al tipo de cambio del checkout.": [
+  "Prices in US dollars, subject to change. Charged in Argentine pesos at the exchange rate shown at checkout.",
+  "价格以美元计，可能会有变动。按结账时的汇率以阿根廷比索收取。"
+ ],
+ "De Redstone a Diamante, según el tamaño de tu comunidad.": [
+  "From Redstone to Diamante, depending on the size of your community.",
+  "从 Redstone 到 Diamante，取决于您社区的规模。"
+ ],
+ "Redstone, Oro o Netherite, según el tamaño de tu comunidad.": [
+  "Redstone, Oro or Netherite, depending on the size of your community.",
+  "Redstone、Oro 或 Netherite，取决于您社区的规模。"
  ]
 }

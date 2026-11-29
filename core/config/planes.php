@@ -51,11 +51,11 @@ return [
     // Precio cargado (99,99) pero sin publicar: solo_cotizar hasta que se confirme. Jugadores: a definir.
     'netherite' => [
         'titulo' => 'Netherite', 'memoria_mb' => 98304, 'cpu_cores' => 18, 'almacenamiento_gb' => 150, 'max_jugadores' => null,
-        'precio_mensual' => 99.99, 'estado' => 'solo_cotizar', 'consultas_ia' => 8000,
+        'precio_mensual' => 99.99, 'estado' => 'publicado', 'consultas_ia' => 15000,
         'funciones' => ['archivos' => true, 'compartir' => true, 'prueba' => false],
     ],
     'ghost-warrior' => [
-        'titulo' => 'Ghost Warrior', 'memoria_mb' => 262144, 'cpu_cores' => 12, 'almacenamiento_gb' => 400, 'max_jugadores' => null,
+        'titulo' => 'Ghost Warrior', 'memoria_mb' => 131072, 'cpu_cores' => 12, 'almacenamiento_gb' => 400, 'max_jugadores' => null,
         'precio_mensual' => null, 'estado' => 'solo_cotizar', 'consultas_ia' => null, 'presupuesto' => true,
         'funciones' => ['archivos' => true, 'compartir' => true, 'prueba' => false],
     ],

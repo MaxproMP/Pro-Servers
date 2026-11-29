@@ -50,6 +50,7 @@ final class MineAiController extends Controller
             'pagador' => $dueno ? 'dueno' : 'propio',
             'saldo' => $this->creditos->saldo($dueno ?? $user),
             'paquetes' => self::paquetes(),
+            'personalizado' => self::personalizado(),
             'compra_habilitada' => ! $dueno && (CheckoutController::pasarelasActivas()['mercadopago'] ?? false),
         ]);
     }
@@ -72,6 +73,49 @@ final class MineAiController extends Controller
         }
 
         return $out;
+    }
+
+    /**
+     * Reglas de la cantidad personalizada (config/creditos.php): mínimo, máximo, múltiplo y tramos de precio, que son los
+     * paquetes (desde N créditos, cada uno cuesta precio/N). Null si no está configurada o no hay paquetes.
+     *
+     * @return array{minimo: int, maximo: int, multiplo: int, tramos: list<array{desde: int, precio_usd: float}>}|null
+     */
+    public static function personalizado(): ?array
+    {
+        $c = config('creditos.personalizado');
+        $tramos = array_map(fn (array $p) => ['desde' => $p['consultas'], 'precio_usd' => $p['precio_usd']], self::paquetes());
+        if (! is_array($c) || $tramos === []) {
+            return null;
+        }
+        usort($tramos, fn ($a, $b) => $a['desde'] <=> $b['desde']);
+        $multiplo = max(1, (int) ($c['multiplo'] ?? 1));
+        $minimo = max((int) ($c['minimo'] ?? 0), $tramos[0]['desde'], $multiplo);
+        $maximo = (int) ($c['maximo'] ?? 0);
+
+        return $maximo >= $minimo ? ['minimo' => $minimo, 'maximo' => $maximo, 'multiplo' => $multiplo, 'tramos' => $tramos] : null;
+    }
+
+    /** Precio en USD de una cantidad de créditos: un paquete, o una cantidad personalizada válida. Null si no se vende. */
+    public static function precioCreditos(int $consultas): ?float
+    {
+        foreach (self::paquetes() as $p) {
+            if ($p['consultas'] === $consultas) {
+                return $p['precio_usd'];
+            }
+        }
+        $c = self::personalizado();
+        if ($c === null || $consultas < $c['minimo'] || $consultas > $c['maximo'] || $consultas % $c['multiplo'] !== 0) {
+            return null;
+        }
+        $tramo = null;
+        foreach ($c['tramos'] as $t) {
+            if ($t['desde'] <= $consultas) {
+                $tramo = $t;
+            }
+        }
+
+        return round($consultas * $tramo['precio_usd'] / $tramo['desde'], 2);
     }
 
     public function consultar(Request $request, AuditLogService $audit): JsonResponse

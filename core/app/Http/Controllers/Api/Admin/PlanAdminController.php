@@ -36,9 +36,14 @@ final class PlanAdminController extends AdminController
         ], 409);
     }
 
-    /** Catálogo público: lo que no está oculto en config/planes.php. */
+    /** Catálogo público: lo que no está oculto en config/planes.php, más los paquetes de créditos extra (config/creditos.php). */
     public function publico(): JsonResponse
     {
-        return response()->json(['trial_dias' => (int) config('services.trial.dias'), 'planes' => Catalogo::publico()]);
+        return response()->json([
+            'trial_dias' => (int) config('services.trial.dias'),
+            'planes' => Catalogo::publico(),
+            'paquetes_ia' => \App\Http\Controllers\Api\MineAiController::paquetes(),
+            'creditos_personalizados' => \App\Http\Controllers\Api\MineAiController::personalizado(),
+        ]);
     }
 }

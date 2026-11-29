@@ -2,7 +2,7 @@
 <html lang="es" class="pg-user">
 <head>
 <meta charset="UTF-8">
-<script src="/assets/proservers-i18n.js?v=2"></script>
+<script src="/assets/proservers-i18n.js?v=5"></script>
 <link rel="stylesheet" href="/assets/proservers-consent.css?v=2">
 <script src="/assets/proservers-consent.js?v=2" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -231,6 +231,10 @@ details.logs summary{cursor:pointer;color:var(--mu);font-size:13px;font-weight:6
 .ai-comprar{margin-top:22px;border-top:1px solid var(--bd);padding-top:16px}
 .ai-comprar h3{font-size:16px;font-weight:700;margin-bottom:4px}
 .ai-paquetes{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
+.ai-custom{display:grid;gap:6px;margin:10px 0 6px;max-width:460px}
+.ai-custom-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ai-custom-row .inp{flex:1 1 140px;width:auto;min-width:0}
+.ai-custom-row .mono{font-weight:700;color:#6ee7b7;white-space:nowrap}
 @media(min-width:900px){.locked{grid-template-columns:1.1fr 1fr;align-items:center;padding:16px}}
 .locked .ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:rgba(234,179,8,.12);border:1px solid rgba(234,179,8,.4);color:#fde047}
 .locked h3{font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1.15;margin:14px 0 8px}
@@ -1047,9 +1051,16 @@ function pintarPremium() {
     <div class="ai-saldo" id="ai-saldo" aria-live="polite"><span class="desc">Cargando consultas…</span></div>
     <div class="controls"><button type="button" class="btn btn-pri" id="btn-ai"><i data-feather="search"></i>Analizar registros</button></div><div class="ai-out" id="ai-out"></div>
     <div class="ai-comprar hidden" id="ai-comprar"><h3>Comprar consultas extra</h3><p class="desc">Vencen al terminar el período de tu plan, también si lo cancelás. Se usan cuando se termina el cupo del mes.</p>
-      <div class="ai-paquetes" id="ai-paquetes"></div><p class="desc" id="ai-compra-msg"></p></div>`;
+      <div class="ai-paquetes" id="ai-paquetes"></div>
+      <div class="ai-custom hidden" id="ai-custom"><label class="desc" for="ai-cant">Otra cantidad</label>
+        <div class="ai-custom-row"><input class="inp mono" id="ai-cant" type="number" inputmode="numeric"><span class="mono" id="ai-cant-precio" aria-live="polite"></span>
+          <button type="button" class="btn btn-ghost" id="ai-cant-btn">Comprar</button></div>
+        <p class="desc" id="ai-cant-info" style="font-size:12px"></p></div>
+      <p class="desc" id="ai-compra-msg"></p></div>`;
   $('btn-ai').onclick = analizar;
   $('ai-paquetes').onclick = (e) => { const b = e.target.closest('[data-paquete]'); if (b) comprarPaquete(Number(b.dataset.paquete), b); };
+  $('ai-cant').oninput = pintarPrecioCantidad;
+  $('ai-cant-btn').onclick = () => comprarPaquete(Number($('ai-cant').value), $('ai-cant-btn'));
   cargarSaldoIa();
   if (!ST.me.premium) {
     mejora($('files-card'), { icono: 'folder', titulo: 'Tus archivos, desde el navegador', texto: 'El gestor de archivos está incluido en todos los planes.',
@@ -1094,17 +1105,38 @@ function pintarSaldoIa() {
   $('ai-comprar').classList.toggle('hidden', STAFF_IA() || delDueno);
   $('ai-paquetes').innerHTML = (d.paquetes || []).map(p => `<button type="button" class="btn btn-ghost" data-paquete="${p.consultas}" ${habilitada ? '' : 'disabled'}>
       <b>${n(p.consultas)}</b>&nbsp;consultas · US$ ${Number(p.precio_usd).toFixed(2)}</button>`).join('');
+  const c = d.personalizado;
+  $('ai-custom').classList.toggle('hidden', !c);
+  if (c) {
+    const cant = $('ai-cant'); cant.min = c.minimo; cant.max = c.maximo; cant.step = c.multiplo; cant.disabled = !habilitada;
+    if (!cant.value) cant.value = Math.min(c.maximo, Math.max(c.minimo, 5000));
+    $('ai-cant-info').textContent = 'Mínimo {0}, máximo {1}, de a {2}. El precio se calcula solo.'.replace('{0}', n(c.minimo)).replace('{1}', n(c.maximo)).replace('{2}', n(c.multiplo));
+    pintarPrecioCantidad();
+  }
   $('ai-compra-msg').textContent = !d.compra_habilitada ? 'La compra de consultas todavía no está disponible.' : !ST.me.plan ? 'Necesitás un plan activo para comprar consultas.' : '';
 }
+/* Precio de cualquier cantidad: un paquete, o el precio por crédito del paquete más grande que entra (igual que el servidor). */
+function precioCreditos(consultas) {
+  const p = (ST.ia?.paquetes || []).find(x => x.consultas === consultas); if (p) return Number(p.precio_usd);
+  const c = ST.ia?.personalizado;
+  if (!c || !Number.isInteger(consultas) || consultas < c.minimo || consultas > c.maximo || consultas % c.multiplo) return null;
+  let t = null; for (const x of c.tramos) if (x.desde <= consultas) t = x;
+  return t ? Math.round(consultas * t.precio_usd / t.desde * 100) / 100 : null;
+}
+function pintarPrecioCantidad() {
+  const precio = precioCreditos(Number($('ai-cant').value));
+  $('ai-cant-precio').textContent = precio === null ? 'Cantidad no válida' : `US$ ${precio.toFixed(2)}`;
+  $('ai-cant-btn').disabled = precio === null || $('ai-cant').disabled;
+}
 async function comprarPaquete(consultas, btn) {
-  const p = (ST.ia?.paquetes || []).find(x => x.consultas === consultas); if (!p) return;
+  const precioUsd = precioCreditos(consultas); if (precioUsd === null) return;
   btn.disabled = true; $('ai-compra-msg').textContent = 'Preparando el pago…';
   try {
     const pas = await api('/api/checkout/pasarelas');
     const tasa = Number(pas.tasa_ars);
     if (!pas.pasarelas?.mercadopago || !(tasa > 0)) throw new Error('La compra de consultas todavía no está disponible.');
-    const montoArs = Math.round(p.precio_usd * tasa * 100) / 100;
-    const ok = await confirmar('Comprar consultas', `${consultas} consultas de Mine AI por $ ${montoArs.toLocaleString(window.PSI18N?.locale || 'es-AR')} ARS. Vas a pagar con Mercado Pago.`, 'Ir a pagar');
+    const montoArs = Math.round(precioUsd * tasa * 100) / 100;
+    const ok = await confirmar('Comprar consultas', `${consultas.toLocaleString(window.PSI18N?.locale || 'es-AR')} consultas de Mine AI por $ ${montoArs.toLocaleString(window.PSI18N?.locale || 'es-AR')} ARS. Vas a pagar con Mercado Pago.`, 'Ir a pagar');
     if (!ok) { $('ai-compra-msg').textContent = ''; btn.disabled = false; return; }
     const d = await api('/api/checkout/creditos', { method: 'POST', body: JSON.stringify({ paquete: consultas, monto_ars: montoArs }) });
     location.href = d.redirect_url;

@@ -152,6 +152,18 @@ it('la preferencia cobra en ARS el precio del plan por la tasa y apunta al webho
         ->toThrow(\App\Services\ConfiguracionMercadoPagoException::class, 'MP_TASA_ARS');
 });
 
+it('la preferencia de créditos de Mine AI cobra en ARS y vuelve al panel (no a la portada)', function () {
+    cuentaMp(['test_data' => ['test_user' => true]]);
+    config(['services.mercadopago.modo' => 'prueba', 'services.mercadopago.access_token' => 'TEST-abc', 'services.mercadopago.tasa_ars' => 1000]);
+
+    $cuerpo = (new \App\Services\MercadoPagoService())->cuerpoPreferenciaCreditos(5000, 80.0, 'CRE-REF', null);
+
+    expect($cuerpo['items'][0])->toMatchArray(['id' => 'creditos-5000', 'unit_price' => 80000.0, 'currency_id' => 'ARS'])
+        ->and($cuerpo['external_reference'])->toBe('CRE-REF')
+        ->and($cuerpo['back_urls'])->toBe(['success' => 'https://proservers.test/index.html?creditos=ok',
+            'pending' => 'https://proservers.test/index.html?creditos=pendiente', 'failure' => 'https://proservers.test/index.html?creditos=error']);
+});
+
 it('una pasarela sin integración no crea pagos huérfanos', function () {
     $this->postJson('/api/checkout/uala', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => arsDe('oro', (int) 1)], $this->h)->assertStatus(503);
     expect(Pago::count())->toBe(0);

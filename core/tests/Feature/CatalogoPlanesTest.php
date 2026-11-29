@@ -25,25 +25,51 @@ it('el catálogo público sale de config/planes.php con la escalera nueva y los 
     $planes = collect($this->getJson('/api/plans')->assertOk()->json('planes'))->keyBy('nombre');
 
     expect($planes->keys()->all())->toBe(['redstone', 'hierro', 'cobre', 'oro', 'diamante', 'netherite', 'ghost-warrior', 'enterprise'])
-        ->and($planes->only(['redstone', 'hierro', 'cobre', 'oro', 'diamante'])->map(fn ($p) => $p['precio_mensual'])->all())
-        ->toEqual(['redstone' => 12.99, 'hierro' => 16.49, 'cobre' => 26.49, 'oro' => 43.99, 'diamante' => 80])
+        ->and($planes->only(['redstone', 'hierro', 'cobre', 'oro', 'diamante', 'netherite'])->map(fn ($p) => $p['precio_mensual'])->all())
+        ->toEqual(['redstone' => 12.99, 'hierro' => 16.49, 'cobre' => 26.49, 'oro' => 43.99, 'diamante' => 80, 'netherite' => 99.99])
         ->and($planes['redstone']['precios'])->toEqual([1 => 12.99, 3 => 35.07, 6 => 66.25, 12 => 124.7])
         ->and($planes->map(fn ($p) => [$p['memoria_mb'], $p['cpu_cores'], $p['almacenamiento_gb'], $p['max_jugadores'], $p['consultas_ia']])->all())->toEqual([
             'redstone' => [8192, 2, 20, 4, 100], 'hierro' => [12288, 6, 40, 10, 300], 'cobre' => [24576, 8, 60, 20, 600],
-            'oro' => [49152, 12, 80, 50, 1500], 'diamante' => [65536, 16, 120, 100, 4000], 'netherite' => [98304, 18, 150, null, 8000],
-            'ghost-warrior' => [262144, 12, 400, null, null], 'enterprise' => [null, null, null, null, null],
+            'oro' => [49152, 12, 80, 50, 1500], 'diamante' => [65536, 16, 120, 100, 4000], 'netherite' => [98304, 18, 150, null, 15000],
+            'ghost-warrior' => [131072, 12, 400, null, null], 'enterprise' => [null, null, null, null, null],
         ])
         ->and($planes['oro']['estado'])->toBe('publicado');
 });
 
+it('los créditos de Mine AI de un plan que no se vende no se publican, como su precio', function () {
+    config(['planes.netherite.estado' => 'solo_cotizar']);
+    $nether = collect($this->getJson('/api/plans')->json('planes'))->firstWhere('nombre', 'netherite');
+    expect($nether['consultas_ia'])->toBeNull()->and($nether['precio_mensual'])->toBeNull()->and(config('planes.netherite.consultas_ia'))->toBe(15000);
+
+    config(['planes.netherite.estado' => 'publicado']);
+    $nether = collect($this->getJson('/api/plans')->json('planes'))->firstWhere('nombre', 'netherite');
+    expect($nether['consultas_ia'])->toBe(15000)->and($nether['precio_mensual'])->toEqual(99.99);
+});
+
+it('el catálogo público incluye las reglas de la cantidad personalizada de créditos, con los paquetes como tramos', function () {
+    $this->getJson('/api/plans')->assertOk()->assertJsonPath('creditos_personalizados', ['minimo' => 100, 'maximo' => 100000, 'multiplo' => 100,
+        'tramos' => [['desde' => 100, 'precio_usd' => 2], ['desde' => 500, 'precio_usd' => 9], ['desde' => 1000, 'precio_usd' => 16]]]);
+
+    config(['creditos.personalizado' => null]);
+    $this->getJson('/api/plans')->assertJsonPath('creditos_personalizados', null);
+});
+
+it('el catálogo público incluye los paquetes de créditos extra de config/creditos.php', function () {
+    $this->getJson('/api/plans')->assertOk()
+        ->assertJsonPath('paquetes_ia', [['consultas' => 100, 'precio_usd' => 2], ['consultas' => 500, 'precio_usd' => 9], ['consultas' => 1000, 'precio_usd' => 16]]);
+
+    config(['creditos.paquetes' => [250 => 4.5]]);
+    $this->getJson('/api/plans')->assertJsonPath('paquetes_ia', [['consultas' => 250, 'precio_usd' => 4.5]]);
+});
+
 it('el precio anual es el 80 % de 12 meses, para todos los planes que se venden', function () {
-    foreach (['redstone' => 124.70, 'hierro' => 158.30, 'cobre' => 254.30, 'oro' => 422.30, 'diamante' => 768.00] as $plan => $anual) {
+    foreach (['redstone' => 124.70, 'hierro' => 158.30, 'cobre' => 254.30, 'oro' => 422.30, 'diamante' => 768.00, 'netherite' => 959.90] as $plan => $anual) {
         $mensual = (float) config("planes.{$plan}.precio_mensual");
         expect(\App\Support\Catalogo::precio($plan, 12))->toBe($anual)->toBe(round($mensual * 12 * 0.8, 2));
     }
     $this->getJson('/api/checkout/cotizacion?plan_nombre=redstone&ciclo_meses=12', $this->h)->assertOk()
         ->assertJson(['monto_usd' => 124.7, 'monto_ars' => 124700]);
-    expect(\App\Support\Catalogo::precio('netherite', 12))->toBeNull()->and(\App\Support\Catalogo::precio('enterprise', 12))->toBeNull();
+    expect(\App\Support\Catalogo::precio('ghost-warrior', 12))->toBeNull()->and(\App\Support\Catalogo::precio('enterprise', 12))->toBeNull();
 });
 
 it('las funciones de cada plan: archivos en todos los que tienen precio, compartir desde Hierro, prueba solo en Redstone', function () {
@@ -54,12 +80,15 @@ it('las funciones de cada plan: archivos en todos los que tienen precio, compart
         ->and($f->filter(fn ($x) => $x['prueba'])->keys()->all())->toBe(['redstone']);
 });
 
-it('Netherite tiene precio cargado pero no se publica ni se vende; Ghost Warrior y Enterprise son presupuesto a medida', function () {
+it('Netherite se vende a US$ 99.99 con 15.000 créditos y sin límite de jugadores; Ghost Warrior y Enterprise son presupuesto a medida', function () {
     $planes = collect($this->getJson('/api/plans')->json('planes'))->keyBy('nombre');
-    expect($planes['netherite']['precio_mensual'])->toBeNull()->and($planes['netherite']['presupuesto'])->toBeFalse()
+    expect($planes['netherite']['estado'])->toBe('publicado')->and($planes['netherite']['precio_mensual'])->toEqual(99.99)
+        ->and($planes['netherite']['max_jugadores'])->toBeNull()->and($planes['netherite']['consultas_ia'])->toBe(15000)
+        ->and($planes['netherite']['prueba'])->toBeFalse()->and($planes['netherite']['presupuesto'])->toBeFalse()
         ->and($planes['ghost-warrior']['presupuesto'])->toBeTrue()->and($planes['enterprise']['presupuesto'])->toBeTrue()
         ->and($planes['enterprise']['id'])->toBeNull();
     $this->getJson('/api/checkout/cotizacion?plan_nombre=enterprise&ciclo_meses=1', $this->h)->assertStatus(422);
+    $this->getJson('/api/checkout/cotizacion?plan_nombre=netherite&ciclo_meses=12', $this->h)->assertOk()->assertJson(['monto_usd' => 959.9]);
 });
 
 it('cambiar un precio en el archivo cambia la landing, la cotización del checkout y el cobro', function () {
@@ -76,6 +105,7 @@ it('cambiar un precio en el archivo cambia la landing, la cotización del checko
 });
 
 it('un plan solo_cotizar se muestra sin precio y no se puede comprar, cotizar ni probar', function () {
+    config(['planes.netherite.estado' => 'solo_cotizar']);
     $nether = collect($this->getJson('/api/plans')->json('planes'))->firstWhere('nombre', 'netherite');
     expect($nether['estado'])->toBe('solo_cotizar')->and($nether['precio_mensual'])->toBeNull()
         ->and($nether['precios'])->toBeNull()->and($nether['prueba'])->toBeFalse();
@@ -113,7 +143,8 @@ it('planes:sincronizar copia el catálogo a la tabla planes; el simulacro no cam
     $oro = Plan::where('nombre', 'oro')->firstOrFail();
     $nether = Plan::where('nombre', 'netherite')->firstOrFail();
     expect((float) $oro->precio_mensual)->toBe(43.99)->and((int) $oro->memoria_mb)->toBe(49152)->and((int) $oro->cpu_cores)->toBe(12)
-        ->and((float) $nether->precio_mensual)->toBe(0.0)->and((bool) $nether->visible)->toBeTrue()
+        ->and((float) $nether->precio_mensual)->toBe(99.99)->and($nether->max_jugadores)->toBeNull()->and((bool) $nether->visible)->toBeTrue()
+        ->and((int) Plan::where('nombre', 'ghost-warrior')->value('memoria_mb'))->toBe(131072) // 128 GB
         ->and(Plan::where('nombre', 'enterprise')->exists())->toBeFalse(); // a cotizar sin specs: sin fila
 
     config(['planes.cobre.estado' => 'oculto']);

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\MineAiController;
 use App\Models\AccesoCompartido;
 use App\Models\Cliente;
 use App\Models\ConsultaMineai;
@@ -449,6 +450,35 @@ it('la compra de un paquete se acredita una sola vez aunque el aviso llegue repe
     expect($pago->fresh()->estado)->toBe('completado')->and(maSaldo($this->c)['extra'])->toBe(500)
         ->and(CreditoExtra::sole()->vence_at->toIso8601String())->toBe($venceAntes)
         ->and(Suscripcion::count())->toBe(1)->and($sub->fresh()->fecha_vencimiento->toIso8601String())->toBe($venceAntes);
+});
+
+it('el precio de una cantidad personalizada sale de los paquetes: cada crédito cuesta lo del paquete más grande que entra', function () {
+    $precio = fn (int $n) => MineAiController::precioCreditos($n);
+    expect([$precio(100), $precio(500), $precio(1000)])->toBe([2.0, 9.0, 16.0])          // los paquetes cuestan lo mismo
+        ->and([$precio(300), $precio(700), $precio(1500), $precio(5000), $precio(100000)])->toBe([6.0, 12.6, 24.0, 80.0, 1600.0])
+        ->and([$precio(0), $precio(50), $precio(150), $precio(100100), $precio(-100)])->toBe([null, null, null, null, null]); // fuera de rango o no múltiplo
+
+    config(['creditos.personalizado' => null]); // sin la clave solo se venden los paquetes
+    expect([$precio(500), $precio(5000)])->toBe([9.0, null]);
+});
+
+it('se puede comprar una cantidad personalizada (5.000 créditos, US$ 80) y se acredita al llegar el pago', function () {
+    $sub = maPlan($this->c, 'redstone');
+    $mp = fakeMp();
+    $mp->shouldReceive('crearPreferenciaCreditos')->once()->withArgs(fn ($n, $usd) => $n === 5000 && $usd === 80.0)->andReturn('https://sandbox.mp.test/creditos');
+
+    $this->getJson('/api/mineai/saldo', $this->h)->assertOk()->assertJsonPath('personalizado.minimo', 100)->assertJsonPath('personalizado.multiplo', 100);
+    $this->postJson('/api/checkout/creditos', ['paquete' => 5000, 'monto_ars' => 80000], $this->h)->assertOk()->assertJson(['monto_usd' => 80, 'monto_ars' => 80000]);
+    $pago = Pago::sole();
+    expect([$pago->creditos, (float) $pago->monto, $pago->suscripcion_id])->toBe([5000, 80.0, $sub->id]);
+
+    mpPago($mp, '5151', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 80000.0]);
+    maNotificarMp('5151')->assertOk();
+    expect(maSaldo($this->c)['extra'])->toBe(5000);
+
+    $this->postJson('/api/checkout/creditos', ['paquete' => 5050, 'monto_ars' => 80800], $this->h)->assertStatus(422);   // no es múltiplo de 100
+    $this->postJson('/api/checkout/creditos', ['paquete' => 200000, 'monto_ars' => 3200000], $this->h)->assertStatus(422); // pasa el máximo
+    expect(Pago::count())->toBe(1);
 });
 
 it('el monto en pesos tiene que coincidir, el paquete tiene que existir y hace falta un plan activo', function () {
