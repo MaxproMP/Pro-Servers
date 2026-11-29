@@ -71,7 +71,7 @@ html:not([lang^="es"]) .legal-trad{display:block;margin:14px 0 0;padding:12px 14
 
   <article class="doc">
     <h1>Términos de servicio, privacidad y licencia</h1>
-    <p class="meta">Documento Legal Maestro · Versión 1.0 (agosto de 2026) · professional-servers.com.ar</p>
+    <p class="meta">Documento Legal Maestro · Versión 1.1 · Última actualización: 28 de noviembre de 2026 · professional-servers.com.ar</p>
     <p class="legal-trad" role="note">Esta versión es una traducción de cortesía. Ante cualquier diferencia o duda de interpretación, prevalece la versión original en español.</p>
     <p>El presente documento constituye un acuerdo legal y vinculante entre el usuario (en adelante, el "Cliente") y ProServers (en adelante, la "Plataforma" o el "Servicio"). Al registrarse, acceder o utilizar nuestro servicio, el Cliente acepta la totalidad de las cláusulas aquí expuestas.</p>
 
@@ -99,10 +99,20 @@ html:not([lang^="es"]) .legal-trad{display:block;margin:14px 0 0;padding:12px 14
       <p>La creación de múltiples cuentas para evadir los límites gratuitos o de prueba resultará en la baja permanente del usuario y la eliminación de sus servidores.</p>
       <h3>2.3. Pagos y "Zona de Hielo" (suspensión)</h3>
       <p>Los servicios se abonan por adelantado. Si al finalizar el ciclo de facturación no se registra el pago, la cuenta entra en la Zona de Hielo: el servidor se pausa, el acceso a la consola y a la gestión de archivos se bloquea, y el servidor permanece intacto a la espera de la regularización del pago.</p>
+      <p>Mientras la cuenta esté en la Zona de Hielo no se pueden usar consultas de Mine AI, ni las del cupo mensual ni las extra compradas, tampoco desde las cuentas invitadas a sus servidores.</p>
       <h3>2.4. Purga y eliminación de datos</h3>
       <p>Si una cuenta permanece en la Zona de Hielo durante 30 días corridos sin registrar el pago, se borran de forma física e irreversible los archivos, mundos, bases de datos y configuraciones del Cliente. Cumplido ese plazo, ProServers no se responsabiliza por la pérdida de información.</p>
       <h3>2.5. Software de terceros</h3>
       <p>La Plataforma facilita la instalación de modificaciones mediante CurseForge y Modrinth. La estabilidad del servidor tras instalar archivos .jar (mods, plugins, data packs) corre bajo el propio riesgo del Cliente. ProServers no se responsabiliza por mundos corruptos o incompatibilidades generadas por software de terceros.</p>
+      <h3>2.6. Precios y créditos</h3>
+      <ul>
+        <li><b>Los precios están sujetos a cambios.</b> Se expresan en dólares estadounidenses (USD) y se cobran en pesos al tipo de cambio informado en el checkout. Los cambios de precio se avisan con anticipación por el panel de control o por correo electrónico.</li>
+        <li>Cada plan incluye un cupo mensual de consultas a Mine AI que se renueva cada mes desde la fecha de inicio de la suscripción. Las consultas del cupo que no se usan no se acumulan para el mes siguiente.</li>
+        <li>Se pueden comprar paquetes de consultas extra, que se usan cuando se termina el cupo del mes. <b>Los créditos extra vencen al finalizar el período del plan vigente, incluso si la cuenta se cancela. Los créditos mensuales del plan se renuevan cada mes.</b></li>
+        <li>Si la suscripción se cancela o vence antes de terminar su período, los créditos extra vencen en esa misma fecha. Al cambiar de plan, los créditos extra vigentes se mantienen hasta el fin del período en curso y después vencen; el cupo mensual pasa a ser el del plan nuevo.</li>
+        <li>Cada consulta descuenta un crédito de la cuenta dueña del servidor, también cuando la hace un miembro invitado.</li>
+        <li>Si Mine AI no responde o falla al procesar la consulta, el crédito descontado se devuelve.</li>
+      </ul>
     </section>
 
     <section id="privacidad">
@@ -113,7 +123,7 @@ html:not([lang^="es"]) .legal-trad{display:block;margin:14px 0 0;padding:12px 14
         <li><b>Red:</b> direcciones IP de acceso, por seguridad y prevención de fraude.</li>
       </ul>
       <h3>3.2. Asistencia técnica automatizada (Mine AI)</h3>
-      <p>Al usar "Analizar registros" de Mine AI, el Cliente consiente que un fragmento de los registros recientes de su consola sea procesado de forma temporal y automatizada por la API de un proveedor externo (Groq) con el único fin de diagnosticar errores técnicos.</p>
+      <p>Al usar "Analizar registros" de Mine AI, el Cliente consiente que un fragmento de los registros recientes de su consola sea procesado de forma temporal y automatizada por la API de un proveedor externo (Groq, o Anthropic (Claude) a través de Amazon Web Services (Bedrock)) con el único fin de diagnosticar errores técnicos. Cada consulta descuenta un crédito de la cuenta dueña del servidor.</p>
       <h3>3.3. Copias de seguridad en la nube</h3>
       <p>Si en el futuro vinculás Google Drive u OneDrive para automatizar copias, ProServers solicitará únicamente permisos de escritura sobre los archivos que cree, no tendrá acceso de lectura a tus documentos y usará el acceso solo para depositar los .zip de la copia.</p>
       <h3>3.4. Cookies y almacenamiento local</h3>
