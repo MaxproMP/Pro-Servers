@@ -3,8 +3,7 @@
 const crypto = require('crypto');
 
 const ROLES_DUENO = ['ceo', 'admin'];             // pueden operar servidores ajenos
-const ROLES_STAFF = ['ceo', 'admin', 'soporte'];  // acceso a funciones premium sin plan
-const PLANES_PREMIUM = ['oro', 'diamante', 'netherite', 'ghost-warrior']; // Oro o superior
+const ROLES_STAFF = ['ceo', 'admin', 'soporte'];  // acceso a funciones del plan sin plan
 
 /** Comparación en tiempo constante del secret compartido con Laravel. */
 function secretoValido(recibido, esperado) {
@@ -25,9 +24,9 @@ function vistaCompartida(srv, duenoNombre) {
     return { ...resto, shared: true, owner: duenoNombre || null };
 }
 
-/** Gestor de archivos y Mine AI: plan Oro o superior, o staff. */
-function accesoPremium(plan, rol) {
-    return ROLES_STAFF.includes(rol) || PLANES_PREMIUM.includes(String(plan || '').toLowerCase());
+/** Gestor de archivos: el plan incluye la función "archivos" (cabecera x-funciones de Laravel), o staff. */
+function accesoArchivos(funciones, rol) {
+    return ROLES_STAFF.includes(rol) || String(funciones || '').split(',').map(f => f.trim()).includes('archivos');
 }
 
 /** Ventana fija en memoria por clave (uid o IP). Suficiente para un solo proceso. */
@@ -47,5 +46,11 @@ function crearLimitador(max, ventanaMs) {
     };
 }
 
+/** Cuántos servidores tiene una cuenta como dueña (los compartidos con ella no cuentan). Laravel lo usa para "Preparando tu servidor". */
+function servidoresPropios(db, uid) {
+    if (typeof uid !== 'string' || !uid || !Object.prototype.hasOwnProperty.call(db || {}, uid)) return 0;
+    return Array.isArray(db[uid]?.servers) ? db[uid].servers.length : 0;
+}
+
 module.exports = {
-    vistaCompartida, secretoValido, puedeOperar, accesoPremium, crearLimitador, ROLES_STAFF, PLANES_PREMIUM };
+    servidoresPropios, vistaCompartida, secretoValido, puedeOperar, accesoArchivos, crearLimitador, ROLES_STAFF };

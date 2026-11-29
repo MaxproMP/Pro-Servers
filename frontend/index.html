@@ -2,7 +2,7 @@
 <html lang="es" class="pg-user">
 <head>
 <meta charset="UTF-8">
-<script src="/assets/proservers-i18n.js?v=2"></script>
+<script src="/assets/proservers-i18n.js?v=5"></script>
 <link rel="stylesheet" href="/assets/proservers-consent.css?v=2">
 <script src="/assets/proservers-consent.js?v=2" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -224,6 +224,17 @@ canvas.chart{width:100%;height:200px;display:block;margin-top:14px}
 .tun-row span{color:var(--mu);font-size:13px}
 details.logs summary{cursor:pointer;color:var(--mu);font-size:13px;font-weight:600;margin-top:14px}
 .locked{display:grid;gap:22px;padding:8px}
+.ai-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0 4px}
+.ai-kv div{border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
+.ai-kv dt{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.08em}
+.ai-kv dd{font:700 18px 'JetBrains Mono',monospace;margin-top:4px}
+.ai-comprar{margin-top:22px;border-top:1px solid var(--bd);padding-top:16px}
+.ai-comprar h3{font-size:16px;font-weight:700;margin-bottom:4px}
+.ai-paquetes{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
+.ai-custom{display:grid;gap:6px;margin:10px 0 6px;max-width:460px}
+.ai-custom-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ai-custom-row .inp{flex:1 1 140px;width:auto;min-width:0}
+.ai-custom-row .mono{font-weight:700;color:#6ee7b7;white-space:nowrap}
 @media(min-width:900px){.locked{grid-template-columns:1.1fr 1fr;align-items:center;padding:16px}}
 .locked .ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:rgba(234,179,8,.12);border:1px solid rgba(234,179,8,.4);color:#fde047}
 .locked h3{font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1.15;margin:14px 0 8px}
@@ -442,7 +453,7 @@ body:has(#auth-view:not(.hidden)) .psl-m{left:auto;right:0}
           <p class="auth-msg" id="register-msg" role="alert"></p>
           <button class="btn btn-pri" type="submit">Crear cuenta</button>
         </form>
-        <div class="trust"><span class="chip ok"><span class="dot"></span>15 días gratis en planes de entrada</span><span class="chip">Sin tarjeta para la prueba</span></div>
+        <div class="trust"><span class="chip ok"><span class="dot"></span>15 días gratis en el plan Redstone</span><span class="chip">Sin tarjeta para la prueba</span></div>
       </div>
       <div id="checking" class="checking hidden" role="status"><div class="spin"></div>Validando tu sesión…</div>
     </div>
@@ -841,7 +852,7 @@ function setAuthTab(v) {
   $('login-form').classList.toggle('hidden', v !== 'login');
   $('register-form').classList.toggle('hidden', v !== 'registro');
   $('auth-title').textContent = v === 'login' ? 'Ingresá a tu panel' : 'Creá tu cuenta';
-  $('auth-sub').textContent = v === 'login' ? 'Administrá tus servidores desde un solo lugar.' : 'Gratis. Los planes de entrada incluyen 15 días de prueba sin tarjeta.';
+  $('auth-sub').textContent = v === 'login' ? 'Administrá tus servidores desde un solo lugar.' : 'Gratis. El plan Redstone incluye 15 días de prueba sin tarjeta.';
 }
 function checking(on) { $('auth-forms').classList.toggle('hidden', on); $('checking').classList.toggle('hidden', !on); }
 const AUTH_ERR = { 'auth/invalid-credential': 'Correo o contraseña incorrectos.', 'auth/wrong-password': 'La contraseña actual no es correcta.', 'auth/email-already-in-use': 'Ese correo ya tiene una cuenta. Ingresá con él.', 'auth/weak-password': 'La contraseña es muy débil.', 'auth/popup-closed-by-user': 'Cerraste la ventana antes de terminar.', 'auth/too-many-requests': 'Demasiados intentos. Esperá unos minutos.', 'auth/account-exists-with-different-credential': 'Ese correo ya está vinculado a otro método de ingreso.', 'auth/requires-recent-login': 'Por seguridad, volvé a ingresar y repetí el cambio.', 'auth/missing-email': 'Escribí tu correo primero.', 'auth/invalid-email': 'El correo no es válido.' };
@@ -950,7 +961,7 @@ const TABS = [
   { id: 'resumen', label: 'Resumen', icon: 'activity' },
   { id: 'consola', label: 'Consola RCON', icon: 'terminal' },
   { id: 'red', label: 'Red Playit', icon: 'share-2' },
-  { id: 'ai', label: 'Mine AI', icon: 'cpu', premium: true },
+  { id: 'ai', label: 'Mine AI', icon: 'cpu' }, // sin candado: el acceso lo deciden los créditos (servidor)
   { id: 'archivos', label: 'Archivos', icon: 'folder', premium: true },
   { id: 'compartir', label: 'Compartir', icon: 'users' },
   { id: 'config', label: 'Configuración', icon: 'sliders' },
@@ -960,9 +971,9 @@ const ST = { perfil: null, me: null, servers: [], srv: null, tab: 'resumen', soc
 
 function renderDock() {
   const bloqueado = (t) => t.premium && !ST.me.premium;
-  $('dock').innerHTML = TABS.map(t => `<button type="button" class="ps-dock-item dock-btn" data-tab="${t.id}" aria-label="${t.label}${bloqueado(t) ? ' (Plan Oro)' : ''}" ${t.id === ST.tab ? 'aria-current="page"' : ''}>
+  $('dock').innerHTML = TABS.map(t => `<button type="button" class="ps-dock-item dock-btn" data-tab="${t.id}" aria-label="${t.label}${bloqueado(t) ? ' (con un plan)' : ''}" ${t.id === ST.tab ? 'aria-current="page"' : ''}>
       <i data-feather="${t.icon}"></i>${bloqueado(t) ? '<span class="lock" aria-hidden="true"><i data-feather="lock"></i></span>' : ''}
-      <span class="ps-dock-label">${t.label}${bloqueado(t) ? ' · Plan Oro' : ''}</span></button>`).join('')
+      <span class="ps-dock-label">${t.label}${bloqueado(t) ? ' · Con un plan' : ''}</span></button>`).join('')
     + `<span class="dock-sep" aria-hidden="true"></span><button type="button" class="ps-dock-item dock-btn" data-support aria-label="Soporte"><i data-feather="message-circle"></i><span class="ps-dock-label">Soporte</span></button>`;
   icons();
   PSMotion.dock($('dock'), { axis: 'x', max: 1.6, sigma: 58 });
@@ -977,6 +988,7 @@ function irA(tab) {
   if (tab === 'red') cargarRed();
   if (tab === 'config') cargarAjustes();
   if (tab === 'compartir') cargarMiembros();
+  if (tab === 'ai' && $('ai-saldo')) cargarSaldoIa();
   if (tab === 'archivos' && ST.me.premium) listarArchivos(ST.dir);
   if (tab === 'perfil') cargarPerfil();
   if (tab === 'consola') setTimeout(() => { const t = $('term'); t.scrollTop = t.scrollHeight; $('cmd-in').focus({ preventScroll: true }); }, 60);
@@ -1021,29 +1033,39 @@ function pintarPlan() {
   $('plan-kv').innerHTML = $('pf-plan').innerHTML = filas.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
   const renovar = p && !ST.me.en_prueba ? `<a class="btn btn-pri btn-sm" href="/checkout.html?plan=${encodeURIComponent(p.nombre)}">Renovar ${NOMBRE(p.nombre)}</a>` : '';
   $('pf-plan-cta').innerHTML = `${renovar}<a class="btn ${renovar ? 'btn-ghost' : 'btn-pri'} btn-sm" href="/planes.html">${p ? 'Cambiar de plan' : 'Elegir un plan'}</a>`;
-  $('plan-cta').textContent = p ? (ST.me.premium ? 'Ver planes' : 'Mejorar a Oro') : 'Elegir un plan';
+  $('plan-cta').textContent = p ? 'Ver planes' : 'Elegir un plan';
 }
 
-/* --- Tarjeta de mejora (Mine AI y Archivos para planes menores a Oro) --- */
+/* --- Tarjeta de mejora (Archivos sin plan) --- */
 function mejora(cont, { titulo, texto, items, icono }) {
-  const oro = ST.plans?.find(p => p.nombre === 'oro');
   cont.innerHTML = `<div class="locked">
-    <div><div class="ico"><i data-feather="${icono}"></i></div><h3>${titulo}</h3><p>${texto}</p>
-      ${oro ? `<div class="price"><b>US$ ${Number(oro.precio_mensual).toFixed(2)}</b><span class="desc">/mes con el Plan Oro</span></div>` : '<div style="height:16px"></div>'}
-      <div class="controls" style="margin-top:0"><a class="btn btn-pri" href="${oro ? '/checkout.html?plan=oro' : '/planes.html'}"><i data-feather="arrow-up-circle"></i>Mejorar a Oro</a><a class="btn btn-ghost" href="/planes.html">Comparar planes</a></div></div>
+    <div><div class="ico"><i data-feather="${icono}"></i></div><h3>${titulo}</h3><p>${texto}</p><div style="height:16px"></div>
+      <div class="controls" style="margin-top:0"><a class="btn btn-pri" href="/planes.html"><i data-feather="arrow-up-circle"></i>Elegir un plan</a></div></div>
     <ul>${items.map(i => `<li><i data-feather="check"></i><span>${i}</span></li>`).join('')}</ul></div>`;
 }
 const MINE_AI_ACTIVA = true;
+const STAFF_IA = () => ['ceo', 'admin', 'soporte'].includes(ST.me.role);
 function pintarPremium() {
+  $('ai-card').innerHTML = `<h2><i data-feather="cpu"></i>Mine AI <span class="chip vi" id="ai-chip">${esc(ST.me.plan ? 'Plan ' + NOMBRE(ST.me.plan.nombre) : STAFF_IA() ? 'Staff' : 'Sin plan')}</span></h2>
+    <p class="desc">Lee las últimas 200 líneas del registro y propone una solución. Cada análisis usa 1 consulta del dueño del servidor. Un fragmento del log se procesa con un proveedor de IA externo solo para el diagnóstico; no toca tus archivos.</p>
+    <div class="ai-saldo" id="ai-saldo" aria-live="polite"><span class="desc">Cargando consultas…</span></div>
+    <div class="controls"><button type="button" class="btn btn-pri" id="btn-ai"><i data-feather="search"></i>Analizar registros</button></div><div class="ai-out" id="ai-out"></div>
+    <div class="ai-comprar hidden" id="ai-comprar"><h3>Comprar consultas extra</h3><p class="desc">Vencen al terminar el período de tu plan, también si lo cancelás. Se usan cuando se termina el cupo del mes.</p>
+      <div class="ai-paquetes" id="ai-paquetes"></div>
+      <div class="ai-custom hidden" id="ai-custom"><label class="desc" for="ai-cant">Otra cantidad</label>
+        <div class="ai-custom-row"><input class="inp mono" id="ai-cant" type="number" inputmode="numeric"><span class="mono" id="ai-cant-precio" aria-live="polite"></span>
+          <button type="button" class="btn btn-ghost" id="ai-cant-btn">Comprar</button></div>
+        <p class="desc" id="ai-cant-info" style="font-size:12px"></p></div>
+      <p class="desc" id="ai-compra-msg"></p></div>`;
+  $('btn-ai').onclick = analizar;
+  $('ai-paquetes').onclick = (e) => { const b = e.target.closest('[data-paquete]'); if (b) comprarPaquete(Number(b.dataset.paquete), b); };
+  $('ai-cant').oninput = pintarPrecioCantidad;
+  $('ai-cant-btn').onclick = () => comprarPaquete(Number($('ai-cant').value), $('ai-cant-btn'));
+  cargarSaldoIa();
   if (!ST.me.premium) {
-    mejora($('ai-card'), { icono: 'cpu', titulo: 'Mine AI resuelve los crasheos por vos', texto: 'Disponible desde el Plan Oro. El acceso se valida en el servidor según tu suscripción.',
-      items: ['Lee las últimas 200 líneas del registro del servidor.', 'Explica el error en castellano y te da los pasos para resolverlo.', 'Detecta el mod o plugin conflictivo y sugiere alternativas.', 'Nunca borra nada por su cuenta: vos decidís.'] });
-    mejora($('files-card'), { icono: 'folder', titulo: 'Tus archivos, desde el navegador', texto: 'El gestor de archivos está incluido desde el Plan Oro.',
+    mejora($('files-card'), { icono: 'folder', titulo: 'Tus archivos, desde el navegador', texto: 'El gestor de archivos está incluido en todos los planes.',
       items: ['Subí mods, plugins y datapacks de hasta 20 MB.', 'Editá server.properties, configs y whitelist en vivo.', 'Descargá cualquier archivo del servidor.', 'Todo queda aislado en la carpeta de tu servidor.'] });
   } else {
-    $('ai-card').innerHTML = `<h2><i data-feather="cpu"></i>Mine AI <span class="chip vi">Plan ${esc(NOMBRE(ST.me.plan?.nombre || 'staff'))}</span></h2>
-      <p class="desc">Lee las últimas 200 líneas del registro y propone una solución. Un fragmento del log se procesa con Groq solo para el diagnóstico; no toca tus archivos.</p>
-      <div class="controls"><button type="button" class="btn btn-pri" id="btn-ai"><i data-feather="search"></i>Analizar registros</button></div><div class="ai-out" id="ai-out"></div>`;
     $('files-card').innerHTML = `<h2><i data-feather="folder"></i>Archivos del servidor <span class="chip" id="files-count">—</span></h2>
       <div class="fbar"><nav class="crumbs" id="crumbs" aria-label="Ruta"></nav>
         <button type="button" class="btn btn-ghost btn-sm" id="f-mkdir"><i data-feather="folder-plus"></i>Carpeta</button>
@@ -1051,13 +1073,74 @@ function pintarPremium() {
         <button type="button" class="btn btn-pri btn-sm" id="f-upload"><i data-feather="upload"></i>Subir</button></div>
       <div class="drop" id="drop">Arrastrá archivos acá para subirlos a esta carpeta (hasta 20 MB cada uno).</div>
       <div style="overflow-x:auto"><table class="ftable"><thead><tr><th>Nombre</th><th class="r hide-m">Tamaño</th><th class="r hide-m">Modificado</th><th class="r">Acciones</th></tr></thead><tbody id="files-body" class="ps-focus-rows"></tbody></table></div>`;
-    $('btn-ai').onclick = analizar;
     bindArchivos();
   }
   // Interruptor de emergencia: con MINE_AI_ACTIVA = false la tarjeta vuelve a mostrar "Próximamente" (p. ej. si el proveedor falla).
   if (!MINE_AI_ACTIVA) $('ai-card').innerHTML = `<h2><i data-feather="cpu"></i>Mine AI <span class="chip am">Próximamente</span></h2>
     <p class="desc">Estamos terminando Mine AI: leerá el registro de tu servidor, explicará el error y propondrá la solución. Pronto estará disponible.</p>`;
   icons();
+}
+
+/* --- Créditos de Mine AI: el saldo y el descuento los decide el servidor; acá solo se muestran --- */
+async function cargarSaldoIa() {
+  try {
+    // En un servidor compartido se muestra el saldo del dueño: las consultas de un invitado se descuentan de su cupo.
+    const q = ST.srv?.shared ? `?serverId=${encodeURIComponent(ST.srv.id)}` : '';
+    const d = await api('/api/mineai/saldo' + q);
+    ST.ia = d; pintarSaldoIa();
+  } catch (e) { if ($('ai-saldo')) $('ai-saldo').innerHTML = `<span class="desc msg-err">${esc(e.message)}</span>`; }
+}
+function pintarSaldoIa() {
+  const d = ST.ia; if (!d || !$('ai-saldo')) return;
+  const s = d.saldo, loc = window.PSI18N?.locale || 'es-AR', n = (x) => Number(x).toLocaleString(loc);
+  const renueva = s.renueva_at ? new Date(s.renueva_at).toLocaleDateString(loc) : '—';
+  const delDueno = d.pagador === 'dueno';
+  $('ai-saldo').innerHTML = STAFF_IA() ? '<span class="chip ok">Staff: las consultas no se descuentan</span>' : (delDueno ? '<p class="desc">Este servidor es compartido: cada análisis se descuenta de las consultas del dueño del servidor.</p>' : '') + `<dl class="ai-kv">
+      <div><dt>Disponibles</dt><dd>${n(s.disponibles)}</dd></div>
+      <div><dt>Usadas este mes</dt><dd>${n(s.usadas_mes)} / ${n(s.cupo_mensual)}</dd></div>
+      <div><dt>Extra comprados</dt><dd>${n(s.extra)}${s.extra > 0 && s.extra_vence_at ? `<small class="desc" style="display:block;font-size:11px;font-weight:500">vencen ${esc(new Date(s.extra_vence_at).toLocaleDateString(loc))}</small>` : ''}</dd></div>
+      <div><dt>Próxima renovación</dt><dd>${esc(renueva)}</dd></div></dl>`;
+  $('btn-ai').disabled = !STAFF_IA() && s.disponibles <= 0;
+  const habilitada = !!d.compra_habilitada && !!ST.me.plan;
+  $('ai-comprar').classList.toggle('hidden', STAFF_IA() || delDueno);
+  $('ai-paquetes').innerHTML = (d.paquetes || []).map(p => `<button type="button" class="btn btn-ghost" data-paquete="${p.consultas}" ${habilitada ? '' : 'disabled'}>
+      <b>${n(p.consultas)}</b>&nbsp;consultas · US$ ${Number(p.precio_usd).toFixed(2)}</button>`).join('');
+  const c = d.personalizado;
+  $('ai-custom').classList.toggle('hidden', !c);
+  if (c) {
+    const cant = $('ai-cant'); cant.min = c.minimo; cant.max = c.maximo; cant.step = c.multiplo; cant.disabled = !habilitada;
+    if (!cant.value) cant.value = Math.min(c.maximo, Math.max(c.minimo, 5000));
+    $('ai-cant-info').textContent = 'Mínimo {0}, máximo {1}, de a {2}. El precio se calcula solo.'.replace('{0}', n(c.minimo)).replace('{1}', n(c.maximo)).replace('{2}', n(c.multiplo));
+    pintarPrecioCantidad();
+  }
+  $('ai-compra-msg').textContent = !d.compra_habilitada ? 'La compra de consultas todavía no está disponible.' : !ST.me.plan ? 'Necesitás un plan activo para comprar consultas.' : '';
+}
+/* Precio de cualquier cantidad: un paquete, o el precio por crédito del paquete más grande que entra (igual que el servidor). */
+function precioCreditos(consultas) {
+  const p = (ST.ia?.paquetes || []).find(x => x.consultas === consultas); if (p) return Number(p.precio_usd);
+  const c = ST.ia?.personalizado;
+  if (!c || !Number.isInteger(consultas) || consultas < c.minimo || consultas > c.maximo || consultas % c.multiplo) return null;
+  let t = null; for (const x of c.tramos) if (x.desde <= consultas) t = x;
+  return t ? Math.round(consultas * t.precio_usd / t.desde * 100) / 100 : null;
+}
+function pintarPrecioCantidad() {
+  const precio = precioCreditos(Number($('ai-cant').value));
+  $('ai-cant-precio').textContent = precio === null ? 'Cantidad no válida' : `US$ ${precio.toFixed(2)}`;
+  $('ai-cant-btn').disabled = precio === null || $('ai-cant').disabled;
+}
+async function comprarPaquete(consultas, btn) {
+  const precioUsd = precioCreditos(consultas); if (precioUsd === null) return;
+  btn.disabled = true; $('ai-compra-msg').textContent = 'Preparando el pago…';
+  try {
+    const pas = await api('/api/checkout/pasarelas');
+    const tasa = Number(pas.tasa_ars);
+    if (!pas.pasarelas?.mercadopago || !(tasa > 0)) throw new Error('La compra de consultas todavía no está disponible.');
+    const montoArs = Math.round(precioUsd * tasa * 100) / 100;
+    const ok = await confirmar('Comprar consultas', `${consultas.toLocaleString(window.PSI18N?.locale || 'es-AR')} consultas de Mine AI por $ ${montoArs.toLocaleString(window.PSI18N?.locale || 'es-AR')} ARS. Vas a pagar con Mercado Pago.`, 'Ir a pagar');
+    if (!ok) { $('ai-compra-msg').textContent = ''; btn.disabled = false; return; }
+    const d = await api('/api/checkout/creditos', { method: 'POST', body: JSON.stringify({ paquete: consultas, monto_ars: montoArs }) });
+    location.href = d.redirect_url;
+  } catch (e) { $('ai-compra-msg').textContent = e.message; btn.disabled = false; }
 }
 
 async function analizar() {
@@ -1073,10 +1156,14 @@ async function analizar() {
       + (pasos.length ? `<div class="ai-block"><h4>Cómo resolverlo</h4><ol>${pasos.map(p => `<li>${esc(typeof p === 'string' ? p : JSON.stringify(p))}</li>`).join('')}</ol></div>` : '')
       + (val(a.mod_alternativo) ? `<div class="ai-block"><h4>Alternativa</h4><p>${esc(a.mod_alternativo)}</p></div>` : '')
       + (a.hay_que_borrar && val(a.archivo_a_borrar) ? `<div class="ai-block alert"><h4>Archivo sospechoso</h4><p class="mono">${esc(a.archivo_a_borrar)}</p><p style="color:var(--mu);font-size:13px;margin-top:6px">Revisalo en Archivos antes de borrarlo. Mine AI no elimina nada por su cuenta.</p></div>` : '');
+    if (d.saldo && ST.ia) { ST.ia.saldo = d.saldo; }
   } catch (e) {
-    out.innerHTML = `<div class="ai-block alert"><h4>No se pudo analizar</h4><p>${esc(e.message)}</p></div>`;
+    if (e.data?.saldo && ST.ia) ST.ia.saldo = e.data.saldo;
+    const titulo = e.data?.codigo === 'sin_creditos' ? 'Sin consultas disponibles' : 'No se pudo analizar';
+    out.innerHTML = `<div class="ai-block alert"><h4>${titulo}</h4><p>${esc(e.message)}</p></div>`;
+    if (e.data?.codigo === 'sin_creditos') $('ai-comprar').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
-  btn.disabled = false; btn.innerHTML = '<i data-feather="search"></i>Analizar registros'; icons();
+  btn.innerHTML = '<i data-feather="search"></i>Analizar registros'; btn.disabled = false; pintarSaldoIa(); icons();
 }
 
 /* --- Métricas reales: estado, stats y jugadores --- */
@@ -1423,7 +1510,9 @@ async function cargarMiembros() {
     ST.soloDueno = d.soloDueno; ST.datosMiembros = d;
     $('share-count').textContent = `${d.members.length} / ${d.maximo || 10}`;
     pintarMaestro(d);
-    $('share-desc').textContent = 'Agregá cuentas de ProServers y elegí qué puede hacer cada una. Se busca por usuario o correo; solo se muestra el usuario.';
+    $('share-desc').textContent = ST.me.funciones?.compartir === false
+      ? 'Compartir el panel está disponible desde el Plan Hierro. Los miembros que ya agregaste conservan su acceso.'
+      : 'Agregá cuentas de ProServers y elegí qué puede hacer cada una. Se busca por usuario o correo; solo se muestra el usuario.';
     pintarLista(d);
     if (!esDuenoReal(d)) $('share-count').textContent = '—';
   } catch (e) { list.innerHTML = `<li class="desc msg-err">${esc(e.message)}</li>`; }
@@ -1744,6 +1833,7 @@ async function loginConLlave() {
 /* --- Servidores y hojas --- */
 async function entrarServidor(s) {
   ST.srv = s; ST.hist = []; ST.net = null; ST.settings = null; ST.dir = '';
+  if ($('ai-saldo')) cargarSaldoIa(); // propio o, si el servidor es compartido, el del dueño
   sessionStorage.setItem('selectedServer', JSON.stringify(s));
   pintarServidor(); pintarPlan(); pintarCompartido();
   conectarConsola();
@@ -1759,11 +1849,13 @@ async function entrarServidor(s) {
   if (ST.tab === 'archivos' && ST.me.premium) listarArchivos('');
 }
 function listaServidores() {
-  $('servers-list').innerHTML = ST.servers.length ? ST.servers.map((s, i) => `
+  // Entrega manual: pagó el plan y el servidor todavía no está asignado (lo calcula /api/me).
+  const preparando = ST.me?.preparando_servidor ? '<div class="empty" role="status">Preparando tu servidor. Te avisamos cuando esté listo, normalmente en pocos minutos.</div>' : '';
+  $('servers-list').innerHTML = preparando + (ST.servers.length ? ST.servers.map((s, i) => `
     <button type="button" class="srv-card" data-i="${i}" aria-current="${s.id === ST.srv?.id}">
       <b data-title>${esc(s.name || s.projectName || s.id)}</b>
       <span class="meta"><span class="chip" data-badge>${esc((s.edition || 'java').toUpperCase())}</span><span class="chip">${esc(s.software || 'vanilla')}</span><span class="chip">${esc(s.version || 'LATEST')}</span>${s.shared ? `<span class="chip vi">Compartido${s.owner ? ' · @' + esc(s.owner) : ''}</span>` : ''}</span>
-    </button>`).join('') : '<div class="empty">Todavía no tenés servidores.</div>';
+    </button>`).join('') : preparando ? '' : '<div class="empty">Todavía no tenés servidores.</div>');
 }
 function abrirSheet(id, on) {
   $(id).classList.toggle('on', on); $(id).setAttribute('aria-hidden', String(!on));
@@ -1858,6 +1950,12 @@ async function arrancar(user, yaValidado = false) {
   const conClave = user.providerData.some(p => p.providerId === 'password');
   $('verify-banner').classList.toggle('hidden', ST.me.email_verified || !conClave);
   pintarPlan(); pintarPremium();
+  // Vuelta de Mercado Pago tras comprar consultas: se acreditan cuando llega la confirmación del pago (webhook), no antes.
+  const vuelta = new URLSearchParams(location.search).get('creditos');
+  if (vuelta) {
+    toast({ ok: 'Pago recibido. Las consultas se acreditan apenas Mercado Pago lo confirme.', pendiente: 'El pago quedó pendiente en Mercado Pago. Las consultas se acreditan cuando se apruebe.', error: 'El pago no se completó. No se cobró nada.' }[vuelta] || 'Volviste de Mercado Pago.', vuelta === 'error');
+    history.replaceState(null, '', location.pathname + '#ai');
+  }
   ST.tab = TABS.some(t => t.id === hash) ? hash : srv ? 'resumen' : 'perfil';
   $('p-' + ST.tab).classList.add('is-active'); renderDock();
   if (srv) {

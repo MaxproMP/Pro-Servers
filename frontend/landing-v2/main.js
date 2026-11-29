@@ -38,7 +38,7 @@ document.addEventListener('click', (e) => {
 /* ================= Planes: imagen y orden fijos; precio, specs y estado salen de /api/plans (config/planes.php) ================= */
 const PLANES = [
   { id: 'redstone', img: 'assets/planes/redstone-cofre.jpg' },
-  { id: 'oro', img: 'assets/planes/oro-cofre.jpg', mine: true },
+  { id: 'oro', img: 'assets/planes/oro-cofre.jpg' },
   { id: 'netherite', img: 'assets/planes/netherite-cofre.jpg' },
 ];
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -54,18 +54,19 @@ function pintarPlanes(cat) {
     const im = el('img'); im.src = p.img; im.alt = ''; im.width = 2576; im.height = 1438; im.decoding = 'async'; im.loading = 'lazy'; bg.append(im);
     const inn = el('div', 'col-in');
     const top = el('div', 'col-top'); top.append(el('p', 'plan-tag', `Plan ${String(i + 1).padStart(2, '0')} / ${String(PLANES.length).padStart(2, '0')}`), el('h3', 'plan-name', nombre));
-    if (p.mine) top.append(el('span', 'badge', tr('Incluye Mine AI')));
+    // Créditos mensuales de Mine AI: solo los planes a la venta los publican (1 crédito = 1 consulta).
+    if (d && !cotizar && d.consultas_ia) top.append(el('span', 'badge', tr('Mine AI · {0} créditos/mes').replace('{0}', Number(d.consultas_ia).toLocaleString(window.PSI18N?.locale || 'es-AR'))));
     const bot = el('div', 'col-bot');
     const price = el('p', 'price');
-    if (cotizar) price.append(el('b', null, tr('A medida')));
+    if (cotizar) price.append(el('b', 'tbd', d.presupuesto ? tr('A medida') : tr('Precio a definir')));
     else price.append(el('b', null, d ? `$${Number(d.precio_mensual)}` : '—'), el('small', null, tr('/mes')));
     bot.append(price);
     const specs = el('div', 'specs');
     const v = (x, f) => (d && x !== undefined ? f(x) : '—');
     [['RAM', v(d?.memoria_mb, n => `${Math.round(n / 1024)} GB`)], ['CPU', v(d?.cpu_cores, n => tr('{0} núcleos').replace('{0}', n))],
-      [tr('Disco'), v(d?.almacenamiento_gb, n => `${n} GB`)], [tr('Jugadores'), v(d?.max_jugadores, n => (n === null ? '∞' : String(n)))]]
+      [tr('Disco'), v(d?.almacenamiento_gb, n => `${n} GB`)], [tr('Jugadores'), v(d?.max_jugadores, n => (n === null ? (cotizar ? tr('A definir') : tr('Ilimitados')) : String(n)))]]
       .forEach(([k, val]) => { const sp = el('div', 'spec'); sp.append(el('em', null, k), el('strong', null, val)); specs.append(sp); });
-    const btn = el('a', 'btn-plan', cotizar ? tr('Solicitar presupuesto') : tr('Elegir {0}').replace('{0}', nombre)); btn.href = '/planes.html';
+    const btn = el('a', 'btn-plan', cotizar ? (d.presupuesto ? tr('Solicitar presupuesto') : tr('Consultar')) : tr('Elegir {0}').replace('{0}', nombre)); btn.href = '/planes.html';
     bot.append(specs, btn); inn.append(top, bot);
     col.append(bg, el('div', 'col-veil'), inn); list.append(col);
   });
@@ -75,7 +76,7 @@ fetch('/api/plans', { headers: { Accept: 'application/json' } }).then(r => (r.ok
   .then(d => { if (Array.isArray(d?.planes)) pintarPlanes(Object.fromEntries(d.planes.map(x => [x.nombre, x]))); }).catch(() => {});
 
 /* ================= Consola: texto real, letra por letra, barra sincronizada ================= */
-const LINEAS = ['> Iniciando Professional Servers...', '> Cargando panel de control', '> Creando servidor Minecraft Java...', '> Preparando el mundo', '> Instalando modpack desde CurseForge...', '> Configurando consola y archivos del servidor', '> Abriendo túnel seguro con Playit.gg...', '> Conectando con Pro Server Bot en Discord', '> Activando Mine AI para diagnóstico de logs (Plan Oro)', '> Servidor listo. Compartí la dirección con tus amigos.', '> Listo. Bienvenido a Professional Servers.'].map(tr);   // flujo de ejemplo: sin estados reales ni datos de sesión
+const LINEAS = ['> Iniciando Professional Servers...', '> Cargando panel de control', '> Creando servidor Minecraft Java...', '> Preparando el mundo', '> Instalando modpack desde CurseForge...', '> Configurando consola y archivos del servidor', '> Abriendo túnel seguro con Playit.gg...', '> Conectando con Pro Server Bot en Discord', '> Activando Mine AI para diagnóstico de logs', '> Servidor listo. Compartí la dirección con tus amigos.', '> Listo. Bienvenido a Professional Servers.'].map(tr);   // flujo de ejemplo: sin estados reales ni datos de sesión
 const term = $('#term'), termBar = $('#termBar');
 const CHAR_MS = 25, LINEA_MS = 400;                  // ritmo del tipeado
 /* Pinta las líneas completas hasta n y, si hay línea activa, su texto parcial; el cursor va al final de la última línea pintada. Texto fijo, sin datos de sesión ni del backend. */

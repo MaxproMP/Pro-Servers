@@ -294,5 +294,57 @@
  "Al aprobarse, Mercado Pago nos avisa y tu plan se activa solo.": [
   "Once approved, Mercado Pago notifies us and your plan is activated automatically.",
   "付款获批后，Mercado Pago 会通知我们，您的套餐将自动激活。"
+ ],
+ "Mine AI: {0} créditos por mes": [
+  "Mine AI: {0} credits per month",
+  "Mine AI：每月 {0} 积分"
+ ],
+ "Durante la prueba tenés lo mismo que el plan {0}: {1} GB de RAM, {2} vCPU, {3} GB de disco, {4} créditos de Mine AI y gestor de archivos. Si al terminar querés seguir, el plan cuesta {5} por mes.": [
+  "During the trial you get the same as the {0} plan: {1} GB of RAM, {2} vCPU, {3} GB of disk, {4} Mine AI credits and the file manager. If you want to continue afterwards, the plan costs {5} per month.",
+  "试用期间享有与 {0} 套餐相同的内容：{1} GB 内存、{2} 个 vCPU、{3} GB 磁盘、{4} 个 Mine AI 积分以及文件管理器。试用结束后如需继续，套餐价格为每月 {5}。"
+ ],
+ "Comprar créditos de Mine AI": [
+  "Buy Mine AI credits",
+  "购买 Mine AI 积分"
+ ],
+ "Elegí cuántos créditos querés. Se pagan con Mercado Pago y se suman a tu cuenta apenas se confirma el pago.": [
+  "Choose how many credits you want. You pay with Mercado Pago, and they are added to your account as soon as the payment is confirmed.",
+  "选择您需要的积分数量。通过 Mercado Pago 支付，付款确认后立即添加到您的账户。"
+ ],
+ "Cada consulta a Mine AI usa 1 crédito. Los extra se usan cuando se termina el cupo del mes y vencen al terminar el período de tu plan vigente.": [
+  "Each Mine AI query uses 1 credit. Extra credits are used once your monthly allowance runs out and expire at the end of your current plan period.",
+  "每次 Mine AI 查询消耗 1 积分。额外积分在每月额度用完后使用，并在当前套餐周期结束时过期。"
+ ],
+ "Producto": [
+  "Product",
+  "产品"
+ ],
+ "Cantidad": [
+  "Amount",
+  "数量"
+ ],
+ "Precio por crédito": [
+  "Price per credit",
+  "每积分价格"
+ ],
+ "{0} ARS con Mercado Pago": [
+  "{0} ARS with Mercado Pago",
+  "{0} ARS（通过 Mercado Pago）"
+ ],
+ "ProServers no ve ni guarda los datos de tu tarjeta. Los créditos se suman cuando el pago queda confirmado.": [
+  "ProServers never sees or stores your card details. The credits are added once the payment is confirmed.",
+  "ProServers 不会查看或保存您的卡信息。付款确认后即添加积分。"
+ ],
+ "La compra de créditos todavía no está disponible.": [
+  "Buying credits is not available yet.",
+  "暂时无法购买积分。"
+ ],
+ "Necesitás un plan activo para comprar créditos.": [
+  "You need an active plan to buy credits.",
+  "您需要有效的套餐才能购买积分。"
+ ],
+ "No pudimos cargar los créditos. Recargá la página.": [
+  "We couldn't load the credits. Reload the page.",
+  "无法加载积分。请刷新页面。"
  ]
 }

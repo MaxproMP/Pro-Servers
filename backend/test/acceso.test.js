@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { secretoValido, puedeOperar, accesoPremium, crearLimitador } = require('../lib/acceso');
+const { secretoValido, puedeOperar, accesoArchivos, crearLimitador } = require('../lib/acceso');
 
 test('el secret de Laravel se compara completo y falla cerrado', () => {
     assert.equal(secretoValido('abc123', 'abc123'), true);
@@ -21,10 +21,10 @@ test('solo el dueño o ceo/admin operan un servidor', () => {
     assert.equal(puedeOperar(undefined, undefined, 'usuario'), false);
 });
 
-test('Mine AI y archivos exigen plan Oro o superior, salvo staff', () => {
-    for (const p of ['redstone', 'hierro', 'cobre', '', null]) assert.equal(accesoPremium(p, 'usuario'), false, p);
-    for (const p of ['oro', 'Diamante', 'netherite', 'ghost-warrior']) assert.equal(accesoPremium(p, 'usuario'), true, p);
-    assert.equal(accesoPremium(null, 'soporte'), true);
+test('el gestor de archivos exige la función "archivos" del plan, salvo staff', () => {
+    for (const f of ['', null, 'compartir', 'compartir,prueba', 'archivosx']) assert.equal(accesoArchivos(f, 'usuario'), false, String(f));
+    for (const f of ['archivos', 'archivos,compartir', 'compartir, archivos']) assert.equal(accesoArchivos(f, 'usuario'), true, f);
+    assert.equal(accesoArchivos(null, 'soporte'), true);
 });
 
 test('el limitador corta al superar el máximo y se reinicia con la ventana', () => {
@@ -32,4 +32,16 @@ test('el limitador corta al superar el máximo y se reinicia con la ventana', ()
     assert.deepEqual([1, 2, 3, 4].map(() => permitir('u', 0)), [true, true, true, false]);
     assert.equal(permitir('otro', 0), true);
     assert.equal(permitir('u', 1000), true);
+});
+
+test('servidoresPropios cuenta solo los servidores de los que la cuenta es dueña', () => {
+    const { servidoresPropios } = require('../lib/acceso');
+    const db = { dueno: { servers: [{ id: 'a' }, { id: 'b' }] }, vacio: { servers: [] }, raro: {} };
+    assert.equal(servidoresPropios(db, 'dueno'), 2);
+    assert.equal(servidoresPropios(db, 'vacio'), 0);
+    assert.equal(servidoresPropios(db, 'raro'), 0);
+    assert.equal(servidoresPropios(db, 'nadie'), 0);
+    assert.equal(servidoresPropios(db, ''), 0);
+    assert.equal(servidoresPropios(db, '__proto__'), 0); // un uid raro no lee propiedades heredadas
+    assert.equal(servidoresPropios(null, 'dueno'), 0);
 });

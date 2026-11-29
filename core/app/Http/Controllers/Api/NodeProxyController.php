@@ -9,6 +9,7 @@ use App\Models\Cliente;
 use App\Models\PermisosServidor;
 use App\Models\Suscripcion;
 use App\Services\AccesoServidor;
+use App\Support\Catalogo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -28,18 +29,10 @@ class NodeProxyController extends Controller
     /** Rutas que crean contenedores: reciben los límites del plan y exigen email verificado. */
     private const RUTAS_DEPLOY = ['api/project/create', 'api/project/clone'];
 
-    /** Funciones premium (plan Oro o superior, o staff): rutas exactas o prefijos terminados en "/". */
-    private const RUTAS_PREMIUM = ['api/server/mine-ai', 'api/files/'];
-
-    private static function esPremium(string $ruta): bool
+    /** Gestor de archivos: solo con un plan que incluya la función "archivos" (config/planes.php) o staff. */
+    private static function esDeArchivos(string $ruta): bool
     {
-        foreach (self::RUTAS_PREMIUM as $r) {
-            if ($ruta === $r || (str_ends_with($r, '/') && str_starts_with($ruta, $r))) {
-                return true;
-            }
-        }
-
-        return false;
+        return str_starts_with($ruta, 'api/files/');
     }
 
     /** @return array{nombre: string, memoria_mb: int, cpu_cores: int, almacenamiento_gb: int, max_jugadores: int|null}|null */
@@ -71,8 +64,9 @@ class NodeProxyController extends Controller
         $esStaff = in_array($user->role, ['ceo', 'admin', 'soporte'], true);
         $planNombre = $user->suscripcionActiva()->with('plan')->first()?->plan?->nombre;
 
-        if (self::esPremium($ruta) && ! $esStaff && ! in_array($planNombre, config('services.planes_premium'), true)) {
-            return response()->json(['success' => false, 'error' => 'Disponible desde el Plan Oro.'], 403);
+        // Mine AI ya no pasa por acá: la atiende MineAiController (créditos y servicio Python), con su ruta propia.
+        if (self::esDeArchivos($ruta) && ! $esStaff && ! Catalogo::tieneFuncion($planNombre, 'archivos')) {
+            return response()->json(['success' => false, 'error' => 'El gestor de archivos necesita un plan activo.'], 403);
         }
 
         // Sin el secreto compartido el proxy queda cerrado antes de consultar nada al demonio.
@@ -160,6 +154,8 @@ class NodeProxyController extends Controller
                 'x-daemon-secret' => $secret,
                 'x-staff-role' => $esStaff ? $user->role : 'usuario',
                 'x-plan' => (string) $planNombre,
+                // Funciones del plan que el demonio vuelve a exigir (gestor de archivos). La lista sale de config/planes.php.
+                'x-funciones' => implode(',', array_filter(Catalogo::FUNCIONES, fn (string $f) => Catalogo::tieneFuncion($planNombre, $f))),
                 'x-accesos' => $this->accesos->cabecera($user),
                 'X-Forwarded-For' => $request->ip(),
             ])

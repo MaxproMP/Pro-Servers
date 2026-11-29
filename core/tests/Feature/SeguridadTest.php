@@ -59,47 +59,33 @@ it('desplegar exige email verificado', function () {
     Http::assertNothingSent();
 });
 
-// --- A2: Mine AI desde Plan Oro ---
+// --- A2: Mine AI con créditos (detalle en MineAiCreditosTest) ---
 
-it('Mine AI se bloquea en servidor para planes menores a Oro', function () {
+it('Mine AI sin plan ni créditos responde 402 y no llama al demonio ni al servicio de IA', function () {
     $h = tokenFirebase('uid-r', 'r@gmail.com');
     $this->postJson('/api/login', [], $h)->assertOk();
-    conPlan('uid-r', 'cobre');
+    \Illuminate\Support\Facades\Cache::put('srv:dueno:srv-r', 'uid-r', 60); // el demonio (simulado) dice que es el dueño
 
-    $this->postJson('/api/server/mine-ai', ['serverId' => 'srv-r'], $h)->assertStatus(403);
-    Http::assertNothingSent();
+    $this->postJson('/api/server/mine-ai', ['serverId' => 'srv-r'], $h)->assertStatus(402)->assertJsonPath('codigo', 'sin_creditos');
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), '/api/admin/server-log') || str_contains($r->url(), '/consultar'));
 });
 
-it('Mine AI pasa con Plan Oro o con rol de staff', function () {
-    $h = tokenFirebase('uid-o', 'o@gmail.com');
-    $this->postJson('/api/login', [], $h)->assertOk();
-    conPlan('uid-o', 'oro');
-    $this->postJson('/api/server/mine-ai', ['serverId' => 'srv-o'], $h)->assertOk();
-
-    $h2 = tokenFirebase('uid-s', 's@gmail.com');
-    $this->postJson('/api/login', [], $h2)->assertOk();
-    Cliente::where('firebase_uid', 'uid-s')->update(['role' => 'soporte']);
-    $this->postJson('/api/server/mine-ai', ['serverId' => 'srv-s'], $h2)->assertOk();
-
-    // Solo cuentan las órdenes reenviadas: la consulta interna por el dueño del servidor no es una orden.
-    expect(Http::recorded(fn ($r) => parse_url($r->url(), PHP_URL_PATH) !== '/api/internal/dueno')->count())->toBe(2);
-});
-
-it('el gestor de archivos exige plan Oro+ y reenvía la subida cruda a Node', function () {
+it('el gestor de archivos exige un plan con la función archivos y reenvía la subida cruda a Node', function () {
     Http::fake(['*' => Http::response(['success' => true])]);
     $h = tokenFirebase('uid-f', 'f@gmail.com');
     $this->postJson('/api/login', [], $h)->assertOk();
     $this->getJson('/api/files/list?serverId=srv-f', $h)->assertStatus(403);
     Http::assertNothingSent();
 
-    conPlan('uid-f', 'diamante');
+    conPlan('uid-f', 'redstone'); // el gestor de archivos ya viene en todos los planes con precio
     $this->getJson('/api/files/list?serverId=srv-f&path=plugins', $h)->assertOk();
     $this->call('POST', '/api/files/upload?serverId=srv-f&path=plugins&name=mod.jar', [], [], [], [
         'HTTP_AUTHORIZATION' => $h['Authorization'], 'CONTENT_TYPE' => 'application/octet-stream', 'HTTP_ACCEPT' => 'application/json',
     ], "\x00\x01binario")->assertOk();
     $this->postJson('/api/files/exec', ['serverId' => 'srv-f'], $h)->assertNotFound();
 
-    Http::assertSent(fn ($r) => str_contains($r->url(), '/api/files/list') && $r['path'] === 'plugins' && $r->hasHeader('x-daemon-secret'));
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/api/files/list') && $r['path'] === 'plugins' && $r->hasHeader('x-daemon-secret')
+        && $r->hasHeader('x-funciones', 'archivos,prueba'));
     Http::assertSent(fn ($r) => str_contains($r->url(), '/api/files/upload?serverId=srv-f&path=plugins&name=mod.jar') && $r->body() === "\x00\x01binario");
 });
 
@@ -136,7 +122,7 @@ it('el checkout encuentra al cliente autenticado y registra el pago pendiente', 
     $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'hierro', 'ciclo_meses' => 3, 'monto_ars' => arsDe('hierro', (int) 3)], $h)->assertOk();
 
     $pago = Pago::firstOrFail();
-    expect((float) $pago->monto)->toBe(40.5)->and($pago->estado)->toBe('pendiente');
+    expect((float) $pago->monto)->toBe(\App\Support\Catalogo::precio('hierro', 3))->and($pago->estado)->toBe('pendiente');
 });
 
 it('la prueba gratis exige email verificado', function () {

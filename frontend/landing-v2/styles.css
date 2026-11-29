@@ -122,6 +122,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--em);outline-offset:
 .plan-tag{font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
 .plan-name{font:600 clamp(32px,3.6vw,56px)/1 var(--sans);letter-spacing:-1px;overflow-wrap:anywhere}
 .price{display:flex;align-items:baseline;gap:8px;font:600 56px/1 var(--sans);letter-spacing:-1px}
+.price b.tbd{font-size:clamp(28px,2.6vw,40px);line-height:1.1}
+.planes-nota{position:relative;z-index:1;margin:0;padding:14px 16px;text-align:center;font:500 12px/1.5 var(--mono);color:var(--fog);border-top:1px solid var(--edge)}
 .price small{font:400 14px/1.5 var(--mono);letter-spacing:0;color:var(--fog)}
 .specs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .spec{border-left:2px solid var(--edge);padding:4px 0 4px 12px;min-width:0}

@@ -39,10 +39,9 @@ return [
 
     'ceo_email' => env('CEO_EMAIL', 'rodasmaximo51@gmail.com'),
 
-    // Funciones premium (Mine AI, gestor de archivos): plan Oro o superior.
-    'planes_premium' => ['oro', 'diamante', 'netherite', 'ghost-warrior'],
 
-    // Mercado Pago: MP_MODO decide el cobro (lo define el dueño). prueba exige un token TEST-, productivas uno APP_USR-.
+    // Mercado Pago: MP_MODO decide el cobro (lo define el dueño). prueba exige un token de una cuenta de prueba y productivas
+    // uno de una cuenta real: se verifica con GET /users/me (el prefijo TEST-/APP_USR- no lo distingue).
     'mercadopago' => [
         'modo' => env('MP_MODO', 'prueba'),
         'access_token' => env('MP_ACCESS_TOKEN'),
@@ -82,10 +81,18 @@ return [
         'gracia_dias' => (int) env('SUSCRIPCION_GRACIA_DIAS', 3),
     ],
 
-    // Prueba gratis: una sola por cuenta, sin cobro, solo en planes de entrada.
+    // Prueba gratis: una sola por cuenta, sin cobro. Qué planes la ofrecen lo dice config/planes.php (funciones.prueba).
     'trial' => [
         'dias' => 15,
-        'planes' => ['redstone', 'hierro', 'cobre'],
+    ],
+
+    // Mine AI: servicio interno en Python (carpeta mineai/, sin puertos públicos). Laravel descuenta el crédito antes de
+    // llamarlo y lo devuelve si falla. MINEAI_INTERNAL_TOKEN es el mismo secreto que tiene el servicio (X-Internal-Token).
+    'mineai' => [
+        'url' => env('MINEAI_URL', 'http://mineai:8000'),
+        'token' => env('MINEAI_INTERNAL_TOKEN'),
+        'timeout' => max(5, (int) env('MINEAI_TIMEOUT', 60)),
+        'max_tokens_entrada' => 100000,
     ],
 
     'daemon' => [

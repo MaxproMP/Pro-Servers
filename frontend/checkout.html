@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<script src="/assets/proservers-i18n.js?v=2"></script>
+<script src="/assets/proservers-i18n.js?v=5"></script>
 <link rel="stylesheet" href="/assets/proservers-consent.css?v=2">
 <script src="/assets/proservers-consent.js?v=2" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -35,6 +35,14 @@ svg.feather{width:16px;height:16px;stroke-width:2;flex:none}
 .top nav{margin-left:auto}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;font-weight:700;font-size:14px;transition:background .2s,border-color .2s,opacity .2s;white-space:nowrap}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+/* Checkout de créditos de Mine AI (?creditos=N) */
+.cr-paqs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:14px 0}
+.cr-paq{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);background:rgba(255,255,255,.02);color:inherit;font:inherit;cursor:pointer;transition:border-color .2s,background .2s}
+.cr-paq b{font:700 15px 'JetBrains Mono',monospace}
+.cr-paq span{font:600 12.5px 'JetBrains Mono',monospace;color:#6ee7b7}
+.cr-paq:hover,.cr-paq.on{border-color:rgba(16,185,129,.55);background:rgba(16,185,129,.08)}
+.cr-cant{width:100%;min-height:46px;margin-top:6px;background:rgba(255,255,255,.03);border:1px solid var(--bd);border-radius:12px;padding:0 14px;color:inherit;font:700 16px 'JetBrains Mono',monospace;outline:none}
+.cr-cant:focus{border-color:rgba(16,185,129,.6);box-shadow:0 0 0 3px rgba(16,185,129,.14)}
 .btn-pri{color:#04120c;background:#10B981}
 .btn-pri:hover:not(:disabled){background:#34d399}
 .btn-ghost{border:1px solid var(--bd2)}
@@ -60,6 +68,11 @@ h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;font-weight:800;margin:3
 .spec dt{font-size:12px;color:var(--mu);font-weight:600}
 .spec dd{font:700 18px 'JetBrains Mono',monospace;margin-top:4px}
 .spec .node{display:block;font:500 11px 'JetBrains Mono',monospace;color:#fcd34d;margin-top:2px}
+.feats{list-style:none;display:flex;flex-wrap:wrap;gap:6px 16px;margin:14px 0 0;padding:0;font-size:13px}
+.feats li{display:flex;gap:6px;align-items:center}
+.feats li svg.feather{width:14px;height:14px;flex:none;color:#6ee7b7}
+.feats li.off{color:var(--mu)}
+.feats li.off svg.feather{color:var(--mu)}
 .cycles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(min-width:620px){.cycles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .cyc{display:grid;gap:4px;text-align:left;padding:14px;border-radius:12px;border:1px solid var(--bd);background:var(--sf2);transition:border-color .2s,background .2s;min-height:88px}
@@ -131,6 +144,7 @@ h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;font-weight:800;margin:3
       <section class="card hidden" id="trial-card">
         <h2><i data-feather="gift"></i>Prueba gratis de 15 días</h2>
         <p style="color:var(--mu)">Sin tarjeta y sin cobro. Una prueba por cuenta: se activa al instante sobre este plan y vence sola a los 15 días. Requiere el correo verificado.</p>
+        <p class="fine" id="trial-detalle"></p>
         <div class="err" id="trial-err" role="alert"></div>
         <div style="margin-top:14px"><label class="check" style="margin-top:4px"><input type="checkbox" id="acepto-trial" required><span>He leído y acepto los <a href="/legal.html#terminos">Términos y Condiciones</a> y la <a href="/legal.html#privacidad">Política de Privacidad</a></span></label></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
@@ -233,9 +247,17 @@ function pintarPlan() {
     <dl class="specs">
       <div class="spec"><dt>RAM</dt><dd>${p.ram / 1024} GB</dd>${capRam ? `<span class="node">nodo actual: hasta ${(S.cap.ram / 1024).toFixed(1)} GB</span>` : ''}</div>
       <div class="spec"><dt>vCPU</dt><dd>${p.cpu}</dd>${capCpu ? `<span class="node">nodo actual: hasta ${S.cap.cpu}</span>` : ''}</div>
-      <div class="spec"><dt>Jugadores</dt><dd>${p.players === null ? '∞' : 'hasta ' + p.players}</dd></div>
+      <div class="spec"><dt>Jugadores</dt><dd>${p.players === null ? 'Ilimitados' : 'hasta ' + p.players}</dd></div>
       <div class="spec"><dt>Disco</dt><dd>${p.disk} GB</dd></div>
-    </dl>`;
+    </dl>
+    <ul class="feats">${feat(p.consultas > 0, p.consultas > 0 ? `Mine AI: ${p.consultas.toLocaleString(window.PSI18N?.locale || 'es-AR')} créditos por mes` : 'Mine AI')}${feat(p.funciones.archivos, 'Gestor de archivos')}${feat(p.funciones.compartir, 'Compartir acceso al panel')}</ul>`;
+}
+const feat = (on, txt) => `<li class="${on ? 'on' : 'off'}"><i data-feather="${on ? 'check' : 'minus'}"></i>${txt}</li>`;
+
+/* La prueba es el mismo plan por 15 días: mismas specs, créditos y funciones; al terminar se cobra el precio del plan si sigue. */
+function pintarDetallePrueba() {
+  const p = S.plan;
+  $('trial-detalle').textContent = `Durante la prueba tenés lo mismo que el plan ${NOMBRE(p.nombre)}: ${p.ram / 1024} GB de RAM, ${p.cpu} vCPU, ${p.disk} GB de disco, ${p.consultas.toLocaleString(window.PSI18N?.locale || 'es-AR')} créditos de Mine AI y gestor de archivos. Si al terminar querés seguir, el plan cuesta ${money(quote(1))} por mes.`;
 }
 
 function pintarCiclos() {
@@ -355,10 +377,87 @@ $('btn-pay').onclick = pagar;
 $('btn-trial').onclick = activarPrueba;
 $('btn-pagar-en-vez').onclick = () => { $('trial-card').classList.add('hidden'); $('pay-section').classList.remove('hidden'); $('sum').classList.remove('hidden'); };
 
+/* ---------- Checkout de créditos de Mine AI (?creditos=N): solo créditos, sin plan ni ciclo; se paga con Mercado Pago ---------- */
+const C = { cant: 0, paquetes: [], reglas: null, tasa: 0, mp: false, plan: null };
+const numC = (n) => Number(n).toLocaleString(window.PSI18N?.locale || 'es-AR');
+/* Mismo cálculo que el servidor: un paquete, o el precio por crédito del paquete más grande que entra en la cantidad. */
+function precioC(n) {
+  const paq = C.paquetes.find(k => k.consultas === n); if (paq) return Number(paq.precio_usd);
+  const r = C.reglas;
+  if (!r || !Number.isInteger(n) || n < r.minimo || n > r.maximo || n % r.multiplo) return null;
+  let t = null; for (const x of r.tramos) if (x.desde <= n) t = x;
+  return t ? Math.round(n * t.precio_usd / t.desde * 100) / 100 : null;
+}
+function pintarCreditos() {
+  const r = C.reglas;
+  $('plan-card').innerHTML = `<h2><i data-feather="cpu"></i>Créditos de Mine AI</h2>
+    <p style="color:var(--mu)">Cada consulta a Mine AI usa 1 crédito. Los extra se usan cuando se termina el cupo del mes y vencen al terminar el período de tu plan vigente.</p>
+    <div class="cr-paqs">${C.paquetes.map(k => `<button type="button" class="cr-paq${k.consultas === C.cant ? ' on' : ''}" data-cant="${k.consultas}" aria-pressed="${k.consultas === C.cant}"><b>${numC(k.consultas)}</b><span>${money(k.precio_usd)}</span></button>`).join('')}</div>
+    ${r ? `<label class="fine" for="cr-cant" style="display:block">Cantidad personalizada</label>
+    <input class="cr-cant" id="cr-cant" type="number" inputmode="numeric" min="${r.minimo}" max="${r.maximo}" step="${r.multiplo}" value="${C.cant}">
+    <p class="fine">De ${numC(r.minimo)} a ${numC(r.maximo)} créditos, de a ${numC(r.multiplo)}. El precio se calcula solo.</p>` : ''}`;
+  feather.replace();
+  pintarResumenCreditos();
+}
+function pintarResumenCreditos() {
+  const usd = precioC(C.cant);
+  $('s-cr-cant').textContent = usd === null ? '—' : numC(C.cant);
+  $('s-cr-unit').textContent = usd === null ? '—' : 'US$ ' + (usd / C.cant).toFixed(3);
+  $('s-total').textContent = usd === null ? 'Cantidad no válida' : money(usd);
+  $('s-ars').textContent = usd === null || !(C.tasa > 0) ? '' : `${ars(Math.round(usd * C.tasa * 100) / 100)} ARS con Mercado Pago`;
+  const listo = usd !== null && C.mp && !!C.plan;
+  $('btn-pay').disabled = !listo;
+  $('pay-label').textContent = 'Ir a pagar';
+  document.querySelectorAll('.cr-paq').forEach(b => { const on = Number(b.dataset.cant) === C.cant; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+}
+async function pagarCreditos() {
+  $('pay-err').textContent = '';
+  if (sinAceptar('pay-err', $('acepto-pago'))) return;
+  const usd = precioC(C.cant); if (usd === null) return;
+  const montoArs = Math.round(usd * C.tasa * 100) / 100;
+  $('btn-pay').disabled = true; $('pay-label').textContent = 'Preparando el pago…';
+  try {
+    const d = await api('/api/checkout/creditos', { method: 'POST', body: JSON.stringify({ paquete: C.cant, monto_ars: montoArs }) });
+    location.href = d.redirect_url;
+  } catch (e) {
+    if (e.status === 409 && e.data?.monto_ars) C.tasa = Number(e.data.monto_ars) / usd; // cambió la tasa: se muestra el total nuevo
+    $('pay-err').textContent = e.message;
+    pintarResumenCreditos();
+  }
+}
+async function modoCreditos() {
+  $('title').textContent = 'Comprar créditos de Mine AI';
+  $('lead').textContent = 'Elegí cuántos créditos querés. Se pagan con Mercado Pago y se suman a tu cuenta apenas se confirma el pago.';
+  document.querySelector('.steps').classList.add('hidden');
+  $('pay-section').classList.add('hidden');
+  $('sum').querySelector('.rows').innerHTML = `<div><dt>Producto</dt><dd>Créditos de Mine AI</dd></div>
+    <div><dt>Cantidad</dt><dd id="s-cr-cant">—</dd></div><div><dt>Precio por crédito</dt><dd id="s-cr-unit">—</dd></div>`;
+  $('fine').textContent = 'ProServers no ve ni guarda los datos de tu tarjeta. Los créditos se suman cuando el pago queda confirmado.';
+  $('btn-pay').onclick = pagarCreditos;
+  $('plan-card').addEventListener('click', e => { const b = e.target.closest('.cr-paq'); if (!b) return; C.cant = Number(b.dataset.cant); const i = $('cr-cant'); if (i) i.value = C.cant; pintarResumenCreditos(); });
+  $('plan-card').addEventListener('input', e => { if (e.target.id === 'cr-cant') { C.cant = Number(e.target.value); pintarResumenCreditos(); } });
+  try {
+    const [cat, pas, me] = await Promise.all([
+      fetch('/api/plans', { headers: { Accept: 'application/json' } }).then(r => r.json()),
+      api('/api/checkout/pasarelas'),
+      api('/api/me').catch(() => null),
+    ]);
+    C.paquetes = Array.isArray(cat.paquetes_ia) ? cat.paquetes_ia : []; C.reglas = cat.creditos_personalizados || null;
+    C.tasa = Number(pas.tasa_ars) || 0; C.mp = !!pas.pasarelas?.mercadopago; C.plan = me?.plan || null;
+    const pedido = Number(q.get('creditos'));
+    C.cant = precioC(pedido) !== null ? pedido : (C.paquetes[0]?.consultas || C.reglas?.minimo || 0);
+    pintarCreditos();
+    if (!C.mp) mostrarEstado('am', 'La compra de créditos todavía no está disponible.');
+    else if (!C.plan) mostrarEstado('am', 'Necesitás un plan activo para comprar créditos.', ' <a href="/planes.html" style="color:inherit;text-decoration:underline">Ver planes</a>');
+  } catch {
+    $('plan-card').innerHTML = '<p style="color:var(--mu)">No pudimos cargar los créditos. Recargá la página.</p>';
+  }
+}
+
 /* Arranque */
 feather.replace();
 await auth.authStateReady();
-if (!auth.currentUser) { location.replace('/index.html'); } else {
+if (!auth.currentUser) { location.replace('/index.html'); } else if (q.has('creditos')) { await modoCreditos(); } else {
   try {
     const [cat, pas, ping] = await Promise.all([
       fetch('/api/plans', { headers: { Accept: 'application/json' } }).then(r => r.json()),
@@ -368,7 +467,8 @@ if (!auth.currentUser) { location.replace('/index.html'); } else {
     const p = cat.planes.find(x => x.nombre === q.get('plan'));
     // Plan inexistente o "solo a cotizar": no se compra acá, se pide presupuesto en la página de planes.
     if (!p || p.estado !== 'publicado' || !p.precios) { location.replace('/planes.html'); throw new Error('plan'); }
-    S.plan = { nombre: p.nombre, base: Number(p.precio_mensual), precios: p.precios, ram: Number(p.memoria_mb), cpu: Number(p.cpu_cores), disk: Number(p.almacenamiento_gb), players: p.max_jugadores === null ? null : Number(p.max_jugadores), prueba: !!p.prueba };
+    S.plan = { nombre: p.nombre, base: Number(p.precio_mensual), precios: p.precios, ram: Number(p.memoria_mb), cpu: Number(p.cpu_cores), disk: Number(p.almacenamiento_gb), players: p.max_jugadores === null ? null : Number(p.max_jugadores), prueba: !!p.prueba,
+      consultas: Number(p.consultas_ia) || 0, funciones: p.funciones || {} };
     S.pasarelas = pas.pasarelas || {}; S.estados = pas.estados || {}; S.tasa = pas.tasa_ars;
     if (ping?.ramTopeMb) S.cap = { ram: Number(ping.ramTopeMb), cpu: Number(ping.cpuTope) || Infinity };
     $('title').textContent = `Plan ${NOMBRE(p.nombre)}`;
@@ -377,6 +477,7 @@ if (!auth.currentUser) { location.replace('/index.html'); } else {
     if (q.get('trial') === 'true' && S.plan.prueba) {
       const st = await api('/api/trial/status').catch(() => null);
       if (st?.elegible) {
+        pintarDetallePrueba();
         $('trial-card').classList.remove('hidden'); $('pay-section').classList.add('hidden'); $('sum').classList.add('hidden');
         $('lead').textContent = 'Activá tu prueba sin tarjeta. Cuando termine, elegís si seguís con el plan.';
       } else {

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<script src="/assets/proservers-i18n.js?v=2"></script>
+<script src="/assets/proservers-i18n.js?v=5"></script>
 <link rel="stylesheet" href="/assets/proservers-consent.css?v=2">
 <script src="/assets/proservers-consent.js?v=2" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -96,6 +96,28 @@ h1 em{font-style:normal;background:linear-gradient(90deg,#34d399,#a78bfa);-webki
 .spec .node{display:block;font:500 10.5px 'JetBrains Mono',monospace;color:#fcd34d;margin-top:3px;letter-spacing:0}
 .spec.players{border-color:color-mix(in srgb,var(--c) 35%,transparent);background:color-mix(in srgb,var(--c) 7%,transparent)}
 .meta{display:flex;flex-wrap:wrap;gap:6px}
+.spec.ia{grid-column:1 / -1}
+.spec dd.tbd{font:600 14px 'Plus Jakarta Sans',system-ui,sans-serif;color:var(--mu)}
+.spec .sub{display:block;font:500 11.5px 'Plus Jakarta Sans',system-ui,sans-serif;color:var(--mu);margin-top:3px;letter-spacing:0}
+.trial-note{margin-top:-6px}
+.ia-in{display:grid;gap:18px}
+@media(min-width:900px){.ia-in{grid-template-columns:1.2fr 1fr;align-items:start}}
+.paqs{display:grid;gap:8px}
+.paq{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border:1px solid var(--bd);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.02);color:inherit;font:inherit;text-align:left;width:100%;cursor:pointer;transition:border-color .2s,background .2s}
+.paq:hover,.paq.on{border-color:color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 8%,transparent)}
+.paq b{font:700 15px 'JetBrains Mono',monospace}
+.paq span{font:600 13px 'JetBrains Mono',monospace;color:#6ee7b7;white-space:nowrap}
+.calc{display:grid;gap:8px;border:1px solid color-mix(in srgb,var(--c) 35%,transparent);border-radius:12px;padding:12px;background:color-mix(in srgb,var(--c) 6%,transparent)}
+.calc-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.calc input{flex:1 1 120px;min-width:0;min-height:42px;background:var(--sf2);border:1px solid var(--bd2);border-radius:10px;padding:0 12px;color:var(--tx);font:700 15px 'JetBrains Mono',monospace;outline:none}
+.calc input:focus{border-color:rgba(16,185,129,.6);box-shadow:0 0 0 3px rgba(16,185,129,.14)}
+.calc output{font:700 16px 'JetBrains Mono',monospace;color:#6ee7b7;white-space:nowrap}
+.calc .btn{width:100%;justify-content:center}
+.feats{list-style:none;display:grid;gap:6px;margin:0;padding:0;font-size:13px}
+.feats li{display:flex;gap:8px;align-items:center}
+.feats li svg.feather{width:14px;height:14px;flex:none}
+.feats li.on svg.feather{color:#6ee7b7}
+.feats li.off{color:var(--mu)}
 .acts{display:grid;gap:8px;margin-top:auto}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:12px;font-weight:800;font-size:13.5px;transition:.2s;width:100%}
 .btn.pri{color:#fff;background:color-mix(in srgb,var(--c) 22%,#11141c);border:1px solid color-mix(in srgb,var(--c) 55%,transparent)}
@@ -151,7 +173,7 @@ textarea.inp:focus{border-color:rgba(245,158,11,.55);box-shadow:0 0 0 3px rgba(2
       <div class="eyebrow"><span class="dot pulse"></span>Escala de rendimiento</div>
       <h1>Un plan para cada mundo.<br><em>Escalá cuando quieras.</em></h1>
       <p class="lead">Servidores aislados con RAM, CPU y almacenamiento dedicados, y un límite de jugadores claro en cada plan.</p>
-      <div class="trial-banner" id="trial-banner"><i data-feather="gift"></i><span>15 días de prueba gratis en planes de entrada · sin tarjeta</span></div>
+      <div class="trial-banner" id="trial-banner"><i data-feather="gift"></i><span>15 días de prueba gratis en el plan Redstone, con sus mismas funciones · sin tarjeta</span></div>
     </div>
     <div>
       <div class="cycle" id="cycle" role="radiogroup" aria-label="Ciclo de facturación">
@@ -168,7 +190,7 @@ textarea.inp:focus{border-color:rgba(245,158,11,.55);box-shadow:0 0 0 3px rgba(2
   <section class="bento" id="bento" aria-label="Planes">
     <div class="skel"></div><div class="skel"></div><div class="skel"></div>
   </section>
-  <p class="disclaimer" id="disclaimer"></p>
+  <p class="disclaimer" id="disclaimer"><span>Los precios están sujetos a cambios. Precios en dólares estadounidenses; se cobran en pesos al tipo de cambio del checkout.</span> <span>Las consultas de Mine AI se descuentan del cupo del dueño del servidor, también cuando las usa un miembro invitado.</span></p>
 </main>
 
 <footer data-ps-footer></footer>
@@ -203,6 +225,7 @@ const LOOK = {
   'diamante':      { title: 'Diamante',      c: '#22D3EE', tag: 'Modpacks pesados y redes en crecimiento.' },
   'netherite':     { title: 'Netherite',     c: '#A855F7', tag: 'Servidores grandes de alto rendimiento.' },
   'ghost-warrior': { title: 'Ghost Warrior', c: '#3B82F6', tag: 'El tope de la escala, sin límite de jugadores.' },
+  'enterprise':    { title: 'Enterprise',    c: '#F59E0B', tag: 'Recursos exclusivos a medida.' },
 };
 const lookOf = (p) => LOOK[p.nombre] || { title: p.nombre.replace(/[-_]/g, ' ').replace(/\b\w/g, l => l.toUpperCase()), c: '#10B981', tag: 'Plan personalizado.' };
 
@@ -211,8 +234,26 @@ const money = (n) => '$' + n.toFixed(2);
 /* Los totales de cada ciclo vienen calculados del servidor (config/planes.php): acá no hay precios ni descuentos. */
 const quote = (p, m) => { const total = Number(p.precios?.[m]); return { total, perMonth: total / m }; };
 const gb = (mb) => Number((mb / 1024).toFixed(1));
+const num = (n) => Number(n).toLocaleString(window.PSI18N?.locale || 'es-AR');
 
-let PLANS = [], months = 1, TRIAL_DIAS = 15;
+/* Specs comunes a todas las tarjetas. Un dato sin definir (null) se muestra "A medida" o "A definir". */
+function specs(p, faltante) {
+  const v = (x, fmt) => x === null || Number.isNaN(x) ? `<dd class="tbd">${faltante}</dd>` : `<dd>${fmt(x)}</dd>`;
+  return `<dl class="specs">
+      <div class="spec players"><dt><i data-feather="users"></i>Jugadores</dt>${p.players === null ? `<dd class="tbd">${p.cotizar ? faltante : 'Ilimitados'}</dd>` : `<dd>hasta ${p.players}</dd>`}</div>
+      <div class="spec"><dt><i data-feather="cpu"></i>RAM</dt>${v(p.ram, x => `${gb(x)} <small>GB</small>`)}</div>
+      <div class="spec"><dt><i data-feather="zap"></i>vCPU</dt>${v(p.cpu, x => x)}</div>
+      <div class="spec"><dt><i data-feather="hard-drive"></i>Disco</dt>${v(p.disk, x => `${x} <small>GB</small>`)}</div>
+      <div class="spec ia"><dt><i data-feather="message-circle"></i>Mine AI</dt>${v(p.consultas, x => `${num(x)} <small>créditos / mes</small><span class="sub">Alcanza para ${num(x)} consultas por mes (1 crédito por consulta).</span>`)}</div>
+    </dl>`;
+}
+/* Funciones del plan (config/planes.php): gestor de archivos, compartir el panel y prueba gratis. */
+function funciones(p) {
+  const f = p.funciones || {}, item = (on, txt) => `<li class="${on ? 'on' : 'off'}"><i data-feather="${on ? 'check' : 'minus'}"></i>${txt}</li>`;
+  return `<ul class="feats">${item(f.archivos, 'Gestor de archivos')}${item(f.compartir, 'Compartir acceso al panel')}${f.prueba ? item(true, `Prueba gratis de ${TRIAL_DIAS} días`) : ''}</ul>`;
+}
+
+let PLANS = [], PAQUETES = [], PERSONALIZADO = null, CALC_CANT = 5000, months = 1, TRIAL_DIAS = 15;
 let TRIAL = null;           // null = sin sesión (se ofrece), true/false = elegibilidad real de la cuenta
 let CAP_MB = 16384, CPU_CAP = Infinity; // capacidad real del nodo actual (/ping)
 
@@ -220,8 +261,6 @@ function card(p, i) {
   const L = lookOf(p);
   if (p.cotizar) return cardCotizar(p, L, i);
   const q = quote(p, months);
-  const ramCapped = p.ram > CAP_MB, cpuCapped = p.cpu > CPU_CAP;
-  const players = p.players === null ? '∞' : p.players;
   const trialOffer = p.prueba && TRIAL !== false;
   const wide = i >= 3 ? ' w3' : '';
   return `<article class="pc${wide}" style="--c:${L.c}">
@@ -230,34 +269,65 @@ function card(p, i) {
     </div>
     <p class="tag">${esc(L.tag)}</p>
     <div class="price"><b data-price>${money(q.perMonth)}</b><span>USD / mes</span><i>${months > 1 ? `${money(q.total)} cada ${months} meses` : ''}</i></div>
-    <dl class="specs">
-      <div class="spec players"><dt><i data-feather="users"></i>Jugadores</dt><dd>${p.players === null ? 'Ilimitados' : `hasta ${players}`}</dd></div>
-      <div class="spec"><dt><i data-feather="cpu"></i>RAM</dt><dd>${gb(p.ram)} <small>GB</small></dd></div>
-      <div class="spec"><dt><i data-feather="zap"></i>vCPU</dt><dd>${p.cpu}</dd></div>
-      <div class="spec"><dt><i data-feather="hard-drive"></i>Disco</dt><dd>${p.disk} <small>GB</small></dd></div>
-    </dl>
+    ${specs(p, 'A definir')}
+    ${funciones(p)}
     <div class="meta"><span class="chip">Playit.gg</span><span class="chip">Java + Bedrock</span></div>
     <div class="acts">
       ${trialOffer ? `<button type="button" class="btn trial" data-trial="${esc(p.nombre)}"><i data-feather="gift"></i>Probar ${TRIAL_DIAS} días gratis</button>` : ''}
       <button type="button" class="btn pri" data-buy="${esc(p.nombre)}"><i data-feather="lock"></i>Contratar ${esc(L.title)}</button>
     </div>
+    ${trialOffer ? `<p class="fine trial-note">La prueba dura ${TRIAL_DIAS} días e incluye lo mismo que este plan. Después, si querés seguir, se cobra el precio del plan.</p>` : ''}
   </article>`;
 }
 
-/* Plan "solo a cotizar": specs sin precio y el mismo pedido de presupuesto que Enterprise. */
+/* Créditos de Mine AI: cupo mensual de cada plan y paquetes extra (config/creditos.php vía /api/plans). Sin precios en el HTML. */
+function cardCreditos() {
+  const paqs = PAQUETES.map(k => `<button type="button" class="paq${k.consultas === CALC_CANT ? ' on' : ''}" data-cant="${k.consultas}" aria-pressed="${k.consultas === CALC_CANT}"><b>${num(k.consultas)} <small>créditos</small></b><span>${money(Number(k.precio_usd))} USD</span></button>`).join('');
+  return `<article class="pc full" style="--c:#10B981">
+    <div class="ia-in">
+      <div style="display:grid;gap:12px">
+        <div class="pc-h"><span class="led"></span><h2>Créditos de Mine AI</h2></div>
+        <p class="tag" style="margin:0">Cada plan trae créditos de Mine AI para diagnosticar los registros de tu servidor. Cada consulta usa 1 crédito.</p>
+        <ul class="ent-list">
+          <li><i data-feather="refresh-cw"></i>Los créditos del plan se renuevan cada mes desde el inicio de tu suscripción. Los que no usás no se acumulan.</li>
+          <li><i data-feather="plus-circle"></i>Si se te terminan, podés comprar créditos extra acá abajo o desde el panel. Los extra vencen al terminar el período de tu plan vigente.</li>
+          <li><i data-feather="user"></i>Las consultas las paga el dueño del servidor, también cuando las usa un miembro invitado.</li>
+          <li><i data-feather="rotate-ccw"></i>Si Mine AI no responde, el crédito se devuelve.</li>
+        </ul>
+      </div>
+      ${paqs ? `<div style="display:grid;gap:10px"><p class="fine">Créditos extra</p><div class="paqs">${paqs}</div>${cardCalculadora()}</div>` : ''}
+    </div>
+  </article>`;
+}
+
+/* Cantidad personalizada de créditos: el precio sale de las reglas de /api/plans (creditos_personalizados), igual que en el servidor. */
+function precioCreditos(cant) {
+  const paq = PAQUETES.find(k => k.consultas === cant); if (paq) return Number(paq.precio_usd);
+  const c = PERSONALIZADO;
+  if (!c || !Number.isInteger(cant) || cant < c.minimo || cant > c.maximo || cant % c.multiplo) return null;
+  let t = null; for (const x of c.tramos) if (x.desde <= cant) t = x;
+  return t ? Math.round(cant * t.precio_usd / t.desde * 100) / 100 : null;
+}
+function textoPrecioCalc() { const p = precioCreditos(CALC_CANT); return p === null ? 'Cantidad no válida' : `${money(p)} USD`; }
+function cardCalculadora() {
+  const c = PERSONALIZADO; if (!c) return '';
+  return `<div class="calc"><label class="fine" for="calc-cant">Cantidad personalizada</label>
+    <div class="calc-row"><input id="calc-cant" type="number" inputmode="numeric" min="${c.minimo}" max="${c.maximo}" step="${c.multiplo}" value="${CALC_CANT}" aria-describedby="calc-info"><output id="calc-precio" for="calc-cant" aria-live="polite">${textoPrecioCalc()}</output></div>
+    <p class="fine" id="calc-info">De ${num(c.minimo)} a ${num(c.maximo)} créditos, de a ${num(c.multiplo)}. El precio se calcula solo.</p>
+    <button type="button" class="btn pri" id="calc-pagar" style="--c:#10B981"${precioCreditos(CALC_CANT) === null ? ' disabled' : ''}><i data-feather="credit-card"></i>Ir a pagar</button>
+    <p class="fine">Pagás con Mercado Pago. Necesitás un plan activo; los créditos se suman a tu cuenta apenas se confirma el pago.</p></div>`;
+}
+
+/* Plan sin precio público: "Presupuesto a medida" (Ghost Warrior) o "Precio a definir" (Netherite), con botón de contacto. */
 function cardCotizar(p, L, i) {
   const wide = i >= 3 ? ' w3' : '';
   return `<article class="pc${wide}" style="--c:${L.c}">
-    <div class="pc-h"><span class="led"></span><h2>${esc(L.title)}</h2><span class="badge chip am">A medida</span></div>
+    <div class="pc-h"><span class="led"></span><h2>${esc(L.title)}</h2><span class="badge chip am">${p.presupuesto ? 'A medida' : 'Próximamente'}</span></div>
     <p class="tag">${esc(L.tag)}</p>
-    <div class="price"><b>Presupuesto a medida</b><span></span><i></i></div>
-    <dl class="specs">
-      <div class="spec players"><dt><i data-feather="users"></i>Jugadores</dt><dd>${p.players === null ? 'Ilimitados' : `hasta ${p.players}`}</dd></div>
-      <div class="spec"><dt><i data-feather="cpu"></i>RAM</dt><dd>${gb(p.ram)} <small>GB</small></dd></div>
-      <div class="spec"><dt><i data-feather="zap"></i>vCPU</dt><dd>${p.cpu}</dd></div>
-      <div class="spec"><dt><i data-feather="hard-drive"></i>Disco</dt><dd>${p.disk} <small>GB</small></dd></div>
-    </dl>
-    <div class="acts"><button type="button" class="btn amb" data-quote="${esc(p.nombre)}"><i data-feather="send"></i>Solicitar presupuesto</button></div>
+    <div class="price"><b>${p.presupuesto ? 'Presupuesto a medida' : 'Precio a definir'}</b><span></span><i></i></div>
+    ${specs(p, p.presupuesto ? 'A medida' : 'A definir')}
+    ${funciones(p)}
+    <div class="acts"><button type="button" class="btn amb" data-quote="${esc(p.nombre)}"><i data-feather="send"></i>${p.presupuesto ? 'Solicitar presupuesto' : 'Consultar'}</button></div>
   </article>`;
 }
 const ENTERPRISE = `<article class="pc full ent">
@@ -287,11 +357,10 @@ function render() {
     $('bento').innerHTML = '<div class="state"><i data-feather="inbox"></i>No hay planes publicados en este momento.</div>' + ENTERPRISE;
   } else {
     const draft = $('ent-msg')?.value || '', typing = document.activeElement?.id === 'ent-msg';
-    $('bento').innerHTML = PLANS.map(card).join('') + ENTERPRISE;
+    $('bento').innerHTML = PLANS.map(card).join('') + cardCreditos() + ENTERPRISE;
     $('ent-msg').value = draft;
     if (typing) $('ent-msg').focus();
   }
-  $('disclaimer').textContent = '';
   $('trial-banner').classList.toggle('hidden', TRIAL === false || !PLANS.some(p => p.prueba));
   feather.replace();
 }
@@ -354,9 +423,14 @@ async function loadPlans() {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
     TRIAL_DIAS = Number(d.trial_dias) || 15;
-    PLANS = d.planes.map(p => ({
-      nombre: p.nombre, precios: p.precios, cotizar: p.estado !== 'publicado', ram: Number(p.memoria_mb), cpu: Number(p.cpu_cores),
-      disk: Number(p.almacenamiento_gb), players: p.max_jugadores === null ? null : Number(p.max_jugadores), prueba: !!p.prueba,
+    PAQUETES = Array.isArray(d.paquetes_ia) ? d.paquetes_ia : [];
+    PERSONALIZADO = d.creditos_personalizados || null;
+    if (PERSONALIZADO) CALC_CANT = Math.min(PERSONALIZADO.maximo, Math.max(PERSONALIZADO.minimo, CALC_CANT));
+    const n = (x) => x === null || x === undefined ? null : Number(x);
+    // Enterprise tiene su propia tarjeta con formulario (ENTERPRISE): no se repite en la grilla.
+    PLANS = d.planes.filter(p => p.nombre !== 'enterprise').map(p => ({
+      nombre: p.nombre, precios: p.precios, cotizar: p.estado !== 'publicado', presupuesto: !!p.presupuesto, ram: n(p.memoria_mb), cpu: n(p.cpu_cores),
+      disk: n(p.almacenamiento_gb), players: n(p.max_jugadores), consultas: n(p.consultas_ia), funciones: p.funciones || {}, prueba: !!p.prueba,
     }));
     render();
     return true;
@@ -381,11 +455,33 @@ async function systemStatus() { // capacidad real del nodo (el estado visible lo
 $('cycle').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) setCycle(Number(b.dataset.m)); });
 $('bento').addEventListener('click', e => {
   if (e.target.closest('#retry')) return loadPlans();
+  const paq = e.target.closest('.paq[data-cant]');
+  if (paq) { CALC_CANT = Number(paq.dataset.cant); const i = $('calc-cant'); if (i) i.value = CALC_CANT; return pintarCalc(); }
+  if (e.target.closest('#calc-pagar')) return goCreditos();
   const t = e.target.closest('[data-trial]'), b = e.target.closest('[data-buy]'), c = e.target.closest('[data-quote]');
   if (c) return pedirPresupuesto(c.dataset.quote);
   if (t) goCheckout(t.dataset.trial, true);
   if (b) goCheckout(b.dataset.buy, false);
 });
+function pintarCalc() {
+  $('calc-precio').textContent = textoPrecioCalc();
+  $('calc-pagar').disabled = precioCreditos(CALC_CANT) === null;
+  document.querySelectorAll('.paq[data-cant]').forEach(b => { const on = Number(b.dataset.cant) === CALC_CANT; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+}
+$('bento').addEventListener('input', e => {
+  if (e.target.id !== 'calc-cant') return;
+  CALC_CANT = Number(e.target.value); pintarCalc();
+});
+/* Comprar créditos: el checkout de créditos (solo créditos, sin plan) con la cantidad elegida. */
+async function goCreditos() {
+  if (precioCreditos(CALC_CANT) === null) return;
+  await auth.authStateReady();
+  if (!auth.currentUser) {
+    toast('Iniciá sesión para continuar. Te llevamos al acceso…');
+    return setTimeout(() => location.href = '/index.html', 1400);
+  }
+  location.href = `/checkout.html?creditos=${CALC_CANT}`;
+}
 $('bento').addEventListener('submit', e => { if (e.target.id === 'ent-form') sendEnterprise(e); });
 document.querySelectorAll('[data-pending="true"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); toast('Muy pronto: estamos preparando este canal.'); }));
 

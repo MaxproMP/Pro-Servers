@@ -12,6 +12,8 @@ class Pago extends Model
 {
     protected $table = 'pagos';
 
+    protected $attributes = ['concepto' => 'plan'];
+
     protected $fillable = [
         'suscripcion_id',
         'monto',
@@ -25,6 +27,8 @@ class Pago extends Model
         'referencia_pasarela',
         'confirmado_por_id',
         'confirmado_at',
+        'concepto', // plan | creditos
+        'creditos', // consultas de Mine AI del paquete (solo concepto creditos)
     ];
 
     protected $casts = [
@@ -33,6 +37,7 @@ class Pago extends Model
         'monto_ars' => 'decimal:2',
         'vence_at' => 'datetime',
         'confirmado_at' => 'datetime',
+        'creditos' => 'integer',
     ];
 
     public function suscripcion(): BelongsTo

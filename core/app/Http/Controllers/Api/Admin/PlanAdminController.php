@@ -21,7 +21,8 @@ final class PlanAdminController extends AdminController
             return $p->toArray() + [
                 'estado' => $c['estado'] ?? 'oculto',
                 'precio_catalogo' => $venta ? round((float) $c['precio_mensual'], 2) : null,
-                'precio_anual' => $venta ? round((float) $c['precio_anual'], 2) : null,
+                'precio_anual' => Catalogo::precio($p->nombre, 12),
+                'consultas_ia' => Catalogo::cupoIa($p->nombre),
             ];
         });
 
@@ -35,9 +36,14 @@ final class PlanAdminController extends AdminController
         ], 409);
     }
 
-    /** Catálogo público: lo que no está oculto en config/planes.php. */
+    /** Catálogo público: lo que no está oculto en config/planes.php, más los paquetes de créditos extra (config/creditos.php). */
     public function publico(): JsonResponse
     {
-        return response()->json(['trial_dias' => (int) config('services.trial.dias'), 'planes' => Catalogo::publico()]);
+        return response()->json([
+            'trial_dias' => (int) config('services.trial.dias'),
+            'planes' => Catalogo::publico(),
+            'paquetes_ia' => \App\Http\Controllers\Api\MineAiController::paquetes(),
+            'creditos_personalizados' => \App\Http\Controllers\Api\MineAiController::personalizado(),
+        ]);
     }
 }

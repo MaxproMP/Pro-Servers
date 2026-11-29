@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Models\ConsultaMineai;
+use App\Services\MineAiCliente;
 use App\Models\MensajeTicket;
 use App\Models\TicketSoporte;
 use Dompdf\Dompdf;
@@ -76,16 +78,36 @@ final class TicketAdminController extends AdminController
         $serverId = $request->validate(['serverId' => 'required|string|max:120'])['serverId'];
         $t = TicketSoporte::where('estado', 'abierto')->findOrFail($id);
 
-        $r = $this->node->post('/api/admin/diagnose', ['serverId' => $serverId], 90);
+        // El staff no gasta créditos; la consulta igual se registra con sus tokens (costo real).
+        $r = $this->node->post('/api/admin/server-log', ['serverId' => $serverId], 30);
         if (!$r['ok']) {
             return response()->json($r['data'], $r['status']);
         }
+        $log = (string) ($r['data']['log'] ?? '');
+        if (trim($log) === '') {
+            return response()->json(['error' => 'El servidor todavía no generó registros.'], 422);
+        }
+        $res = app(MineAiCliente::class)->consultar($log);
+        ConsultaMineai::create([
+            'cliente_id' => $request->user()->id,
+            'ticket_id' => $t->id,
+            'servidor_id' => $serverId,
+            'origen' => 'staff',
+            'estado' => $res['ok'] ? 'completada' : 'fallida',
+            'proveedor' => $res['proveedor'] ?? null,
+            'modelo' => $res['modelo'] ?? null,
+            'tokens_entrada' => $res['tokens_entrada'] ?? null,
+            'tokens_salida' => $res['tokens_salida'] ?? null,
+        ]);
+        if (!$res['ok']) {
+            return response()->json(['error' => 'Mine AI no está disponible en este momento.'], 503);
+        }
 
-        $a = $r['data']['analysis'] ?? [];
+        $a = MineAiCliente::analisis($res['respuesta']);
         $pasos = collect((array) ($a['paso_a_paso'] ?? []))->map(fn ($p, $i) => ($i + 1) . '. ' . (is_string($p) ? $p : json_encode($p)))->implode("\n");
         $texto = trim(($a['mensaje'] ?? 'Sin conclusión.') . ($pasos ? "\n\nPasos sugeridos:\n" . $pasos : ''));
 
-        $m = $t->mensajes()->create(['remitente' => 'ai', 'mensaje' => $texto, 'log_analizado' => (string) ($r['data']['logExtract'] ?? '')]);
+        $m = $t->mensajes()->create(['remitente' => 'ai', 'mensaje' => $texto, 'log_analizado' => mb_substr($log, -2500)]);
         $this->auditar('admin.ticket_diagnose', $serverId, ['ticket_id' => $id]);
 
         return response()->json(['success' => true, 'mensaje_id' => $m->id]);

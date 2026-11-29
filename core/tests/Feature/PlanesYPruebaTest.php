@@ -30,10 +30,10 @@ beforeEach(function () {
 it('el catálogo público expone la escala v2 con jugadores máximos', function () {
     $planes = collect($this->getJson('/api/plans')->assertOk()->json('planes'))->keyBy('nombre');
 
-    expect((float) $planes['redstone']['precio_mensual'])->toBe(10.0)
+    expect((float) $planes['redstone']['precio_mensual'])->toBe(12.99)
         ->and((int) $planes['redstone']['memoria_mb'])->toBe(8192)
         ->and((int) $planes['redstone']['max_jugadores'])->toBe(4)
-        ->and((int) $planes['netherite']['max_jugadores'])->toBe(200)
+        ->and($planes['netherite']['max_jugadores'])->toBeNull() // a definir
         ->and($planes['ghost-warrior']['max_jugadores'])->toBeNull()
         ->and($planes['redstone']['prueba'])->toBeTrue()
         ->and($planes['netherite']['prueba'])->toBeFalse();
@@ -53,15 +53,20 @@ it('una cuenta nueva activa 15 días de prueba sin generar pagos', function () {
 });
 
 it('la prueba es una sola por cuenta', function () {
-    $this->postJson('/api/trial/start', ['plan_nombre' => 'hierro'], $this->h)->assertCreated();
+    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone'], $this->h)->assertCreated();
     $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone'], $this->h)->assertStatus(409);
     $this->getJson('/api/trial/status', $this->h)->assertJson(['elegible' => false]);
     expect(Suscripcion::count())->toBe(1);
 });
 
-it('solo los planes de entrada admiten prueba', function () {
-    $this->postJson('/api/trial/start', ['plan_nombre' => 'netherite'], $this->h)->assertStatus(422);
+it('la prueba gratis de 15 días es solo para Redstone', function () {
+    $this->getJson('/api/trial/status', $this->h)->assertOk()->assertJson(['planes' => ['redstone'], 'dias' => 15]);
+    foreach (['hierro', 'diamante', 'enterprise'] as $plan) { // el límite de la ruta es 5 por minuto
+        $this->postJson('/api/trial/start', ['plan_nombre' => $plan], $this->h)->assertStatus(422);
+    }
     expect(Suscripcion::count())->toBe(0);
+    $planes = collect($this->getJson('/api/plans')->json('planes'))->keyBy('nombre');
+    expect($planes->filter(fn ($p) => $p['prueba'])->keys()->all())->toBe(['redstone']);
 });
 
 it('un checkout abandonado no consume la prueba, pero una suscripción pagada sí', function () {
@@ -75,7 +80,7 @@ it('un checkout abandonado no consume la prueba, pero una suscripción pagada s�
 });
 
 it('una prueba vencida deja de contar como suscripción activa', function () {
-    $this->postJson('/api/trial/start', ['plan_nombre' => 'cobre'], $this->h)->assertCreated();
+    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone'], $this->h)->assertCreated();
     $this->travel(16)->days();
 
     expect(Cliente::firstOrFail()->suscripcionActiva)->toBeNull();

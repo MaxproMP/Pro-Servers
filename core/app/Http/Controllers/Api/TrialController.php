@@ -23,14 +23,14 @@ final class TrialController extends Controller
             'success' => true,
             'elegible' => $this->elegible($request->user()),
             'dias' => (int) config('services.trial.dias'),
-            'planes' => config('services.trial.planes'),
+            'planes' => \App\Support\Catalogo::planesConPrueba(),
         ]);
     }
 
     public function start(Request $request, AuditLogService $audit): JsonResponse
     {
         $data = $request->validate([
-            'plan_nombre' => ['required', 'string', Rule::in(config('services.trial.planes'))],
+            'plan_nombre' => ['required', 'string', Rule::in(\App\Support\Catalogo::planesConPrueba())],
         ]);
 
         // Anti-abuso: la prueba exige email verificado por Firebase.

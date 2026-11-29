@@ -44,6 +44,14 @@ final class ActivadorPagos
             }
             $p->update(['estado' => 'reembolsado']);
 
+            // Paquete de consultas: se quitan los créditos que queden de ese paquete; el plan no se toca.
+            if ($p->concepto === 'creditos') {
+                app(CreditosMineAi::class)->quitarExtra($p);
+                $pago->refresh();
+
+                return true;
+            }
+
             $s = Suscripcion::whereKey($p->suscripcion_id)->lockForUpdate()->first();
             if ($s) {
                 // Queda marcada "pendiente de congelar" hasta que el demonio confirme (abajo o en suscripciones:vencer).
@@ -164,7 +172,8 @@ final class ActivadorPagos
      */
     public function completar(Pago $pago, ?string $medio = null, bool $permitirVencido = false, ?int $confirmadoPor = null): bool
     {
-        $activado = DB::transaction(function () use ($pago, $medio, $permitirVencido, $confirmadoPor): bool {
+        $esCredito = false;
+        $activado = DB::transaction(function () use ($pago, $medio, $permitirVencido, $confirmadoPor, &$esCredito): bool {
             $p = Pago::whereKey($pago->getKey())->lockForUpdate()->firstOrFail();
             if ($p->estado === 'completado') {
                 return false;
@@ -187,11 +196,21 @@ final class ActivadorPagos
                 'medio_pago' => $medio ?: $p->medio_pago,
                 ...($confirmadoPor !== null ? ['confirmado_por_id' => $confirmadoPor, 'confirmado_at' => now()] : []),
             ]);
+            // Paquete de consultas de Mine AI: suma créditos extra en la misma transacción; no activa ni renueva el plan.
+            if ($p->concepto === 'creditos') {
+                app(CreditosMineAi::class)->acreditarExtra($p);
+                $esCredito = true;
+
+                return true;
+            }
             $this->activarSuscripcion($p->suscripcion);
 
             return true;
         });
 
+        if ($activado && $esCredito) {
+            return true;
+        }
         if ($activado) {
             $s = $pago->suscripcion()->with(['cliente', 'plan'])->first();
             $this->aplicarLimites($s);

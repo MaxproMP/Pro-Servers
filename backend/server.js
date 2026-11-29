@@ -7,10 +7,9 @@ const os = require('os');
 const path = require('path');
 const dns = require('dns').promises;
 const net = require('net');
-const { secretoValido, puedeOperar, accesoPremium, crearLimitador, vistaCompartida } = require('./lib/acceso');
+const { secretoValido, puedeOperar, accesoArchivos, crearLimitador, vistaCompartida, servidoresPropios } = require('./lib/acceso');
 const permisos = require('./lib/permisos');
 const { crearAutorizacion } = require('./lib/autorizacion');
-const mineAi = require('./lib/mineai');
 const ajustes = require('./lib/ajustes');
 const { aplicarCongelado, getServerEnv, validarPedidoDeploy, SLUG_RE } = require('./lib/despliegue');
 const archivos = require('./lib/archivos');
@@ -132,6 +131,7 @@ const soloDesdeLaravel = (req, res, next) => {
     req.uid = req.user.uid;
     req.rol = String(req.headers['x-staff-role'] || 'usuario');
     req.planCliente = String(req.headers['x-plan'] || '');
+    req.funciones = String(req.headers['x-funciones'] || ''); // funciones del plan según config/planes.php (Laravel)
     // Invitados de la cuenta y sus permisos: salen de SQL Server vía Laravel y solo se aceptan con la firma de Laravel.
     req.accesos = permisos.decodificarAccesos(req.headers['x-accesos']);
     if (req.body && typeof req.body === 'object') delete req.body.uid;
@@ -158,13 +158,13 @@ const baseArchivos = (req) => path.join(SERVERS_DIR, req.serverId);
 const { sinPermiso, exigirPropiedad, soloDueno, exigirPermiso, permitirArchivo, negarCambioDeSoftware } = crearAutorizacion({ ubicarServidor, puedeOperar, archivos, permisos, baseArchivos });
 app.use('/api/server', exigirPropiedad, exigirPermiso);
 
-// Gestor de archivos y Mine AI: plan Oro o superior (o staff), validado acá y en Laravel.
-const exigirPremium = (req, res, next) => accesoPremium(req.planCliente, req.rol)
+// Gestor de archivos: plan con la función "archivos" (todos los planes con precio) o staff, validado acá y en Laravel.
+const exigirArchivos = (req, res, next) => accesoArchivos(req.funciones, req.rol)
     ? next()
-    : res.status(403).json({ success: false, error: 'Disponible desde el Plan Oro.' });
+    : res.status(403).json({ success: false, error: 'El gestor de archivos necesita un plan activo.' });
 
-// === GESTOR DE ARCHIVOS (plan Oro+): jaula en servers/<serverId>/, validada por lib/archivos ===
-app.use('/api/files', verificarTokenFirebase, soloDesdeLaravel, limitarTasa, exigirPropiedad, exigirPermiso, exigirPremium);
+// === GESTOR DE ARCHIVOS: jaula en servers/<serverId>/, validada por lib/archivos ===
+app.use('/api/files', verificarTokenFirebase, soloDesdeLaravel, limitarTasa, exigirPropiedad, exigirPermiso, exigirArchivos);
 const conArchivos = (fn) => async (req, res) => {
     try {
         await fn(req, res);
@@ -551,19 +551,17 @@ app.post('/api/admin/global-broadcast', verificarCerebro, async (req, res) => {
     res.json({ success: true, sockets: io.engine.clientsCount, discord });
 });
 
-// Diagnóstico Mine AI para soporte: devuelve el análisis y el extracto de log analizado.
-app.post('/api/admin/diagnose', verificarCerebro, async (req, res) => {
-    const { serverId } = req.body;
-    if (!serverId) return res.status(400).json({ error: 'Falta serverId' });
+// Log reciente de un servidor, para Mine AI. Solo Laravel (firma): Laravel ya autorizó al usuario, descuenta el crédito y
+// llama al servicio Python (mineai/). El demonio no habla con ningún proveedor de IA.
+app.post('/api/admin/server-log', verificarCerebro, async (req, res) => {
+    const serverId = String(req.body?.serverId || '');
+    if (!/^[a-z0-9-]{1,64}$/.test(serverId)) return res.status(400).json({ error: 'serverId inválido' });
     try {
         const buf = await docker.getContainer(`mc-${serverId}`).logs({ stdout: true, stderr: true, tail: 200 });
-        const logText = buf.toString('utf8').slice(-30000);
-        const r = await mineAi.diagnosticar(logText);
-        if (!r.ok) return res.status(r.status).json({ error: r.error });
-        res.json({ success: true, analysis: r.analysis, logExtract: logText.slice(-2500) });
+        res.json({ success: true, log: buf.toString('utf8').slice(-30000) });
     } catch (e) {
-        if (e.statusCode === 404) return res.status(404).json({ error: 'container_not_found', message: 'El contenedor no existe.' });
-        res.status(500).json({ error: 'Error analizando el log: ' + e.message });
+        if (e.statusCode === 404) return res.status(404).json({ error: 'container_not_found', message: 'El servidor no existe. Volvé a desplegarlo.' });
+        res.status(500).json({ error: 'No se pudo leer el registro: ' + e.message });
     }
 });
 
@@ -1047,30 +1045,6 @@ app.post('/api/server/settings', async (req, res) => {
     }
 });
 
-// --- Mine AI: diagnóstico técnico del log del servidor ---
-app.post('/api/server/mine-ai', exigirPremium, async (req, res) => {
-    const { serverId } = req;
-
-    try {
-        const container = docker.getContainer(`mc-${serverId}`);
-        const logBuffer = await container.logs({ stdout: true, stderr: true, tail: 200 });
-        const logText = logBuffer.toString('utf8').slice(-30000);
-        if (!logText.trim()) return res.json({ success: true, analysis: { mensaje: 'El servidor todavía no generó registros. Encendelo y volvé a analizar.', paso_a_paso: [] } });
-
-        const r = await mineAi.diagnosticar(logText, { idioma: mineAi.idiomaValido(req.body?.lang) });
-        if (!r.ok) return res.status(r.status).json({ success: false, error: r.error });
-        const analysis = r.analysis;
-        void registrarAuditoria('mine-ai.diagnosis.completed', req.user.uid, serverId, {
-            hay_que_borrar: Boolean(analysis.hay_que_borrar),
-            archivo_a_borrar: analysis.archivo_a_borrar || null,
-        });
-        return res.json({ success: true, analysis });
-    } catch (error) {
-        if (error.statusCode === 404) return res.status(404).json({ success: false, error: 'El contenedor no existe. Volvé a desplegar el servidor.' });
-        return res.status(500).json({ success: false, error: 'Error analizando el log: ' + error.message });
-    }
-});
-
 // --- CurseForge API Proxy (Corregido y blindado contra errores de formato) ---
 app.get('/api/curseforge/search', async (req, res) => {
     try {
@@ -1221,6 +1195,10 @@ app.get('/api/internal/dueno', verificarCerebro, (req, res) => {
     const hit = ubicarServidor(String(req.query.serverId || ''));
     if (!hit) return res.status(404).json({ error: 'Servidor no encontrado.' });
     res.json({ uid: hit.uid, nombre: hit.srv.ownerName || null });
+});
+// Cuántos servidores tiene la cuenta como dueña: con 0 y un plan pago, el panel muestra "Preparando tu servidor".
+app.get('/api/internal/servidores-propios', verificarCerebro, (req, res) => {
+    res.json({ cantidad: servidoresPropios(loadDB(), String(req.query.uid || '')) });
 });
 // El acceso de una cuenta cambió o se quitó: se cortan ya sus consolas en vivo de ese servidor.
 app.post('/api/internal/acceso-cambiado', verificarCerebro, (req, res) => {

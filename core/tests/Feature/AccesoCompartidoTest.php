@@ -50,7 +50,11 @@ beforeEach(function () {
 /** Crea la cuenta (si no existe) y devuelve las cabeceras de su sesión. tokenFirebase() cambia la identidad de TODAS las peticiones siguientes. */
 function acComo(string $uid, string $rol = 'usuario'): array
 {
-    Cliente::firstOrCreate(['firebase_uid' => $uid], ['email' => "$uid@test.com", 'username' => $uid, 'nombre' => $uid, 'password' => 'x', 'role' => $rol, 'plan_activo' => 'ninguno']);
+    $c = Cliente::firstOrCreate(['firebase_uid' => $uid], ['email' => "$uid@test.com", 'username' => $uid, 'nombre' => $uid, 'password' => 'x', 'role' => $rol, 'plan_activo' => 'ninguno']);
+    // Compartir el panel exige un plan con la función "compartir" (Hierro en adelante): el dueño de estos tests tiene Hierro.
+    if ($uid === 'uid-dueno' && $c->wasRecentlyCreated) {
+        conPlan($uid, 'hierro');
+    }
 
     return tokenFirebase($uid, "$uid@test.com");
 }
@@ -89,7 +93,7 @@ function acAcciones(): array
         'detener' => ['detener', 'POST', '/api/server/stop', $s],
         'reiniciar (detener)' => ['detener', 'POST', '/api/server/restart', $s],
         'consola' => ['consola', 'POST', '/api/server/command', $s + ['command' => 'list']],
-        'registro (Mine AI)' => ['registro', 'POST', '/api/server/mine-ai', $s],
+        // registro (Mine AI) ya no se reenvía al demonio: lo prueba MineAiCreditosTest.
         'jugadores' => ['jugadores', 'GET', '/api/server/players', $s],
         'opciones (ver)' => ['opciones', 'GET', '/api/server/settings', $s],
         'opciones (guardar)' => ['opciones', 'POST', '/api/server/settings', $s + ['maxPlayers' => 10]],
@@ -287,12 +291,27 @@ it('mover entre categorías exige el permiso de origen y el de destino', functio
     $this->postJson('/api/files/rename', ['serverId' => AC_SRV, 'from' => 'a.txt', 'to' => 'plugins/a.txt'], $h)->assertForbidden();
 });
 
-it('sin plan Oro los archivos siguen cerrados aunque tenga el permiso', function () {
+it('sin plan los archivos siguen cerrados aunque tenga el permiso; Mine AI usa el cupo del dueño', function () {
     acDarAcceso('uid-inv', ['archivos', 'registro']);
     $h = acComo('uid-inv');
 
-    $this->getJson('/api/files/list?serverId='.AC_SRV.'&path=config', $h)->assertForbidden()->assertJsonPath('error', 'Disponible desde el Plan Oro.');
-    $this->postJson('/api/server/mine-ai', ['serverId' => AC_SRV], $h)->assertForbidden();
+    $this->getJson('/api/files/list?serverId='.AC_SRV.'&path=config', $h)->assertForbidden()->assertJsonPath('error', 'El gestor de archivos necesita un plan activo.');
+    // El demonio simulado no devuelve log: el crédito del dueño se descuenta y se devuelve, y no se llama a la IA.
+    $this->postJson('/api/server/mine-ai', ['serverId' => AC_SRV], $h)->assertOk()->assertJsonPath('saldo.cupo_mensual', 300);
+});
+
+it('con Redstone no se puede compartir el panel; desde Hierro sí', function () {
+    acComo('uid-amigo');
+    $h = acComo('uid-chico');
+    $this->duenos['srv-chico'] = 'uid-chico';
+    conPlan('uid-chico', 'redstone');
+
+    $this->postJson('/api/server/members/add', ['serverId' => 'srv-chico', 'usuario' => 'uid-amigo'], $h)
+        ->assertForbidden()->assertJsonPath('codigo', 'plan_sin_compartir');
+    expect(AccesoCompartido::count())->toBe(0);
+
+    $h = acComo('uid-dueno'); // Hierro
+    $this->postJson('/api/server/members/add', ['serverId' => AC_SRV, 'usuario' => 'uid-amigo'], $h)->assertCreated();
 });
 
 it('ceo y admin siguen operando cualquier servidor sin ser invitados', function (string $rol) {

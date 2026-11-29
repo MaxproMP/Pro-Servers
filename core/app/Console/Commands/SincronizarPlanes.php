@@ -23,6 +23,10 @@ final class SincronizarPlanes extends Command
         $errores = 0;
         foreach (array_keys((array) config('planes')) as $nombre) {
             $c = Catalogo::plan((string) $nombre);
+            // Un plan a cotizar sin specs (Enterprise) no tiene fila: nadie se suscribe a él desde el checkout.
+            if ($c !== null && $c['estado'] === 'solo_cotizar' && ($c['memoria_mb'] ?? null) === null) {
+                continue;
+            }
             if ($c === null || (int) ($c['memoria_mb'] ?? 0) <= 0 || (int) ($c['cpu_cores'] ?? 0) <= 0 || (int) ($c['almacenamiento_gb'] ?? 0) <= 0
                 || ($c['estado'] === 'publicado' && ! Catalogo::comprable((string) $nombre))) {
                 $this->error("{$nombre}: datos inválidos en config/planes.php (estado, specs o precio).");

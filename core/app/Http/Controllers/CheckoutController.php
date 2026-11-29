@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Api\MineAiController;
 use App\Models\Pago;
 use App\Models\Plan;
 use App\Models\Suscripcion;
@@ -162,6 +163,68 @@ class CheckoutController extends Controller
             'uala' => $this->crearUala($cliente, $plan, $ciclo, $monto, $montoArs),
             default => $this->crearMercadoPago($mp, $cliente, $plan, $ciclo, $monto, $montoArs), // mercadopago, tarjeta y transferencia_mp
         };
+    }
+
+    /**
+     * Compra de consultas de Mine AI (un paquete o una cantidad personalizada, config/creditos.php) con Checkout Pro de Mercado Pago.
+     * El pago queda atado a la suscripción vigente (pagos -> suscripciones, 3FN) con concepto "creditos"; lo acredita
+     * ActivadorPagos::completar al llegar el webhook verificado, una sola vez. Bloqueado mientras PAGOS_ACTIVOS=false.
+     */
+    public function comprarCreditos(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            // Cantidad de créditos: un paquete o una cantidad personalizada (mínimo, máximo y múltiplo de config/creditos.php).
+            'paquete' => ['required', 'integer', function (string $campo, mixed $valor, \Closure $falla) {
+                if (MineAiController::precioCreditos((int) $valor) === null) {
+                    $falla('Esa cantidad de consultas no se vende.');
+                }
+            }],
+            'monto_ars' => ['required', 'numeric', 'gt:0', 'max:999999999'],
+        ]);
+        if (! (self::pasarelasActivas()['mercadopago'] ?? false)) {
+            return response()->json(['success' => false, 'error' => 'La compra de consultas todavía no está disponible.'], 503);
+        }
+        try {
+            $mp = app(MercadoPagoService::class);
+        } catch (ConfiguracionMercadoPagoException $e) {
+            Log::error('MP: configuración de cobro inválida', ['motivo' => $e->getMessage()]);
+
+            return response()->json(['success' => false, 'error' => 'Error de configuración del cobro. Avisá a soporte.'], 500);
+        }
+        $cliente = $request->user();
+        $suscripcion = Suscripcion::where('cliente_id', $cliente->id)->vigentes()->latest('id')->first();
+        if (! $suscripcion) {
+            return response()->json(['success' => false, 'codigo' => 'plan_requerido', 'error' => 'Necesitás un plan activo para comprar consultas.'], 402);
+        }
+        $consultas = (int) $data['paquete'];
+        $monto = (float) MineAiController::precioCreditos($consultas);
+        $montoArs = (float) Cobro::montoArs($monto);
+        if (! Cobro::mismoMonto($montoArs, (float) $data['monto_ars'])) {
+            return response()->json(['success' => false, 'error' => 'El monto en pesos cambió. Revisá el nuevo total y confirmá de nuevo.', 'monto_ars' => $montoArs], 409);
+        }
+
+        $transaccionId = 'CRE-'.Str::upper(Str::random(16));
+        $pago = Pago::create([
+            'suscripcion_id' => $suscripcion->id,
+            'concepto' => 'creditos',
+            'creditos' => $consultas,
+            'monto' => $monto,
+            'monto_ars' => $montoArs,
+            'pasarela_pago' => 'mercadopago',
+            'medio_pago' => 'no_definido',
+            'transaccion_id' => $transaccionId,
+            'estado' => 'pendiente',
+        ]);
+        try {
+            $redirect = $mp->crearPreferenciaCreditos($consultas, $monto, $transaccionId, $cliente->email);
+        } catch (\Throwable $e) {
+            Log::warning('MP: no se pudo crear la preferencia de créditos', ['pago' => $pago->id, 'error' => $e->getMessage()]);
+            $pago->update(['estado' => 'fallido']);
+
+            return response()->json(['success' => false, 'error' => 'La pasarela no respondió. Probá de nuevo en unos minutos.'], 502);
+        }
+
+        return response()->json(['success' => true, 'redirect_url' => $redirect, 'transaccion_id' => $transaccionId, 'monto_usd' => $monto, 'monto_ars' => $montoArs]);
     }
 
     /** Suscripción y pago "pendiente" en una transacción. */
