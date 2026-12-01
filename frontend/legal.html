@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<script src="/assets/proservers-i18n.js?v=5"></script>
+<script src="/assets/proservers-i18n.js?v=8"></script>
 <link rel="stylesheet" href="/assets/proservers-consent.css?v=2">
 <script src="/assets/proservers-consent.js?v=2" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -30,7 +30,7 @@ a{color:inherit}
 .btn-ghost:hover{border-color:rgba(255,255,255,.32)}
 .btn-am{background:#F59E0B;color:#1a1003}
 .btn-am:hover{background:#fbbf24}
-.layout{display:grid;gap:40px;padding:40px 0 72px}
+.layout{display:grid;gap:40px;padding-top:40px;padding-bottom:72px} /* sin pisar el margen lateral de .wrap */
 @media(min-width:960px){.layout{grid-template-columns:240px minmax(0,1fr)}}
 .toc{display:grid;gap:4px;align-content:start;font-size:14px}
 @media(min-width:960px){.toc{position:sticky;top:96px}}
@@ -71,7 +71,7 @@ html:not([lang^="es"]) .legal-trad{display:block;margin:14px 0 0;padding:12px 14
 
   <article class="doc">
     <h1>Términos de servicio, privacidad y licencia</h1>
-    <p class="meta">Documento Legal Maestro · Versión 1.1 · Última actualización: 28 de noviembre de 2026 · professional-servers.com.ar</p>
+    <p class="meta">Documento Legal Maestro · Versión 1.2 · Última actualización: 1 de diciembre de 2026 · professional-servers.com.ar</p>
     <p class="legal-trad" role="note">Esta versión es una traducción de cortesía. Ante cualquier diferencia o duda de interpretación, prevalece la versión original en español.</p>
     <p>El presente documento constituye un acuerdo legal y vinculante entre el usuario (en adelante, el "Cliente") y ProServers (en adelante, la "Plataforma" o el "Servicio"). Al registrarse, acceder o utilizar nuestro servicio, el Cliente acepta la totalidad de las cláusulas aquí expuestas.</p>
 
@@ -108,7 +108,7 @@ html:not([lang^="es"]) .legal-trad{display:block;margin:14px 0 0;padding:12px 14
       <ul>
         <li><b>Los precios están sujetos a cambios.</b> Se expresan en dólares estadounidenses (USD) y se cobran en pesos al tipo de cambio informado en el checkout. Los cambios de precio se avisan con anticipación por el panel de control o por correo electrónico.</li>
         <li>Cada plan incluye un cupo mensual de consultas a Mine AI que se renueva cada mes desde la fecha de inicio de la suscripción. Las consultas del cupo que no se usan no se acumulan para el mes siguiente.</li>
-        <li>Se pueden comprar paquetes de consultas extra, que se usan cuando se termina el cupo del mes. <b>Los créditos extra vencen al finalizar el período del plan vigente, incluso si la cuenta se cancela. Los créditos mensuales del plan se renuevan cada mes.</b></li>
+        <li>Se pueden comprar consultas extra en paquetes de 100, 500 o 1.000 (US$ 2, US$ 9 y US$ 16) o en una cantidad personalizada de 100 a 100.000, en múltiplos de 100. En una cantidad personalizada, cada consulta cuesta lo mismo que en el paquete más grande que entra en esa cantidad: US$ 0,02 desde 100, US$ 0,018 desde 500 y US$ 0,016 desde 1.000 (por ejemplo, 5.000 consultas cuestan US$ 80). Los precios están en dólares y se cobran en pesos al tipo de cambio del checkout. Las consultas extra se usan cuando se termina el cupo del mes. <b>Los créditos extra vencen al finalizar el período del plan vigente, incluso si la cuenta se cancela. Los créditos mensuales del plan se renuevan cada mes.</b></li>
         <li>Si la suscripción se cancela o vence antes de terminar su período, los créditos extra vencen en esa misma fecha. Al cambiar de plan, los créditos extra vigentes se mantienen hasta el fin del período en curso y después vencen; el cupo mensual pasa a ser el del plan nuevo.</li>
         <li>Cada consulta descuenta un crédito de la cuenta dueña del servidor, también cuando la hace un miembro invitado.</li>
         <li>Si Mine AI no responde o falla al procesar la consulta, el crédito descontado se devuelve.</li>

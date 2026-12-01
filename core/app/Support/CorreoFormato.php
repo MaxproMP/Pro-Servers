@@ -54,6 +54,20 @@ final class CorreoFormato
         return Idioma::t(':nav en :so', [':nav' => $nav, ':so' => $so]);
     }
 
+    /** Número con los separadores del idioma: 15.390,00 (es) · 15,390.00 (en, zh). */
+    public static function numero(float $n, int $decimales = 0): string
+    {
+        return Idioma::actual() === 'es' ? number_format($n, $decimales, ',', '.') : number_format($n, $decimales, '.', ',');
+    }
+
+    /** Fecha corta del día en Argentina: 29/11/2026 (es) · Nov 29, 2026 (en) · 2026/11/29 (zh). */
+    public static function fechaCorta(\DateTimeInterface $d): string
+    {
+        $formato = ['es' => 'd/m/Y', 'en' => 'M j, Y', 'zh' => 'Y/m/d'][Idioma::actual()];
+
+        return \Carbon\Carbon::instance($d)->timezone('America/Argentina/Buenos_Aires')->locale(Idioma::actual())->translatedFormat($formato);
+    }
+
     public static function fecha(?\DateTimeInterface $d = null): string
     {
         $l = Idioma::actual();

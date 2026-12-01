@@ -13,16 +13,25 @@
     </tr>
     <tr>
       <td valign="top" style="border:1px solid #0f3c2c;padding:12px 14px;font-size:13px;line-height:1.6;color:#cfe3d9;">
-        <strong style="color:#e8f5ef;">{{ $plan ?? '—' }}</strong> · {{ I::t('Alojamiento para servidores de Minecraft') }}{{ ! empty($periodo) ? ' · '.$periodo : '' }}
+        <strong style="color:#e8f5ef;">{{ $plan ?? '—' }}</strong>@if (empty($creditos)) · {{ I::t('Alojamiento para servidores de Minecraft') }}{{ ! empty($periodo) ? ' · '.$periodo : '' }}@endif
         @if (! empty($incluye))
-          <br><br>📦 <strong style="color:#e8f5ef;">{{ I::t('Tu plan incluye (activo):') }}</strong><br>
+          <br><br><strong style="color:#e8f5ef;">{{ empty($creditos) ? I::t('📦 Tu plan incluye (activo):') : I::t('📦 Tu compra incluye:') }}</strong><br>
           @foreach ($incluye as $linea)• {{ $linea }}<br>@endforeach
         @endif
+        @if (! empty($nota))
+          <br><span style="font-size:12px;color:#9fb8ac;">{{ $nota }}</span>
+        @endif
       </td>
-      <td align="center" valign="top" style="border:1px solid #0f3c2c;padding:12px 14px;font-size:13px;color:#cfe3d9;">{{ $periodo ?? '1' }}</td>
+      <td align="center" valign="top" style="border:1px solid #0f3c2c;padding:12px 14px;font-size:13px;color:#cfe3d9;">{{ $cantidad ?? $periodo ?? '1' }}</td>
       <td align="right" valign="top" style="border:1px solid #0f3c2c;padding:12px 14px;font-size:13px;color:#cfe3d9;">{{ $precio ?? '—' }}</td>
     </tr>
     <tr bgcolor="#10241c" style="background-color:#10241c;"><td colspan="2" style="border:1px solid #0f3c2c;border-top:2px solid #34d399;padding:12px 14px;font-size:13px;font-weight:700;color:#e8f5ef;">{{ I::t('TOTAL PAGADO') }}</td><td align="right" style="border:1px solid #0f3c2c;border-top:2px solid #34d399;padding:12px 14px;font-size:14px;font-weight:700;color:#34d399;">{{ $precio ?? '—' }}</td></tr>
+    @if (! empty($precioArs))
+    <tr><td colspan="2" style="border:1px solid #0f3c2c;padding:10px 14px;font-size:13px;font-weight:700;color:#e8f5ef;">{{ I::t('TOTAL EN ARS') }}</td><td align="right" style="border:1px solid #0f3c2c;padding:10px 14px;font-size:13px;font-weight:700;color:#e8f5ef;">{{ $precioArs }}</td></tr>
+    @if (! empty($tasaArs) && ! empty($fechaTasa))
+    <tr><td colspan="3" style="border:1px solid #0f3c2c;padding:8px 14px;font-size:12px;color:#9fb8ac;">{{ I::t('Tipo de cambio aplicado: 1 USD = :tasa ARS (:fecha)', [':tasa' => $tasaArs, ':fecha' => $fechaTasa]) }}</td></tr>
+    @endif
+    @endif
     @if (! empty($ultimos4))
     <tr><td colspan="3" style="border:1px solid #0f3c2c;padding:10px 14px;font-size:12px;color:#9fb8ac;">{{ I::t('💳 Facturado a la tarjeta terminada en **** :n', [':n' => $ultimos4]) }}</td></tr>
     @endif

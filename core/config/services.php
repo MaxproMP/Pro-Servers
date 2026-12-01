@@ -39,6 +39,14 @@ return [
 
     'ceo_email' => env('CEO_EMAIL', 'rodasmaximo51@gmail.com'),
 
+    // Pedidos de presupuesto (Ghost Warrior, Enterprise, Netherite): además del ticket, aviso por correo a esta dirección.
+    // Vacía = solo el ticket (se registra un aviso en el log).
+    'presupuestos' => ['correo' => env('PRESUPUESTOS_CORREO')],
+
+    // Aviso de cada venta confirmada (plan o créditos) al canal de ventas de Discord. La URL del webhook es secreta:
+    // solo en el .env, nunca en logs ni en el repo. Vacía = sin aviso.
+    'discord' => ['ventas_webhook' => env('DISCORD_VENTAS_WEBHOOK_URL')],
+
 
     // Mercado Pago: MP_MODO decide el cobro (lo define el dueño). prueba exige un token de una cuenta de prueba y productivas
     // uno de una cuenta real: se verifica con GET /users/me (el prefijo TEST-/APP_USR- no lo distingue).

@@ -65,6 +65,7 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
 
     // Soporte (lado cliente)
     Route::post('/support/chat', [SupportController::class, 'chat'])->middleware('throttle:sensible');
+    Route::post('/presupuesto', [SupportController::class, 'presupuesto'])->middleware('throttle:sensible');
     Route::get('/support/messages', [SupportController::class, 'messages']);
     Route::post('/tickets/{id}/calificacion', [SupportController::class, 'calificar'])->whereNumber('id')->middleware('throttle:sensible');
 
