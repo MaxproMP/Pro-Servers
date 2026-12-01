@@ -31,9 +31,9 @@
   "Terms of service, privacy and license",
   "服务条款、隐私政策与许可协议"
  ],
- "Documento Legal Maestro · Versión 1.1 · Última actualización: 28 de noviembre de 2026 · professional-servers.com.ar": [
-  "Master Legal Document · Version 1.1 · Last updated: November 28, 2026 · professional-servers.com.ar",
-  "法律主文件 · 1.1 版 · 最后更新：2026 年 11 月 28 日 · professional-servers.com.ar"
+ "Documento Legal Maestro · Versión 1.2 · Última actualización: 1 de diciembre de 2026 · professional-servers.com.ar": [
+  "Master Legal Document · Version 1.2 · Last updated: December 1, 2026 · professional-servers.com.ar",
+  "法律主文件 · 1.2 版 · 最后更新：2026 年 12 月 1 日 · professional-servers.com.ar"
  ],
  "Esta versión es una traducción de cortesía. Ante cualquier diferencia o duda de interpretación, prevalece la versión original en español.": [
   "This version is a courtesy translation. In case of any difference or doubt about interpretation, the original Spanish version prevails.",
@@ -319,9 +319,9 @@
   "If Mine AI does not respond or fails to process the query, the deducted credit is refunded.",
   "如果 Mine AI 无响应或处理查询失败，已扣除的额度会退还。"
  ],
- "Se pueden comprar paquetes de consultas extra, que se usan cuando se termina el cupo del mes.": [
-  "Extra query packs can be purchased; they are used once the monthly allowance runs out.",
-  "可以购买额外查询包，在每月额度用完后使用。"
+ "Se pueden comprar consultas extra en paquetes de 100, 500 o 1.000 (US$ 2, US$ 9 y US$ 16) o en una cantidad personalizada de 100 a 100.000, en múltiplos de 100. En una cantidad personalizada, cada consulta cuesta lo mismo que en el paquete más grande que entra en esa cantidad: US$ 0,02 desde 100, US$ 0,018 desde 500 y US$ 0,016 desde 1.000 (por ejemplo, 5.000 consultas cuestan US$ 80). Los precios están en dólares y se cobran en pesos al tipo de cambio del checkout. Las consultas extra se usan cuando se termina el cupo del mes.": [
+  "Extra queries can be purchased in packs of 100, 500 or 1,000 (US$ 2, US$ 9 and US$ 16) or in a custom amount from 100 to 100,000, in multiples of 100. For a custom amount, each query costs the same as in the largest pack that fits in that amount: US$ 0.02 from 100, US$ 0.018 from 500 and US$ 0.016 from 1,000 (for example, 5,000 queries cost US$ 80). Prices are in US dollars and are charged in pesos at the checkout exchange rate. Extra queries are used once the monthly allowance runs out.",
+  "可以按 100、500 或 1,000 次的查询包（US$ 2、US$ 9 和 US$ 16）购买额外查询，也可以自定义数量，范围为 100 至 100,000 次，且须为 100 的倍数。自定义数量时，每次查询的价格与该数量可容纳的最大查询包相同：100 次起 US$ 0.02，500 次起 US$ 0.018，1,000 次起 US$ 0.016（例如，5,000 次查询为 US$ 80）。价格以美元计，结账时按汇率以比索收取。额外查询在每月额度用完后使用。"
  ],
  "Los créditos extra vencen al finalizar el período del plan vigente, incluso si la cuenta se cancela. Los créditos mensuales del plan se renuevan cada mes.": [
   "Extra credits expire at the end of the current plan period, even if the account is cancelled. The plan's monthly credits renew every month.",

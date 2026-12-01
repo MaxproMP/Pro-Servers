@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<script src="/assets/proservers-i18n.js?v=5"></script>
+<script src="/assets/proservers-i18n.js?v=7"></script>
 <link rel="stylesheet" href="/assets/proservers-consent.css?v=2">
 <script src="/assets/proservers-consent.js?v=2" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -386,7 +386,9 @@ async function goCheckout(plan, trial) {
 }
 
 /* "Solicitar presupuesto" de un plan a cotizar: usa el formulario de Enterprise con el plan ya indicado. */
+let PLAN_PRESUPUESTO = 'enterprise'; // plan del pedido: el botón "Solicitar presupuesto" de cada tarjeta lo cambia
 function pedirPresupuesto(nombre) {
+  PLAN_PRESUPUESTO = nombre;
   const plan = lookOf({ nombre }).title, msg = $('ent-msg');
   if (!msg.value.trim()) msg.value = `Quiero un presupuesto para el plan ${plan}. `;
   msg.closest('.ent').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -401,10 +403,11 @@ async function sendEnterprise(e) {
   $('ent-send').disabled = true;
   $('ent-status').textContent = 'Enviando…';
   try {
-    const r = await fetch('/api/support/chat', {
+    // Queda en el ticket del cliente y le llega por correo al equipo (PRESUPUESTOS_CORREO).
+    const r = await fetch('/api/presupuesto', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + await auth.currentUser.getIdToken() },
-      body: JSON.stringify({ message: `[Enterprise] Solicitud de presupuesto a medida\n\n${msg}` }),
+      body: JSON.stringify({ plan: PLAN_PRESUPUESTO, mensaje: msg }),
     });
     const d = await r.json().catch(() => null);
     if (!r.ok || !d?.success) throw new Error(d?.message || d?.error || 'HTTP ' + r.status);

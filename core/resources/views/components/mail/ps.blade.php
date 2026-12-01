@@ -1,5 +1,5 @@
 @use('App\Support\Idioma', 'I')
-@props(['titulo', 'previa' => '', 'nombre' => null, 'pie' => 'general'])
+@props(['titulo', 'previa' => '', 'nombre' => null, 'pie' => 'general', 'seguridad' => true])
 @php($base = rtrim((string) config('services.public_url', 'https://www.professional-servers.com.ar'), '/'))
 @php($img = 'https://www.professional-servers.com.ar/email-assets')
 @php($fondo = $img.'/fondo-deepslate-16x9.jpg')
@@ -26,7 +26,7 @@
 <!-- Fondo deepslate 16:9 en mosaico (600px), respaldo #0b1013 -->
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#0b1013" background="{{ $fondo }}" style="background-color:#0b1013;background-image:url('{{ $fondo }}');background-size:600px auto;background-repeat:repeat;">
 <tr><td align="center" style="padding:28px 12px;">
-  <table role="presentation" class="ps-card" width="600" cellspacing="0" cellpadding="0" border="0" bgcolor="#0a0d0c" style="width:600px;max-width:600px;background-color:#0a0d0c;background-color:rgba(6,8,7,0.82);border:1px solid #0f3c2c;border:1px solid rgba(16,185,129,0.25);border-radius:16px;">
+  <table role="presentation" class="ps-card" width="600" cellspacing="0" cellpadding="0" border="0" bgcolor="#0a0d0c" style="width:100%;max-width:600px;background-color:#0a0d0c;background-color:rgba(6,8,7,0.82);border:1px solid #0f3c2c;border:1px solid rgba(16,185,129,0.25);border-radius:16px;">
     <tr><td align="center" style="padding:32px 32px 8px;">
       <img src="{{ $img }}/logo-ps.png" width="120" height="120" alt="Professional Servers" style="display:block;border:0;width:120px;height:120px;">
     </td></tr>
@@ -41,11 +41,13 @@
     <tr><td class="ps-pad" style="padding:14px 40px 0;font-size:15px;line-height:1.65;color:#cfe3d9;">
       {{ $slot }}
     </td></tr>
+    @if($seguridad) {{-- avisos internos (pedido de presupuesto) no llevan la línea de seguridad --}}
     <tr><td class="ps-pad" style="padding:26px 40px 0;font-size:13px;line-height:1.6;color:#9fb8ac;border-top:0;">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td style="border-top:1px solid #0f3c2c;padding-top:18px;font-size:13px;line-height:1.6;color:#9fb8ac;">
         {{ I::t('🔒 Si no fuiste vos, respondé este correo de inmediato.') }}
       </td></tr></table>
     </td></tr>
+    @endif
     <tr><td class="ps-pad" style="padding:20px 24px 28px;">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
         <td class="ps-side" width="{{ $pie === 'pago' ? 120 : 124 }}" align="center" valign="middle">

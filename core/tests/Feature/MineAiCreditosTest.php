@@ -502,3 +502,68 @@ it('reembolsar un paquete quita los créditos que queden de él y deja el plan c
     expect($pago->fresh()->estado)->toBe('reembolsado')->and(maSaldo($this->c)['extra'])->toBe(30)
         ->and($sub->fresh()->estado)->toBe('activa');
 });
+
+// ---------- Comprobante de la compra de créditos ----------
+
+it('la compra de créditos envía su comprobante una sola vez, con el texto de créditos, la factura y los montos del pago', function () {
+    \Illuminate\Support\Facades\Mail::fake();
+    $sub = maPlan($this->c, 'redstone');
+    $mp = fakeMp();
+    $mp->shouldReceive('crearPreferenciaCreditos')->once()->andReturn('https://sandbox.mp.test/creditos');
+    $this->postJson('/api/checkout/creditos', ['paquete' => 500, 'monto_ars' => 9000], $this->h)->assertOk();
+    $pago = Pago::sole();
+    expect((float) $pago->tasa_ars)->toBe(1000.0);
+
+    mpPago($mp, '6060', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => 9000.0]);
+    maNotificarMp('6060')->assertOk();
+    maNotificarMp('6060')->assertOk(); // aviso repetido: no se manda otro
+
+    $pago->refresh();
+    $vence = \App\Support\Idioma::con('es', fn () => \App\Support\CorreoFormato::fecha($sub->fecha_vencimiento));
+    \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\PaymentReceiptMail::class, 1);
+    \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\PaymentReceiptMail::class, function (\App\Mail\PaymentReceiptMail $m) use ($pago, $vence) {
+        $html = $m->render();
+
+        return $m->hasTo('ia@gmail.com') && $m->creditos
+            && $m->factura === '#PS-'.str_pad((string) $pago->id, 6, '0', STR_PAD_LEFT)
+            && $m->plan === 'Créditos extra de Mine AI · 500 consultas' && $m->cantidad === '500 consultas'
+            && $m->precio === '$9.00 USD' && $m->precioArs === 'ARS 9.000,00' && $m->tasaArs === '1.000,00'
+            && $m->incluye === ['500 consultas extra de Mine AI', 'Vencen el '.$vence.' (fin del período de tu plan)']
+            && str_contains($html, '📦 Tu compra incluye:') && str_contains($html, 'Vencen al terminar el período, aunque cancelés.')
+            && str_contains($html, 'Ir al panel de control') && str_contains($html, 'TOTAL EN ARS')
+            && str_contains($html, 'Tipo de cambio aplicado: 1 USD = 1.000,00 ARS')
+            && ! str_contains($html, 'Alojamiento para servidores') && ! str_contains($html, 'Tu plan incluye');
+    });
+});
+
+it('si el correo del comprobante de créditos falla, los créditos quedan acreditados una sola vez, el error se registra y no se reintenta', function () {
+    $sub = maPlan($this->c, 'redstone');
+    $pago = Pago::create(['suscripcion_id' => $sub->id, 'concepto' => 'creditos', 'creditos' => 500, 'monto' => 9, 'monto_ars' => 9000, 'tasa_ars' => 1000,
+        'pasarela_pago' => 'mercadopago', 'medio_pago' => 'no_definido', 'transaccion_id' => 'CRE-MAIL', 'estado' => 'pendiente']);
+    \Illuminate\Support\Facades\Mail::shouldReceive('to')->once()->andThrow(new RuntimeException('smtp caído'));
+    \Illuminate\Support\Facades\Log::spy();
+    $act = app(\App\Services\ActivadorPagos::class);
+
+    expect($act->completar($pago))->toBeTrue()->and($act->completar($pago))->toBeFalse();
+
+    expect($pago->fresh()->estado)->toBe('completado')->and(maSaldo($this->c)['extra'])->toBe(500)->and(CreditoExtra::count())->toBe(1);
+    \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')
+        ->with('No se pudo enviar el comprobante de pago', Mockery::on(fn ($c) => $c['pago'] === $pago->id && $c['error'] === 'smtp caído'))->once();
+});
+
+it('al acreditarse créditos extra se avisa la venta a Discord una sola vez, con el vencimiento del período del plan', function () {
+    config(['services.discord.ventas_webhook' => 'https://discord.test/api/webhooks/9/x']);
+    \Illuminate\Support\Facades\Mail::fake();
+    $sub = maPlan($this->c, 'redstone');
+    $pago = Pago::create(['suscripcion_id' => $sub->id, 'concepto' => 'creditos', 'creditos' => 500, 'monto' => 9, 'monto_ars' => 9000, 'tasa_ars' => 1000,
+        'pasarela_pago' => 'mercadopago', 'medio_pago' => 'tarjeta', 'transaccion_id' => 'CRE-DISC', 'estado' => 'pendiente']);
+    $act = app(\App\Services\ActivadorPagos::class);
+
+    expect($act->completar($pago))->toBeTrue()->and($act->completar($pago))->toBeFalse();
+
+    $avisos = Http::recorded(fn (HttpRequest $r) => str_starts_with($r->url(), 'https://discord.test/'))->values();
+    expect($avisos)->toHaveCount(1);
+    $vence = \App\Support\Idioma::con('es', fn () => \App\Support\CorreoFormato::fecha($sub->fecha_vencimiento));
+    expect($avisos[0][0]['content'])->toContain('Nueva venta** · Créditos')->toContain('Créditos extra de Mine AI · 500 consultas')
+        ->toContain('US$ 9.00 · ARS 9.000,00')->toContain('**Vence:** '.$vence)->toContain('PS-'.str_pad((string) $this->c->id, 6, '0', STR_PAD_LEFT));
+});

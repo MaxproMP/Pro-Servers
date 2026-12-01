@@ -586,3 +586,124 @@ it('si falla el descongelado al volver a pagar, queda marcado para que el schedu
     expect($pago->suscripcion->fresh()->descongelar_pendiente_desde)->toBeNull();
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/api/admin/freeze') && $r['freeze'] === false && $r['motivo'] === 'reembolso');
 });
+
+// ---------- Comprobante: USD, total en ARS y tipo de cambio ----------
+
+it('el comprobante del plan muestra el precio en USD, el total en ARS y la tasa guardada al crear el pago, sin texto de créditos', function () {
+    Mail::fake();
+    $pago = iniciarMp(3);
+    expect((float) $pago->tasa_ars)->toBe(1000.0); // la tasa (MP_TASA_ARS) queda guardada en el pago
+    mpPago($this->mp, '557', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => arsDe('oro', 3)]);
+    Http::fake(['*' => Http::response(['success' => true])]);
+
+    notificarMp('557')->assertOk();
+
+    $pago->refresh();
+    Mail::assertSent(PaymentReceiptMail::class, 1);
+    Mail::assertSent(PaymentReceiptMail::class, function (PaymentReceiptMail $m) use ($pago) {
+        $html = $m->render();
+
+        return ! $m->creditos
+            && $m->factura === '#PS-'.str_pad((string) $pago->id, 6, '0', STR_PAD_LEFT)
+            && $m->precio === '$'.number_format((float) $pago->monto, 2, '.', '').' USD'
+            && $m->precioArs === 'ARS '.number_format((float) $pago->monto_ars, 2, ',', '.')
+            && $m->tasaArs === '1.000,00'
+            && $m->fechaTasa === $pago->created_at->timezone('America/Argentina/Buenos_Aires')->format('d/m/Y')
+            && str_contains($html, 'Alojamiento para servidores de Minecraft') && str_contains($html, '📦 Tu plan incluye (activo):')
+            && str_contains($html, 'TOTAL EN ARS') && str_contains($html, 'Tipo de cambio aplicado: 1 USD = 1.000,00 ARS ('.$m->fechaTasa.')')
+            && ! str_contains($html, 'Créditos extra') && ! str_contains($html, 'Tu compra incluye');
+    });
+});
+
+it('un pago sin tasa guardada muestra el total en ARS sin inventar el tipo de cambio', function () {
+    Mail::fake();
+    $pago = iniciarMp(3);
+    $pago->update(['tasa_ars' => null]); // pedido anterior a la columna
+    mpPago($this->mp, '558', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => arsDe('oro', 3)]);
+    Http::fake(['*' => Http::response(['success' => true])]);
+
+    notificarMp('558')->assertOk();
+
+    Mail::assertSent(PaymentReceiptMail::class, function (PaymentReceiptMail $m) {
+        $html = $m->render();
+
+        return $m->precioArs !== null && $m->tasaArs === null && str_contains($html, 'TOTAL EN ARS') && ! str_contains($html, 'Tipo de cambio');
+    });
+});
+
+it('si el correo del comprobante falla, el plan queda activado, el error se registra y no se reintenta', function () {
+    $pago = iniciarMp(3);
+    mpPago($this->mp, '559', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => arsDe('oro', 3)]);
+    Http::fake(['*' => Http::response(['success' => true])]);
+    Mail::shouldReceive('to')->once()->andThrow(new RuntimeException('smtp caído'));
+    \Illuminate\Support\Facades\Log::spy();
+
+    notificarMp('559')->assertOk();
+    notificarMp('559')->assertOk(); // el aviso repetido no vuelve a intentar el correo (Mail::to una sola vez)
+
+    expect($pago->fresh()->estado)->toBe('completado')->and($pago->suscripcion->fresh()->estado)->toBe('activa');
+    \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')
+        ->with('No se pudo enviar el comprobante de pago', Mockery::on(fn ($c) => $c['pago'] === $pago->id && $c['error'] === 'smtp caído'))->once();
+});
+
+// ---------- Aviso de venta a Discord (webhook simulado) ----------
+
+const WEBHOOK_VENTAS = 'https://discord.test/api/webhooks/123/secreto-del-webhook';
+
+it('al confirmarse un plan se avisa la venta a Discord una sola vez, con compra, cuenta, montos y vencimiento', function () {
+    config(['services.discord.ventas_webhook' => WEBHOOK_VENTAS]);
+    Mail::fake();
+    $pago = iniciarMp(3);
+    mpPago($this->mp, '560', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => arsDe('oro', 3)]);
+    Http::fake(['discord.test/*' => Http::response(null, 204), '*' => Http::response(['success' => true])]);
+
+    notificarMp('560')->assertOk();
+    notificarMp('560')->assertOk(); // aviso repetido de MP: no se vuelve a avisar
+
+    $pago->refresh();
+    $avisos = Http::recorded(fn ($r) => str_starts_with($r->url(), 'https://discord.test/'))->values();
+    expect($avisos)->toHaveCount(1);
+    $texto = $avisos[0][0]['content'];
+    $vence = \App\Support\Idioma::con('es', fn () => \App\Support\CorreoFormato::fecha($pago->suscripcion->fecha_vencimiento));
+    expect($texto)->toContain('Nueva venta** · Plan')->toContain('Plan Oro · 3 meses')
+        ->toContain('PS-'.str_pad((string) $pago->suscripcion->cliente_id, 6, '0', STR_PAD_LEFT))
+        ->toContain('US$ '.number_format((float) $pago->monto, 2, '.', ''))->toContain('ARS '.number_format((float) $pago->monto_ars, 2, ',', '.'))
+        ->toContain('**Vence:** '.$vence)->toContain('#PS-'.str_pad((string) $pago->id, 6, '0', STR_PAD_LEFT))
+        ->and($avisos[0][0]['allowed_mentions'])->toBe(['parse' => []]);
+});
+
+it('sin webhook configurado no se avisa nada y el pago se activa igual', function () {
+    config(['services.discord.ventas_webhook' => null]);
+    Mail::fake();
+    $pago = iniciarMp(3);
+    mpPago($this->mp, '561', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => arsDe('oro', 3)]);
+    Http::fake(['*' => Http::response(['success' => true])]);
+
+    notificarMp('561')->assertOk();
+
+    expect($pago->fresh()->estado)->toBe('completado')
+        ->and(Http::recorded(fn ($r) => str_contains($r->url(), 'discord')))->toHaveCount(0);
+});
+
+it('si Discord falla el pago queda activado, se registra el error sin la URL secreta y no se reintenta', function (string $modo) {
+    config(['services.discord.ventas_webhook' => WEBHOOK_VENTAS]);
+    Mail::fake();
+    \Illuminate\Support\Facades\Log::spy();
+    $pago = iniciarMp(3);
+    mpPago($this->mp, '562', ['external_reference' => $pago->transaccion_id, 'transaction_amount' => arsDe('oro', 3)]);
+    Http::fake([
+        'discord.test/*' => $modo === 'caido'
+            ? fn () => throw new \Illuminate\Http\Client\ConnectionException('cURL error 7: Failed to connect for '.WEBHOOK_VENTAS)
+            : Http::response(['message' => 'Unknown Webhook'], 404),
+        '*' => Http::response(['success' => true]),
+    ]);
+
+    notificarMp('562')->assertOk();
+    notificarMp('562')->assertOk();
+
+    expect($pago->fresh()->estado)->toBe('completado')->and($pago->suscripcion->fresh()->estado)->toBe('activa')
+        // un pedido que tira excepción de conexión no queda en recorded(): ahí el único intento lo prueba el log (una sola vez)
+        ->and(Http::recorded(fn ($r) => str_starts_with($r->url(), 'https://discord.test/')))->toHaveCount($modo === 'caido' ? 0 : 1);
+    \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->with('No se pudo enviar el aviso de venta a Discord',
+        Mockery::on(fn ($c) => $c['pago'] === $pago->id && ! str_contains(json_encode($c), 'secreto-del-webhook')))->once();
+})->with(['caido', 'rechazado']);

@@ -112,3 +112,19 @@ it('la factura PDF traduce etiquetas, medio y estado', function () {
     expect($render('es'))->toContain('Importe total')->toContain('Comprobante de pago')->toContain('COMPLETADO')->toContain('Tarjeta');
     expect($render('en'))->toContain('Total amount')->toContain('Payment receipt')->toContain('COMPLETED')->toContain('Card')->not->toContain('Importe total');
 });
+
+it('el comprobante en inglés y chino traduce "Tu plan incluye" y el texto de créditos, tipo de cambio y total en ARS', function () {
+    $plan = fn (string $l) => (new PaymentReceiptMail('Ana', '#PS-000123', '1', 'Card', 'Plan Oro', '$15.00 USD', null, '1 month', ['8 GB of RAM'],
+        precioArs: 'ARS 15,000.00', tasaArs: '1,000.00', fechaTasa: 'Nov 29, 2026'))->locale($l)->render();
+    $cred = fn (string $l) => (new PaymentReceiptMail('Ana', '#PS-000124', '1', 'Card', 'x', '$9.00 USD', incluye: ['x'], creditos: true, cantidad: '500',
+        nota: 'n'))->locale($l)->render();
+
+    expect($plan('en'))->toContain('📦 Your plan includes (active):')->toContain('TOTAL IN ARS')->toContain('Exchange rate applied: 1 USD = 1,000.00 ARS (Nov 29, 2026)')
+        ->not->toContain('Tu plan incluye')->not->toContain('Tipo de cambio')
+        ->and($plan('zh'))->toContain('📦 您的套餐包含（已生效）：')->toContain('阿根廷比索合计')->not->toContain('Tu plan incluye')
+        ->and($cred('en'))->toContain('📦 Your purchase includes:')->not->toContain('Tu compra incluye')->not->toContain('Minecraft server hosting')
+        ->and($cred('zh'))->toContain('📦 您的购买包含：');
+    expect(Idioma::con('en', fn () => [Idioma::t('Créditos extra de Mine AI · :n consultas', [':n' => '500']), Idioma::t('Vencen el :fecha (fin del período de tu plan)', [':fecha' => 'x']),
+        Idioma::t('Los créditos extra se usan cuando se agota el cupo mensual del plan. Vencen al terminar el período, aunque cancelés.')]))
+        ->toBe(['Extra Mine AI credits · 500 queries', "Expire on x (end of your plan's period)", "Extra credits are used once your plan's monthly allowance runs out. They expire at the end of the period, even if you cancel."]);
+});

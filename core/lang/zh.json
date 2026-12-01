@@ -126,5 +126,13 @@
  "Reembolsado": "已退款",
  "Importe total": "总金额",
  "Registro manual": "手动登记",
- "Documento generado por ProServers el :fecha. Este comprobante respalda el movimiento registrado en el libro contable.": "本文件由 ProServers 于 :fecha 生成。此收据用于证明会计账簿中记录的该笔交易。"
+ "Documento generado por ProServers el :fecha. Este comprobante respalda el movimiento registrado en el libro contable.": "本文件由 ProServers 于 :fecha 生成。此收据用于证明会计账簿中记录的该笔交易。",
+ "📦 Tu compra incluye:": "📦 您的购买包含：",
+ "Créditos extra de Mine AI · :n consultas": "Mine AI 额外额度 · :n 次查询",
+ ":n consultas": ":n 次查询",
+ ":n consultas extra de Mine AI": ":n 次 Mine AI 额外查询",
+ "Vencen el :fecha (fin del período de tu plan)": "到期时间：:fecha（套餐当前周期结束时）",
+ "Los créditos extra se usan cuando se agota el cupo mensual del plan. Vencen al terminar el período, aunque cancelés.": "额外额度会在套餐每月额度用完后使用。即使您取消，它们也会在当前周期结束时到期。",
+ "TOTAL EN ARS": "阿根廷比索合计",
+ "Tipo de cambio aplicado: 1 USD = :tasa ARS (:fecha)": "适用汇率：1 USD = :tasa ARS（:fecha）"
 }

@@ -210,6 +210,7 @@ class CheckoutController extends Controller
             'creditos' => $consultas,
             'monto' => $monto,
             'monto_ars' => $montoArs,
+            'tasa_ars' => Cobro::tasa(),
             'pasarela_pago' => 'mercadopago',
             'medio_pago' => 'no_definido',
             'transaccion_id' => $transaccionId,
@@ -233,7 +234,10 @@ class CheckoutController extends Controller
         return DB::transaction(function () use ($cliente, $plan, $ciclo, $monto, $pago) {
             $suscripcion = Suscripcion::create(['cliente_id' => $cliente->id, 'plan_id' => $plan->id, 'ciclo_meses' => $ciclo, 'estado' => 'pendiente']);
 
-            return [$suscripcion, Pago::create($pago + ['suscripcion_id' => $suscripcion->id, 'monto' => $monto, 'estado' => 'pendiente'])];
+            // Con monto en pesos se guarda la tasa con la que se calculó, para el comprobante.
+            $tasa = isset($pago['monto_ars']) ? ['tasa_ars' => Cobro::tasa()] : [];
+
+            return [$suscripcion, Pago::create($pago + $tasa + ['suscripcion_id' => $suscripcion->id, 'monto' => $monto, 'estado' => 'pendiente'])];
         });
     }
 

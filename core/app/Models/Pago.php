@@ -23,6 +23,7 @@ class Pago extends Model
         'estado',
         'fecha_transaccion',
         'monto_ars',
+        'tasa_ars', // pesos por dólar fijados al crear el pago (comprobante)
         'vence_at',
         'referencia_pasarela',
         'confirmado_por_id',
@@ -35,6 +36,7 @@ class Pago extends Model
         'monto' => 'decimal:2',
         'fecha_transaccion' => 'datetime',
         'monto_ars' => 'decimal:2',
+        'tasa_ars' => 'decimal:4',
         'vence_at' => 'datetime',
         'confirmado_at' => 'datetime',
         'creditos' => 'integer',

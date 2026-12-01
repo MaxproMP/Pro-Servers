@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\PresupuestoMail;
 use App\Models\Cliente;
 use App\Models\MensajeTicket;
 use App\Models\TicketSoporte;
@@ -12,6 +13,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
@@ -75,6 +78,39 @@ class SupportController extends Controller
             'success' => true,
             'reply' => 'Mensaje enviado al equipo de soporte. Un administrador te responderá a la brevedad.',
         ]);
+    }
+
+    /**
+     * POST /api/presupuesto: pedido de presupuesto a medida. Queda en el ticket del cliente (como hasta ahora) y avisa por
+     * correo a services.presupuestos.correo. Si el correo falla o no está configurado, el pedido igual queda en el ticket.
+     */
+    public function presupuesto(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            // Cualquier plan del catálogo (Ghost Warrior, Enterprise, Netherite o el que pase a "solo cotizar").
+            'plan' => ['required', 'string', Rule::in(array_keys((array) config('planes')))],
+            'mensaje' => ['required', 'string', 'min:10', 'max:2000'],
+        ]);
+        $cliente = Auth::user();
+        $plan = (string) (config("planes.{$data['plan']}.titulo") ?: $data['plan']);
+        $this->ticketAbierto($cliente)->mensajes()->create([
+            'remitente' => 'user',
+            'mensaje' => "[Presupuesto · {$plan}] Solicitud de presupuesto a medida\n\n{$data['mensaje']}",
+        ]);
+
+        $destino = trim((string) config('services.presupuestos.correo'));
+        if ($destino === '') {
+            Log::warning('Pedido de presupuesto sin correo de destino (PRESUPUESTOS_CORREO)', ['cliente' => $cliente->id]);
+        } else {
+            try {
+                Mail::to($destino)->locale('es')->send(new PresupuestoMail($plan, $data['mensaje'], (int) $cliente->id,
+                    (string) ($cliente->username ?: '—'), (string) $cliente->email));
+            } catch (\Throwable $e) {
+                Log::warning('No se pudo enviar el aviso de presupuesto', ['cliente' => $cliente->id, 'error' => $e->getMessage()]);
+            }
+        }
+
+        return response()->json(['success' => true]);
     }
 
     /** La columna nueva puede faltar hasta correr la migración al desplegar: sin ella el soporte sigue andando. */
