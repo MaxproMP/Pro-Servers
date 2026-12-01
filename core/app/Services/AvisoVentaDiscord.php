@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\Cliente;
 use App\Models\CreditoExtra;
 use App\Models\Pago;
 use App\Models\Suscripcion;
@@ -13,12 +14,32 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Aviso de venta al canal de ventas de Discord por webhook (services.discord.ventas_webhook = DISCORD_VENTAS_WEBHOOK_URL).
- * Sin URL no hace nada. Un fallo nunca afecta al pago: solo se registra, sin la URL (es secreta) y sin reintentos.
+ * Avisos al canal de ventas de Discord por webhook (services.discord.ventas_webhook = DISCORD_VENTAS_WEBHOOK_URL):
+ * cada venta confirmada y cada pedido de presupuesto. Sin URL no hace nada. Un fallo nunca afecta al pago ni al pedido:
+ * solo se registra, sin la URL (es secreta) y sin reintentos.
  */
 final class AvisoVentaDiscord
 {
     public function avisar(Pago $pago): void
+    {
+        $this->enviar(self::mensaje($pago), 'No se pudo enviar el aviso de venta a Discord', ['pago' => $pago->id]);
+    }
+
+    /** Pedido de presupuesto (Ghost Warrior, Enterprise, Netherite): mismo canal, con plan, cuenta, ticket y mensaje. */
+    public function presupuesto(Cliente $cliente, string $plan, string $mensaje, ?int $ticketId = null): void
+    {
+        $texto = implode("\n", [
+            '📝 **Pedido de presupuesto** · '.$plan,
+            '**Cuenta:** PS-'.str_pad((string) $cliente->id, 6, '0', STR_PAD_LEFT).' · @'.($cliente->username ?: '—'),
+            '**Ticket:** '.($ticketId ? '#'.$ticketId : '—').' · se responde desde el ticket o por correo',
+            '**Mensaje:**',
+            // Citado línea por línea y recortado (Discord acepta hasta 2000 caracteres por mensaje).
+            '> '.str_replace("\n", "\n> ", mb_substr(trim($mensaje), 0, 1500)),
+        ]);
+        $this->enviar($texto, 'No se pudo enviar el aviso de presupuesto a Discord', ['cliente' => $cliente->id]);
+    }
+
+    private function enviar(string $contenido, string $errorLog, array $contexto): void
     {
         $url = trim((string) config('services.discord.ventas_webhook'));
         if ($url === '') {
@@ -27,16 +48,16 @@ final class AvisoVentaDiscord
         try {
             $r = Http::timeout(8)->acceptJson()->post($url, [
                 'username' => 'ProServers · Ventas',
-                'content' => self::mensaje($pago),
+                'content' => $contenido,
                 'allowed_mentions' => ['parse' => []], // nunca menciona a nadie aunque el texto traiga @
             ]);
             if (! $r->successful()) {
-                Log::warning('No se pudo enviar el aviso de venta a Discord', ['pago' => $pago->id, 'status' => $r->status()]);
+                Log::warning($errorLog, $contexto + ['status' => $r->status()]);
             }
         } catch (\Throwable $e) {
             // El mensaje de la excepción puede traer la URL: se la tapa antes de registrarlo.
             $error = preg_replace('#https?://\S*/api/webhooks/\S+#i', '[webhook]', str_replace($url, '[webhook]', $e->getMessage()));
-            Log::warning('No se pudo enviar el aviso de venta a Discord', ['pago' => $pago->id, 'error' => $error]);
+            Log::warning($errorLog, $contexto + ['error' => $error]);
         }
     }
 

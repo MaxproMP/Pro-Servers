@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<script src="/assets/proservers-i18n.js?v=7"></script>
+<script src="/assets/proservers-i18n.js?v=8"></script>
 <link rel="stylesheet" href="/assets/proservers-consent.css?v=2">
 <script src="/assets/proservers-consent.js?v=2" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -140,6 +140,8 @@ h1 em{font-style:normal;background:linear-gradient(90deg,#34d399,#a78bfa);-webki
 .ent-big{font:700 34px 'Plus Jakarta Sans',sans-serif;color:#fcd34d;letter-spacing:-.03em}
 .ent-form{display:grid;gap:10px;padding:16px;border:1px solid var(--bd);border-radius:14px;background:rgba(5,6,9,.55)}
 textarea.inp{width:100%;min-height:110px;resize:vertical;background:var(--sf2);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;color:var(--tx);font:500 14px/1.5 'Plus Jakarta Sans',sans-serif;outline:none;transition:.2s}
+select.inp{width:100%;background:var(--sf2);border:1px solid var(--bd);border-radius:12px;padding:10px 14px;color:var(--tx);font:500 14px/1.5 'Plus Jakarta Sans',sans-serif;outline:none;transition:.2s}
+select.inp:focus{border-color:rgba(245,158,11,.55);box-shadow:0 0 0 3px rgba(245,158,11,.12)}
 textarea.inp:focus{border-color:rgba(245,158,11,.55);box-shadow:0 0 0 3px rgba(245,158,11,.12)}
 .fine{font-size:11.5px;color:var(--mu)}
 .disclaimer{font-size:12px;color:var(--mu);max-width:80ch;margin:-40px 0 56px}
@@ -330,7 +332,7 @@ function cardCotizar(p, L, i) {
     <div class="acts"><button type="button" class="btn amb" data-quote="${esc(p.nombre)}"><i data-feather="send"></i>${p.presupuesto ? 'Solicitar presupuesto' : 'Consultar'}</button></div>
   </article>`;
 }
-const ENTERPRISE = `<article class="pc full ent">
+const ENTERPRISE = () => `<article class="pc full ent">
   <div class="ent-in">
     <div style="display:grid;gap:14px">
       <div class="pc-h"><span class="led"></span><h2>Enterprise</h2><span class="badge chip am">A medida</span></div>
@@ -344,6 +346,8 @@ const ENTERPRISE = `<article class="pc full ent">
       </ul>
     </div>
     <form class="ent-form" id="ent-form">
+      <label class="fine" for="ent-plan">Plan a cotizar</label>
+      <select class="inp" id="ent-plan">${opcionesPresupuesto()}</select>
       <label class="fine" for="ent-msg">Contanos qué necesitás: jugadores, modpacks, cantidad de servidores, plazos.</label>
       <textarea class="inp" id="ent-msg" maxlength="1800" placeholder="Ej: red de 3 servidores Paper para ~300 jugadores, con un modpack Forge aparte…"></textarea>
       <button type="submit" class="btn amb" id="ent-send"><i data-feather="send"></i>Solicitar presupuesto</button>
@@ -354,11 +358,12 @@ const ENTERPRISE = `<article class="pc full ent">
 
 function render() {
   if (!PLANS.length) {
-    $('bento').innerHTML = '<div class="state"><i data-feather="inbox"></i>No hay planes publicados en este momento.</div>' + ENTERPRISE;
+    $('bento').innerHTML = '<div class="state"><i data-feather="inbox"></i>No hay planes publicados en este momento.</div>' + ENTERPRISE();
   } else {
-    const draft = $('ent-msg')?.value || '', typing = document.activeElement?.id === 'ent-msg';
-    $('bento').innerHTML = PLANS.map(card).join('') + cardCreditos() + ENTERPRISE;
+    const draft = $('ent-msg')?.value || '', typing = document.activeElement?.id === 'ent-msg', elegido = $('ent-plan')?.value;
+    $('bento').innerHTML = PLANS.map(card).join('') + cardCreditos() + ENTERPRISE();
     $('ent-msg').value = draft;
+    if (elegido && [...$('ent-plan').options].some(o => o.value === elegido)) $('ent-plan').value = elegido;
     if (typing) $('ent-msg').focus();
   }
   $('trial-banner').classList.toggle('hidden', TRIAL === false || !PLANS.some(p => p.prueba));
@@ -386,11 +391,22 @@ async function goCheckout(plan, trial) {
 }
 
 /* "Solicitar presupuesto" de un plan a cotizar: usa el formulario de Enterprise con el plan ya indicado. */
-let PLAN_PRESUPUESTO = 'enterprise'; // plan del pedido: el botón "Solicitar presupuesto" de cada tarjeta lo cambia
+/* Planes que se piden por presupuesto: Enterprise y los que están "a cotizar" (hoy Ghost Warrior). Cada pedido manda el
+   plan que muestra el selector en ese momento; después de enviar vuelve a Enterprise. */
+function opcionesPresupuesto() {
+  const planes = [{ nombre: 'enterprise', title: 'Enterprise' }, ...PLANS.filter(p => p.cotizar).map(p => ({ nombre: p.nombre, title: lookOf(p).title }))];
+  return planes.map(p => `<option value="${esc(p.nombre)}">${esc(p.title)}</option>`).join('');
+}
+const textoPedido = (nombre) => `Quiero un presupuesto para el plan ${lookOf({ nombre }).title}. `;
+let TEXTO_AUTO = ''; // texto que se completó solo; si el plan cambia y el cliente no lo editó, se actualiza
+function elegirPlanPresupuesto(nombre) {
+  const sel = $('ent-plan'), msg = $('ent-msg');
+  if ([...sel.options].some(o => o.value === nombre)) sel.value = nombre;
+  if (!msg.value.trim() || msg.value === TEXTO_AUTO) msg.value = TEXTO_AUTO = textoPedido(sel.value);
+}
 function pedirPresupuesto(nombre) {
-  PLAN_PRESUPUESTO = nombre;
-  const plan = lookOf({ nombre }).title, msg = $('ent-msg');
-  if (!msg.value.trim()) msg.value = `Quiero un presupuesto para el plan ${plan}. `;
+  elegirPlanPresupuesto(nombre);
+  const msg = $('ent-msg');
   msg.closest('.ent').scrollIntoView({ behavior: 'smooth', block: 'center' });
   msg.focus();
 }
@@ -407,11 +423,12 @@ async function sendEnterprise(e) {
     const r = await fetch('/api/presupuesto', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + await auth.currentUser.getIdToken() },
-      body: JSON.stringify({ plan: PLAN_PRESUPUESTO, mensaje: msg }),
+      body: JSON.stringify({ plan: $('ent-plan').value, mensaje: msg }),
     });
     const d = await r.json().catch(() => null);
     if (!r.ok || !d?.success) throw new Error(d?.message || d?.error || 'HTTP ' + r.status);
-    $('ent-msg').value = '';
+    $('ent-msg').value = TEXTO_AUTO = '';
+    $('ent-plan').value = 'enterprise'; // el próximo pedido arranca de nuevo en Enterprise
     $('ent-status').textContent = 'Solicitud enviada. Seguí la respuesta en el Centro de ayuda.';
   } catch (err) {
     $('ent-status').textContent = 'No se pudo enviar: ' + err.message;
@@ -486,6 +503,7 @@ async function goCreditos() {
   location.href = `/checkout.html?creditos=${CALC_CANT}`;
 }
 $('bento').addEventListener('submit', e => { if (e.target.id === 'ent-form') sendEnterprise(e); });
+$('bento').addEventListener('change', e => { if (e.target.id === 'ent-plan') elegirPlanPresupuesto(e.target.value); });
 document.querySelectorAll('[data-pending="true"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); toast('Muy pronto: estamos preparando este canal.'); }));
 
 /* ===== Arranque ===== */

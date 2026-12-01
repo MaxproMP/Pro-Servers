@@ -7,6 +7,7 @@ namespace App\Mail;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Symfony\Component\Mime\Email;
 
 /** Aviso interno de un pedido de presupuesto (va al equipo, en español). Responder le escribe al cliente. */
 final class PresupuestoMail extends CorreoBase
@@ -18,6 +19,11 @@ final class PresupuestoMail extends CorreoBase
         public string $usuario,
         public string $correoCliente,
     ) {
+        // Laravel suma a todo correo la dirección general de respuesta (mail.reply_to). Acá "Responder" tiene que ir solo
+        // al cliente: se reemplaza la lista completa en el mensaje final (después de las direcciones globales).
+        if ($correoCliente !== '') {
+            $this->withSymfonyMessage(fn (Email $m) => $m->replyTo($correoCliente));
+        }
     }
 
     public function envelope(): Envelope

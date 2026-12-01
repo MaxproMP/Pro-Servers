@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Mail\PresupuestoMail;
+use App\Services\AvisoVentaDiscord;
 use App\Models\Cliente;
 use App\Models\MensajeTicket;
 use App\Models\TicketSoporte;
@@ -93,10 +94,13 @@ class SupportController extends Controller
         ]);
         $cliente = Auth::user();
         $plan = (string) (config("planes.{$data['plan']}.titulo") ?: $data['plan']);
-        $this->ticketAbierto($cliente)->mensajes()->create([
+        $ticket = $this->ticketAbierto($cliente);
+        $ticket->mensajes()->create([
             'remitente' => 'user',
             'mensaje' => "[Presupuesto · {$plan}] Solicitud de presupuesto a medida\n\n{$data['mensaje']}",
         ]);
+        // Aviso al canal de ventas de Discord, además del correo (si falla, solo se registra).
+        app(AvisoVentaDiscord::class)->presupuesto($cliente, $plan, $data['mensaje'], (int) $ticket->id);
 
         $destino = trim((string) config('services.presupuestos.correo'));
         if ($destino === '') {

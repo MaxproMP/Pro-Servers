@@ -66,3 +66,49 @@ it('el pedido exige sesión, un plan del catálogo y un mensaje de al menos 10 c
     expect(MensajeTicket::count())->toBe(0);
     Mail::assertNothingSent();
 });
+
+it('el pedido de presupuesto también se avisa al canal de Discord, con plan, cuenta, ticket y mensaje', function (string $plan, string $titulo) {
+    config(['services.discord.ventas_webhook' => 'https://discord.test/api/webhooks/7/secreto-del-webhook']);
+    Mail::fake();
+    \Illuminate\Support\Facades\Http::fake(['discord.test/*' => \Illuminate\Support\Facades\Http::response(null, 204)]);
+
+    $this->postJson('/api/presupuesto', ['plan' => $plan, 'mensaje' => "Necesito 300 jugadores.\n@everyone y un modpack."], $this->h)->assertOk();
+
+    $avisos = \Illuminate\Support\Facades\Http::recorded(fn ($r) => str_starts_with($r->url(), 'https://discord.test/'))->values();
+    expect($avisos)->toHaveCount(1);
+    $texto = $avisos[0][0]['content'];
+    expect($texto)->toContain('Pedido de presupuesto** · '.$titulo)->toContain('PS-'.str_pad((string) $this->c->id, 6, '0', STR_PAD_LEFT))
+        ->toContain('**Ticket:** #'.MensajeTicket::sole()->ticket_id)->toContain("> Necesito 300 jugadores.\n> @everyone y un modpack.")
+        ->not->toContain('pres@gmail.com') // el correo del cliente no va al canal
+        ->and($avisos[0][0]['allowed_mentions'])->toBe(['parse' => []]); // el @everyone del cliente no menciona a nadie
+    Mail::assertSent(PresupuestoMail::class, 1); // el correo sigue saliendo
+})->with([['ghost-warrior', 'Ghost Warrior'], ['enterprise', 'Enterprise']]);
+
+it('si Discord falla el pedido de presupuesto igual queda en el ticket, sale el correo y el error se registra sin la URL', function () {
+    config(['services.discord.ventas_webhook' => 'https://discord.test/api/webhooks/7/secreto-del-webhook']);
+    Mail::fake();
+    Log::spy();
+    \Illuminate\Support\Facades\Http::fake(['discord.test/*' => \Illuminate\Support\Facades\Http::response(['message' => 'Unknown Webhook'], 404)]);
+
+    $this->postJson('/api/presupuesto', ['plan' => 'enterprise', 'mensaje' => 'Quiero una red de servidores.'], $this->h)->assertOk();
+
+    expect(MensajeTicket::count())->toBe(1);
+    Mail::assertSent(PresupuestoMail::class, 1);
+    Log::shouldHaveReceived('warning')->with('No se pudo enviar el aviso de presupuesto a Discord',
+        Mockery::on(fn ($c) => $c['status'] === 404 && ! str_contains(json_encode($c), 'secreto-del-webhook')))->once();
+});
+
+it('el correo real de presupuesto responde solo al cliente, sin la dirección general de soporte', function () {
+    config(['mail.default' => 'array', 'mail.reply_to' => ['address' => 'soporte-general@proservers.test', 'name' => 'Soporte']]);
+    app()->forgetInstance('mail.manager');
+    Mail::clearResolvedInstances();
+
+    $this->postJson('/api/presupuesto', ['plan' => 'ghost-warrior', 'mensaje' => 'Necesito 128 GB de RAM.'], $this->h)->assertOk();
+
+    $enviados = app('mail.manager')->mailer('array')->getSymfonyTransport()->messages();
+    expect($enviados)->toHaveCount(1);
+    $correo = $enviados[0]->getOriginalMessage();
+    expect(array_map(fn ($a) => $a->getAddress(), $correo->getReplyTo()))->toBe(['pres@gmail.com'])
+        ->and(array_map(fn ($a) => $a->getAddress(), $correo->getTo()))->toBe(['ventas@proservers.test'])
+        ->and($correo->getSubject())->toBe('Pedido de presupuesto · Ghost Warrior · PS-'.str_pad((string) $this->c->id, 6, '0', STR_PAD_LEFT));
+});
