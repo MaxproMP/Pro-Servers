@@ -4,7 +4,7 @@
    Se carga en <head> sin defer para empezar antes del primer pintado. Con español no hace nada. */
 (() => {
   'use strict';
-  const VERSION = '8';
+  const VERSION = '9';
   const IDIOMAS = {
     es: { locale: 'es-AR', html: 'es-419', nombre: 'Español (LatAm)' },
     en: { locale: 'en-US', html: 'en', nombre: 'English' },

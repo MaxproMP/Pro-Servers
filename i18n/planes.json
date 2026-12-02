@@ -334,5 +334,9 @@
  "Plan a cotizar": [
   "Plan to quote",
   "需报价的套餐"
+ ],
+ "Recibimos tu pedido de presupuesto, {0}. Te vamos a responder a {1} desde soporte.professional.servers@gmail.com. Revisá tu bandeja y la carpeta de spam.": [
+  "We received your quote request, {0}. We'll reply to {1} from soporte.professional.servers@gmail.com. Check your inbox and spam folder.",
+  "我们已收到您的报价请求，{0}。我们会从 soporte.professional.servers@gmail.com 回复到 {1}。请查看收件箱和垃圾邮件文件夹。"
  ]
 }

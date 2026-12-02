@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<script src="/assets/proservers-i18n.js?v=8"></script>
+<script src="/assets/proservers-i18n.js?v=9"></script>
 <link rel="stylesheet" href="/assets/proservers-consent.css?v=2">
 <script src="/assets/proservers-consent.js?v=2" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -429,7 +429,15 @@ async function sendEnterprise(e) {
     if (!r.ok || !d?.success) throw new Error(d?.message || d?.error || 'HTTP ' + r.status);
     $('ent-msg').value = TEXTO_AUTO = '';
     $('ent-plan').value = 'enterprise'; // el próximo pedido arranca de nuevo en Enterprise
-    $('ent-status').textContent = 'Solicitud enviada. Seguí la respuesta en el Centro de ayuda.';
+    // Nombre y correo de la cuenta (solo en memoria, nunca en la URL ni en localStorage): el perfil propio, que Laravel
+    // solo entrega al dueño del token. Sin nombre se usa el usuario; sin correo, el mensaje genérico.
+    const yo = await fetch(`/api/perfil/${encodeURIComponent(auth.currentUser.uid)}`, {
+      headers: { Accept: 'application/json', Authorization: 'Bearer ' + await auth.currentUser.getIdToken() },
+    }).then(x => x.ok ? x.json() : null).then(x => x?.perfil || null).catch(() => null);
+    const nombre = String(yo?.nombre || yo?.username || '').trim(), correo = String(yo?.email || '').trim();
+    $('ent-status').textContent = nombre && correo
+      ? `Recibimos tu pedido de presupuesto, ${nombre}. Te vamos a responder a ${correo} desde soporte.professional.servers@gmail.com. Revisá tu bandeja y la carpeta de spam.`
+      : 'Solicitud enviada. Seguí la respuesta en el Centro de ayuda.';
   } catch (err) {
     $('ent-status').textContent = 'No se pudo enviar: ' + err.message;
   }
