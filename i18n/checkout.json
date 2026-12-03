@@ -235,10 +235,6 @@
   "Once we confirm the funds arrived, your plan is activated.",
   "我们确认到账后，您的套餐即会激活。"
  ],
- "Se cobra en pesos. Equivale a {0} y el monto final se calcula al momento del pago.": [
-  "Charged in Argentine pesos. Equivalent to {0}; the final amount is calculated at the time of payment.",
-  "以阿根廷比索收款。相当于 {0}，最终金额在付款时计算。"
- ],
  "Transferí el monto exacto y poné la referencia en el concepto.": [
   "Transfer the exact amount and put the reference in the payment description.",
   "请转账准确金额，并在转账备注中填写参考号。"
@@ -327,10 +323,6 @@
   "Price per credit",
   "每积分价格"
  ],
- "{0} ARS con Mercado Pago": [
-  "{0} ARS with Mercado Pago",
-  "{0} ARS（通过 Mercado Pago）"
- ],
  "ProServers no ve ni guarda los datos de tu tarjeta. Los créditos se suman cuando el pago queda confirmado.": [
   "ProServers never sees or stores your card details. The credits are added once the payment is confirmed.",
   "ProServers 不会查看或保存您的卡信息。付款确认后即添加积分。"
@@ -346,5 +338,41 @@
  "No pudimos cargar los créditos. Recargá la página.": [
   "We couldn't load the credits. Reload the page.",
   "无法加载积分。请刷新页面。"
+ ],
+ "Total en pesos, el mismo que muestra Mercado Pago. {0} es referencia en dólares.": [
+  "Total in pesos, the same amount Mercado Pago shows. {0} is a dollar reference.",
+  "比索总额，与 Mercado Pago 显示的金额一致。{0} 仅作美元参考。"
+ ],
+ "Confirmá tu prueba gratis": [
+  "Confirm your free trial",
+  "确认你的免费试用"
+ ],
+ "La prueba termina el {0}.": [
+  "The trial ends on {0}.",
+  "试用将于 {0} 结束。"
+ ],
+ "Si querés seguir después de esa fecha, el plan {0} cuesta {1} por mes ({2} es referencia en dólares).": [
+  "If you want to continue after that date, the {0} plan costs {1} per month ({2} is a dollar reference).",
+  "如果你想在该日期之后继续使用，{0} 套餐每月 {1}（{2} 仅作美元参考）。"
+ ],
+ "Si querés seguir después de esa fecha, el plan {0} cuesta {1} por mes.": [
+  "If you want to continue after that date, the {0} plan costs {1} per month.",
+  "如果你想在该日期之后继续使用，{0} 套餐每月 {1}。"
+ ],
+ "No pedimos tarjeta y no se cobra nada automáticamente. Al terminar, la prueba vence sola. Si querés seguir, contratás el plan.": [
+  "We don't ask for a card and nothing is charged automatically. When it ends, the trial simply expires. If you want to continue, you subscribe to the plan.",
+  "我们不要求绑定银行卡，也不会自动扣款。试用结束后会自动到期。如果想继续使用，再订阅该套餐即可。"
+ ],
+ "Sí, activar la prueba": [
+  "Yes, start the trial",
+  "是的，开始试用"
+ ],
+ "No pudimos confirmar la prueba. Recargá la página.": [
+  "We couldn't confirm the trial. Reload the page.",
+  "无法确认试用。请刷新页面。"
+ ],
+ "Confirmá la prueba gratis (fecha de fin y precio del plan) para activarla.": [
+  "Confirm the free trial (end date and plan price) to start it.",
+  "请确认免费试用（结束日期和套餐价格）后再开始。"
  ]
 }

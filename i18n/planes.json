@@ -338,5 +338,29 @@
  "Recibimos tu pedido de presupuesto, {0}. Te vamos a responder a {1} desde soporte.professional.servers@gmail.com. Revisá tu bandeja y la carpeta de spam.": [
   "We received your quote request, {0}. We'll reply to {1} from soporte.professional.servers@gmail.com. Check your inbox and spam folder.",
   "我们已收到您的报价请求，{0}。我们会从 soporte.professional.servers@gmail.com 回复到 {1}。请查看收件箱和垃圾邮件文件夹。"
+ ],
+ "Total {0} ARS por mes": [
+  "Total {0} ARS per month",
+  "总计 {0} 阿根廷比索/月"
+ ],
+ "Total {0} ARS cada {1} meses": [
+  "Total {0} ARS every {1} months",
+  "每 {1} 个月总计 {0} 阿根廷比索"
+ ],
+ "El precio en USD es referencia en dólares. Se cobra este total en pesos, el mismo que muestra Mercado Pago.": [
+  "The USD price is a dollar reference. You are charged this total in pesos, the same amount Mercado Pago shows.",
+  "美元价格仅作参考。实际按此比索总额收费，与 Mercado Pago 显示的金额一致。"
+ ],
+ "{0} ARS": [
+  "{0} ARS",
+  "{0} 阿根廷比索"
+ ],
+ "{0} USD · {1} ARS": [
+  "{0} USD · {1} ARS",
+  "{0} 美元 · {1} 阿根廷比索"
+ ],
+ "Los precios están sujetos a cambios. Los precios en USD son referencia en dólares: se cobra el total en pesos que ves en cada plan, el mismo que muestra Mercado Pago.": [
+  "Prices are subject to change. USD prices are a dollar reference: you are charged the total in pesos shown on each plan, the same amount Mercado Pago shows.",
+  "价格可能变动。美元价格仅作参考：实际按每个套餐显示的比索总额收费，与 Mercado Pago 显示的金额一致。"
  ]
 }

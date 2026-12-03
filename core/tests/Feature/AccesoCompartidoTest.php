@@ -297,7 +297,7 @@ it('sin plan los archivos siguen cerrados aunque tenga el permiso; Mine AI usa e
 
     $this->getJson('/api/files/list?serverId='.AC_SRV.'&path=config', $h)->assertForbidden()->assertJsonPath('error', 'El gestor de archivos necesita un plan activo.');
     // El demonio simulado no devuelve log: el crédito del dueño se descuenta y se devuelve, y no se llama a la IA.
-    $this->postJson('/api/server/mine-ai', ['serverId' => AC_SRV], $h)->assertOk()->assertJsonPath('saldo.cupo_mensual', 300);
+    $this->postJson('/api/server/mine-ai', ['serverId' => AC_SRV, 'vista' => '00000000-0000-4000-8000-000000000001'], $h)->assertOk()->assertJsonPath('saldo.cupo_mensual', 300);
 });
 
 it('con Redstone no se puede compartir el panel; desde Hierro sí', function () {

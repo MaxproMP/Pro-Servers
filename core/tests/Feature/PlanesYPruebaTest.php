@@ -42,7 +42,7 @@ it('el catálogo público expone la escala v2 con jugadores máximos', function 
 it('una cuenta nueva activa 15 días de prueba sin generar pagos', function () {
     $this->getJson('/api/trial/status', $this->h)->assertOk()->assertJson(['elegible' => true, 'dias' => 15]);
 
-    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone'], $this->h)->assertCreated();
+    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone', 'confirma_condiciones' => true], $this->h)->assertCreated();
 
     $sub = Suscripcion::firstOrFail();
     expect($sub->estado)->toBe('activa')
@@ -52,9 +52,18 @@ it('una cuenta nueva activa 15 días de prueba sin generar pagos', function () {
     expect(Cliente::firstOrFail()->suscripcionActiva?->id)->toBe($sub->id);
 });
 
+it('sin el clic de confirmación (fecha de fin y precio) la prueba no se activa', function () {
+    $st = $this->getJson('/api/trial/status', $this->h)->assertOk()->json();
+    expect(\Carbon\Carbon::parse($st['termina'])->isSameDay(now()->addDays(15)))->toBeTrue();
+
+    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone'], $this->h)->assertStatus(422)->assertJsonValidationErrors('confirma_condiciones');
+    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone', 'confirma_condiciones' => false], $this->h)->assertStatus(422);
+    expect(Suscripcion::count())->toBe(0);
+});
+
 it('la prueba es una sola por cuenta', function () {
-    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone'], $this->h)->assertCreated();
-    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone'], $this->h)->assertStatus(409);
+    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone', 'confirma_condiciones' => true], $this->h)->assertCreated();
+    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone', 'confirma_condiciones' => true], $this->h)->assertStatus(409);
     $this->getJson('/api/trial/status', $this->h)->assertJson(['elegible' => false]);
     expect(Suscripcion::count())->toBe(1);
 });
@@ -62,7 +71,7 @@ it('la prueba es una sola por cuenta', function () {
 it('la prueba gratis de 15 días es solo para Redstone', function () {
     $this->getJson('/api/trial/status', $this->h)->assertOk()->assertJson(['planes' => ['redstone'], 'dias' => 15]);
     foreach (['hierro', 'diamante', 'enterprise'] as $plan) { // el límite de la ruta es 5 por minuto
-        $this->postJson('/api/trial/start', ['plan_nombre' => $plan], $this->h)->assertStatus(422);
+        $this->postJson('/api/trial/start', ['plan_nombre' => $plan, 'confirma_condiciones' => true], $this->h)->assertStatus(422);
     }
     expect(Suscripcion::count())->toBe(0);
     $planes = collect($this->getJson('/api/plans')->json('planes'))->keyBy('nombre');
@@ -80,7 +89,7 @@ it('un checkout abandonado no consume la prueba, pero una suscripción pagada s�
 });
 
 it('una prueba vencida deja de contar como suscripción activa', function () {
-    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone'], $this->h)->assertCreated();
+    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone', 'confirma_condiciones' => true], $this->h)->assertCreated();
     $this->travel(16)->days();
 
     expect(Cliente::firstOrFail()->suscripcionActiva)->toBeNull();

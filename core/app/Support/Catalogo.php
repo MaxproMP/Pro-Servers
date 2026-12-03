@@ -97,6 +97,8 @@ final class Catalogo
                 'funciones' => array_combine(self::FUNCIONES, array_map(fn (string $f) => self::tieneFuncion($p['nombre'], $f), self::FUNCIONES)),
                 'precio_mensual' => $venta ? round((float) $p['precio_mensual'], 2) : null,
                 'precios' => $venta ? array_map(fn (int $c) => self::precio($p['nombre'], $c), array_combine(array_keys(CheckoutController::DESCUENTOS), array_keys(CheckoutController::DESCUENTOS))) : null,
+                // Total en pesos de cada ciclo con la misma función que cobra Mercado Pago (Cobro::montoArs); null sin tasa.
+                'precios_ars' => $venta ? array_map(fn (int $c) => Cobro::montoArs((float) self::precio($p['nombre'], $c)), array_combine(array_keys(CheckoutController::DESCUENTOS), array_keys(CheckoutController::DESCUENTOS))) : null,
                 'prueba' => $venta && self::tieneFuncion($p['nombre'], 'prueba'),
             ];
         }

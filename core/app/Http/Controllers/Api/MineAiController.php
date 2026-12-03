@@ -14,6 +14,7 @@ use App\Services\AuditLogService;
 use App\Services\CreditosMineAi;
 use App\Services\MineAiCliente;
 use App\Services\NodeClient;
+use App\Support\Cobro;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -68,7 +69,8 @@ final class MineAiController extends Controller
         $out = [];
         foreach ((array) config('creditos.paquetes') as $consultas => $precio) {
             if ((int) $consultas > 0 && (float) $precio > 0) {
-                $out[] = ['consultas' => (int) $consultas, 'precio_usd' => round((float) $precio, 2)];
+                // precio_ars: lo mismo que cobra Mercado Pago (Cobro::montoArs); null sin tasa.
+                $out[] = ['consultas' => (int) $consultas, 'precio_usd' => round((float) $precio, 2), 'precio_ars' => Cobro::montoArs(round((float) $precio, 2))];
             }
         }
 
@@ -118,6 +120,36 @@ final class MineAiController extends Controller
         return round($consultas * $tramo['precio_usd'] / $tramo['desde'], 2);
     }
 
+    /**
+     * Lo que se va a mandar a Mine AI, para que el administrador lo revise antes de confirmar: el demonio lee el log y
+     * reemplaza IP y nombres de jugadores por marcadores. No gasta créditos ni llama a Mine AI.
+     */
+    public function vistaPrevia(Request $request): JsonResponse
+    {
+        /** @var Cliente $user */
+        $user = $request->user();
+        $data = $request->validate(['serverId' => ['required', 'string', 'max:64', 'regex:/^[a-z0-9-]+$/']]);
+        if ($bloqueo = $this->autorizar($request, $user, $data['serverId'])) {
+            return $bloqueo;
+        }
+        $staff = in_array($user->role, self::STAFF, true);
+        $pagador = $staff ? $user : $this->duenoDe($data['serverId']);
+        if (! $staff && $pagador && $this->creditos->enZonaDeHielo($pagador)) {
+            return response()->json(['success' => false, 'codigo' => 'cuenta_congelada', 'error' => 'La cuenta dueña de este servidor está en Zona de Hielo: Mine AI no está disponible.'], 403);
+        }
+        $r = $this->node->post('/api/admin/server-log', ['serverId' => $data['serverId']], 30);
+        if (! $r['ok']) {
+            return response()->json(['success' => false, 'error' => $r['data']['message'] ?? 'No se pudo leer el registro del servidor.'], $r['status'] === 404 ? 404 : 502);
+        }
+
+        return response()->json([
+            'success' => true,
+            'log' => (string) ($r['data']['log'] ?? ''),
+            'vista' => (string) ($r['data']['vista'] ?? ''),
+            'reemplazos' => $r['data']['reemplazos'] ?? ['jugadores' => 0, 'ips' => 0],
+        ]);
+    }
+
     public function consultar(Request $request, AuditLogService $audit): JsonResponse
     {
         /** @var Cliente $user */
@@ -126,7 +158,9 @@ final class MineAiController extends Controller
             'serverId' => ['required', 'string', 'max:64', 'regex:/^[a-z0-9-]+$/'],
             'lang' => ['sometimes', 'nullable', Rule::in(['es', 'en', 'zh'])],
             'pregunta' => ['sometimes', 'nullable', 'string', 'max:500'],
-        ]);
+            // La vista previa que el administrador revisó y confirmó: se manda exactamente ese texto.
+            'vista' => ['required', 'uuid'],
+        ], ['vista.required' => 'Revisá lo que se va a enviar a Mine AI antes de confirmar.']);
         $serverId = $data['serverId'];
         if ($bloqueo = $this->autorizar($request, $user, $serverId)) {
             return $bloqueo;
@@ -159,9 +193,12 @@ final class MineAiController extends Controller
         $devolver = fn () => $staff ? null : $this->creditos->devolver($pagador, $reserva);
         $saldo = fn () => $this->creditos->saldo($pagador);
 
-        $r = $this->node->post('/api/admin/server-log', ['serverId' => $serverId], 30);
+        $r = $this->node->post('/api/admin/server-log', ['serverId' => $serverId, 'vista' => $data['vista']], 30);
         if (! $r['ok']) {
             $devolver();
+            if ($r['status'] === 410) {
+                return response()->json(['success' => false, 'codigo' => 'vista_vencida', 'error' => 'La vista previa venció. Volvé a revisar el registro antes de enviarlo.', 'saldo' => $saldo()], 410);
+            }
 
             return response()->json(['success' => false, 'error' => $r['data']['message'] ?? 'No se pudo leer el registro del servidor.'], $r['status'] === 404 ? 404 : 502);
         }

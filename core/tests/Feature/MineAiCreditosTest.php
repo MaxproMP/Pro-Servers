@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Http;
 uses(RefreshDatabase::class);
 
 const MA_SRV = 'srv-ia';
+const MA_VISTA = '00000000-0000-4000-8000-000000000001'; // la vista previa que confirmó el administrador
 
 beforeEach(function () {
     $this->mock(AuditLogService::class)->shouldReceive('record')->andReturn(new \App\Models\AuditEvent());
@@ -31,12 +32,18 @@ beforeEach(function () {
     // Servicio Python simulado: $this->ia decide la respuesta ('ok', 'caido', 'error'). El demonio devuelve el log.
     $this->ia = 'ok';
     $this->log = "[12:00:00] [Server thread/ERROR]: mod roto\n";
+    $this->vistaVencida = false;
     $ia = &$this->ia;
     $log = &$this->log;
-    Http::fake(function (HttpRequest $r) use (&$ia, &$log) {
+    $vencida = &$this->vistaVencida;
+    Http::fake(function (HttpRequest $r) use (&$ia, &$log, &$vencida) {
         $ruta = parse_url($r->url(), PHP_URL_PATH);
         if ($ruta === '/api/admin/server-log') {
-            return Http::response(['success' => true, 'log' => $log]);
+            if (isset($r['vista']) && $vencida) {
+                return Http::response(['error' => 'vista_vencida', 'message' => 'La vista previa venció.'], 410);
+            }
+
+            return Http::response(['success' => true, 'log' => $log] + (isset($r['vista']) ? [] : ['vista' => MA_VISTA, 'reemplazos' => ['jugadores' => 2, 'ips' => 1]]));
         }
         if ($ruta === '/consultar') {
             return match ($ia) {
@@ -74,7 +81,7 @@ function maExtra(Cliente $c, int $n): CreditoExtra
 
 function maConsultar(array $h)
 {
-    return test()->postJson('/api/server/mine-ai', ['serverId' => MA_SRV, 'lang' => 'es'], $h);
+    return test()->postJson('/api/server/mine-ai', ['serverId' => MA_SRV, 'lang' => 'es', 'vista' => MA_VISTA], $h);
 }
 
 function maSaldo(Cliente $c): array
@@ -115,6 +122,35 @@ it('cuando se termina el cupo se usan los créditos extra', function () {
     expect(maSaldo($this->c))->toMatchArray(['cupo_restante' => 0, 'extra' => 0, 'disponibles' => 0]);
 });
 
+// ---------- Vista previa: qué se manda a Mine AI ----------
+
+it('la vista previa devuelve el log que se va a enviar (ya anonimizado por el demonio) sin gastar créditos ni llamar a la IA', function () {
+    maPlan($this->c, 'redstone');
+
+    $this->postJson('/api/server/mine-ai/vista-previa', ['serverId' => MA_SRV], $this->h)->assertOk()
+        ->assertJson(['success' => true, 'vista' => MA_VISTA, 'reemplazos' => ['jugadores' => 2, 'ips' => 1]])
+        ->assertJsonPath('log', $this->log);
+    expect(maIaLlamadas())->toBe(0)->and(maSaldo($this->c)['usadas_mes'])->toBe(0);
+});
+
+it('la consulta exige la vista previa confirmada y le pide al demonio exactamente esa vista', function () {
+    maPlan($this->c, 'redstone');
+
+    $this->postJson('/api/server/mine-ai', ['serverId' => MA_SRV], $this->h)->assertStatus(422)->assertJsonValidationErrors('vista');
+    expect(maIaLlamadas())->toBe(0)->and(maSaldo($this->c)['usadas_mes'])->toBe(0);
+
+    maConsultar($this->h)->assertOk();
+    Http::assertSent(fn (HttpRequest $r) => parse_url($r->url(), PHP_URL_PATH) === '/api/admin/server-log' && $r['vista'] === MA_VISTA);
+});
+
+it('si la vista previa venció no se llama a la IA y el crédito se devuelve', function () {
+    maPlan($this->c, 'redstone');
+    $this->vistaVencida = true;
+
+    maConsultar($this->h)->assertStatus(410)->assertJsonPath('codigo', 'vista_vencida');
+    expect(maIaLlamadas())->toBe(0)->and(maSaldo($this->c)['usadas_mes'])->toBe(0);
+});
+
 // ---------- Sin saldo ----------
 
 it('sin saldo responde "sin créditos", ofrece paquetes y no llama ni al demonio ni a la IA', function () {
@@ -125,7 +161,7 @@ it('sin saldo responde "sin créditos", ofrece paquetes y no llama ni al demonio
 
     maConsultar($this->h)->assertStatus(402)
         ->assertJson(['success' => false, 'codigo' => 'sin_creditos'])
-        ->assertJsonPath('paquetes', [['consultas' => 100, 'precio_usd' => 2], ['consultas' => 500, 'precio_usd' => 9], ['consultas' => 1000, 'precio_usd' => 16]]);
+        ->assertJsonPath('paquetes', [['consultas' => 100, 'precio_usd' => 2, 'precio_ars' => null], ['consultas' => 500, 'precio_usd' => 9, 'precio_ars' => null], ['consultas' => 1000, 'precio_usd' => 16, 'precio_ars' => null]]);
     Http::assertNotSent(fn (HttpRequest $r) => in_array(parse_url($r->url(), PHP_URL_PATH), ['/consultar', '/api/admin/server-log'], true));
     expect(ConsultaMineai::count())->toBe(0);
 });
@@ -324,7 +360,7 @@ it('el staff que diagnostica un ticket no gasta créditos, pero la consulta qued
 });
 
 it('la prueba gratis de Redstone trae un cupo de 100 consultas', function () {
-    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone'], $this->h)->assertCreated();
+    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone', 'confirma_condiciones' => true], $this->h)->assertCreated();
 
     $this->getJson('/api/mineai/saldo', $this->h)->assertOk()
         ->assertJsonPath('saldo.plan', 'redstone')->assertJsonPath('saldo.cupo_mensual', 100)->assertJsonPath('saldo.disponibles', 100)
@@ -372,7 +408,8 @@ it('un invitado con el permiso "registro" consume el cupo del DUEÑO; sin el per
     $this->getJson('/api/mineai/saldo', $hInv)->assertOk()->assertJson(['pagador' => 'propio'])->assertJsonPath('saldo.cupo_mensual', 100);
 
     Cache::put('srv:dueno:srv-ajeno', 'uid-otro', 600);
-    $this->postJson('/api/server/mine-ai', ['serverId' => 'srv-ajeno'], $this->h)->assertForbidden();
+    $this->postJson('/api/server/mine-ai', ['serverId' => 'srv-ajeno', 'vista' => MA_VISTA], $this->h)->assertForbidden();
+    $this->postJson('/api/server/mine-ai/vista-previa', ['serverId' => 'srv-ajeno'], $this->h)->assertForbidden();
     // Pedir el saldo de un servidor ajeno devuelve el propio, no el de otro.
     $this->getJson('/api/mineai/saldo?serverId=srv-ajeno', $this->h)->assertJson(['pagador' => 'propio']);
 });

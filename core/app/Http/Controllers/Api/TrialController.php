@@ -23,6 +23,8 @@ final class TrialController extends Controller
             'success' => true,
             'elegible' => $this->elegible($request->user()),
             'dias' => (int) config('services.trial.dias'),
+            // Fecha exacta de fin si se activa ahora (la misma cuenta que start): se muestra antes de confirmar.
+            'termina' => now()->addDays((int) config('services.trial.dias'))->toIso8601String(),
             'planes' => \App\Support\Catalogo::planesConPrueba(),
         ]);
     }
@@ -31,7 +33,9 @@ final class TrialController extends Controller
     {
         $data = $request->validate([
             'plan_nombre' => ['required', 'string', Rule::in(\App\Support\Catalogo::planesConPrueba())],
-        ]);
+            // Clic explícito en la confirmación (fecha de fin y precio del plan pago): sin él no se activa.
+            'confirma_condiciones' => ['accepted'],
+        ], ['confirma_condiciones.accepted' => 'Confirmá la prueba gratis (fecha de fin y precio del plan) para activarla.']);
 
         // Anti-abuso: la prueba exige email verificado por Firebase.
         if ($request->attributes->get('email_verified') !== true) {

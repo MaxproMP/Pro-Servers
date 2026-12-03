@@ -1750,5 +1750,29 @@
  "Mínimo {0}, máximo {1}, de a {2}. El precio se calcula solo.": [
   "Minimum {0}, maximum {1}, in steps of {2}. The price is calculated automatically.",
   "最少 {0}，最多 {1}，以 {2} 为单位。价格自动计算。"
+ ],
+ "Esto es lo que se va a enviar a Mine AI": [
+  "This is what will be sent to Mine AI",
+  "以下内容将发送给 Mine AI"
+ ],
+ "Reemplazamos {0} IP y {1} nombres de jugadores por marcadores ([IP], [JUGADOR-1]…). Si confirmás, se envía exactamente este texto y se usa 1 crédito.": [
+  "We replaced {0} IPs and {1} player names with placeholders ([IP], [JUGADOR-1]…). If you confirm, exactly this text is sent and 1 credit is used.",
+  "我们已将 {0} 个 IP 和 {1} 个玩家名称替换为占位符（[IP]、[JUGADOR-1]…）。确认后将发送这段文本，并使用 1 个点数。"
+ ],
+ "Enviar a Mine AI": [
+  "Send to Mine AI",
+  "发送给 Mine AI"
+ ],
+ "Preparando el registro…": [
+  "Preparing the log…",
+  "正在准备日志…"
+ ],
+ "La vista previa venció. Volvé a revisar el registro antes de enviarlo.": [
+  "The preview expired. Review the log again before sending it.",
+  "预览已过期。请在发送前重新查看日志。"
+ ],
+ "Revisá lo que se va a enviar a Mine AI antes de confirmar.": [
+  "Review what will be sent to Mine AI before confirming.",
+  "确认前请先查看将发送给 Mine AI 的内容。"
  ]
 }

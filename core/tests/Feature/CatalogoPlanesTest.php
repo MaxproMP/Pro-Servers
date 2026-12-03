@@ -36,6 +36,24 @@ it('el catálogo público sale de config/planes.php con la escalera nueva y los 
         ->and($planes['oro']['estado'])->toBe('publicado');
 });
 
+it('el total en pesos de /api/plans es el mismo que cotiza y cobra Mercado Pago; sin tasa no se publican pesos', function () {
+    $d = $this->getJson('/api/plans')->assertOk()->json();
+    $red = collect($d['planes'])->firstWhere('nombre', 'redstone');
+    expect((float) $d['tasa_ars'])->toBe(1000.0);
+    foreach ([1, 3, 6, 12] as $ciclo) {
+        $cot = $this->getJson("/api/checkout/cotizacion?plan_nombre=redstone&ciclo_meses={$ciclo}", $this->h)->assertOk()->json();
+        expect((float) $red['precios_ars'][$ciclo])->toBe((float) $cot['monto_ars'])
+            ->and((float) $red['precios'][$ciclo])->toBe((float) $cot['monto_usd']); // los USD no cambian
+    }
+    expect(collect($d['planes'])->firstWhere('nombre', 'enterprise')['precios_ars'])->toBeNull();
+
+    config(['services.mercadopago.tasa_ars' => null]);
+    $d = $this->getJson('/api/plans')->assertOk()->json();
+    expect($d['tasa_ars'])->toBeNull()
+        ->and(collect($d['planes'])->firstWhere('nombre', 'redstone')['precios_ars'])->toEqual([1 => null, 3 => null, 6 => null, 12 => null])
+        ->and($d['paquetes_ia'][0]['precio_ars'])->toBeNull();
+});
+
 it('los créditos de Mine AI de un plan que no se vende no se publican, como su precio', function () {
     config(['planes.netherite.estado' => 'solo_cotizar']);
     $nether = collect($this->getJson('/api/plans')->json('planes'))->firstWhere('nombre', 'netherite');
@@ -56,10 +74,10 @@ it('el catálogo público incluye las reglas de la cantidad personalizada de cr�
 
 it('el catálogo público incluye los paquetes de créditos extra de config/creditos.php', function () {
     $this->getJson('/api/plans')->assertOk()
-        ->assertJsonPath('paquetes_ia', [['consultas' => 100, 'precio_usd' => 2], ['consultas' => 500, 'precio_usd' => 9], ['consultas' => 1000, 'precio_usd' => 16]]);
+        ->assertJsonPath('paquetes_ia', [['consultas' => 100, 'precio_usd' => 2, 'precio_ars' => 2000], ['consultas' => 500, 'precio_usd' => 9, 'precio_ars' => 9000], ['consultas' => 1000, 'precio_usd' => 16, 'precio_ars' => 16000]]);
 
     config(['creditos.paquetes' => [250 => 4.5]]);
-    $this->getJson('/api/plans')->assertJsonPath('paquetes_ia', [['consultas' => 250, 'precio_usd' => 4.5]]);
+    $this->getJson('/api/plans')->assertJsonPath('paquetes_ia', [['consultas' => 250, 'precio_usd' => 4.5, 'precio_ars' => 4500]]);
 });
 
 it('el precio anual es el 80 % de 12 meses, para todos los planes que se venden', function () {
@@ -123,7 +141,7 @@ it('un plan publicado pasado a solo_cotizar deja de venderse y de ofrecer prueba
     config(['planes.redstone.estado' => 'solo_cotizar']);
 
     $this->postJson('/api/checkout/mercadopago', ['plan_nombre' => 'redstone', 'ciclo_meses' => 1, 'monto_ars' => 10000], $this->h)->assertStatus(422);
-    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone'], $this->h)->assertStatus(422);
+    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone', 'confirma_condiciones' => true], $this->h)->assertStatus(422);
     expect(Suscripcion::count())->toBe(0);
 });
 

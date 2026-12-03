@@ -68,7 +68,7 @@ it('una suscripción en otro estado (pendiente, vencida, cancelada) no habilita 
 it('la prueba gratis sigue funcionando de punta a punta: se activa y permite desplegar con los límites del plan', function () {
     [$h] = cuentaConSub('uid-prueba');
 
-    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone'], $h)->assertCreated();
+    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone', 'confirma_condiciones' => true], $h)->assertCreated();
     $this->postJson('/api/project/create', ['edition' => 'java'], $h)->assertOk();
 
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/api/project/create')

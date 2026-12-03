@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<script src="/assets/proservers-i18n.js?v=10"></script>
+<script src="/assets/proservers-i18n.js?v=11"></script>
 <link rel="stylesheet" href="/assets/proservers-consent.css?v=2">
 <script src="/assets/proservers-consent.js?v=2" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -87,6 +87,10 @@ h1 em{font-style:normal;background:linear-gradient(90deg,#34d399,#a78bfa);-webki
 .price b{font:700 40px 'JetBrains Mono',monospace;letter-spacing:-.04em;line-height:1;transition:opacity .2s}
 .price span{font:500 12px 'JetBrains Mono',monospace;color:var(--mu)}
 .price i{flex-basis:100%;font:600 11.5px 'JetBrains Mono',monospace;color:var(--ok);font-style:normal;min-height:16px}
+.ars-total{margin-top:-6px;font:600 13px 'JetBrains Mono',monospace;color:var(--tx)}
+.ars-ref{display:block;margin-top:2px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:11.5px;font-weight:500;line-height:1.45;color:var(--mu)}
+.paq .paq-p{display:grid;justify-items:end;gap:2px}
+.paq small.ars{font:500 11.5px 'JetBrains Mono',monospace;color:var(--mu);white-space:nowrap}
 .specs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .spec{border:1px solid var(--bd);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.02)}
 .spec dt{font:600 10px 'JetBrains Mono',monospace;color:var(--mu);letter-spacing:.1em;text-transform:uppercase;display:flex;gap:6px;align-items:center}
@@ -233,6 +237,14 @@ const lookOf = (p) => LOOK[p.nombre] || { title: p.nombre.replace(/[-_]/g, ' ').
 
 const NOTE = { 1: 'Facturación mensual, sin descuento.', 3: 'Un pago cada 3 meses · ahorrás 10%.', 6: 'Un pago cada 6 meses · ahorrás 15%.', 12: 'Un pago anual · ahorrás 20%.' };
 const money = (n) => '$' + n.toFixed(2);
+/* Pesos: el total que cobra Mercado Pago. Lo calcula el servidor con la misma función del cobro (Cobro::montoArs). */
+const ars = (n) => '$ ' + Number(n).toLocaleString(window.PSI18N?.locale || 'es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+let TASA = null; // pesos por dólar de Mercado Pago (/api/plans); null = no se muestran pesos
+function arsPlan(p) {
+  const t = Number(p.precios_ars?.[months]);
+  if (!(TASA > 0) || !(t > 0)) return '';
+  return `<p class="ars-total">${months > 1 ? `Total ${ars(t)} ARS cada ${months} meses` : `Total ${ars(t)} ARS por mes`}<span class="ars-ref">El precio en USD es referencia en dólares. Se cobra este total en pesos, el mismo que muestra Mercado Pago.</span></p>`;
+}
 /* Los totales de cada ciclo vienen calculados del servidor (config/planes.php): acá no hay precios ni descuentos. */
 const quote = (p, m) => { const total = Number(p.precios?.[m]); return { total, perMonth: total / m }; };
 const gb = (mb) => Number((mb / 1024).toFixed(1));
@@ -271,6 +283,7 @@ function card(p, i) {
     </div>
     <p class="tag">${esc(L.tag)}</p>
     <div class="price"><b data-price>${money(q.perMonth)}</b><span>USD / mes</span><i>${months > 1 ? `${money(q.total)} cada ${months} meses` : ''}</i></div>
+    ${arsPlan(p)}
     ${specs(p, 'A definir')}
     ${funciones(p)}
     <div class="meta"><span class="chip">Playit.gg</span><span class="chip">Java + Bedrock</span></div>
@@ -284,7 +297,7 @@ function card(p, i) {
 
 /* Créditos de Mine AI: cupo mensual de cada plan y paquetes extra (config/creditos.php vía /api/plans). Sin precios en el HTML. */
 function cardCreditos() {
-  const paqs = PAQUETES.map(k => `<button type="button" class="paq${k.consultas === CALC_CANT ? ' on' : ''}" data-cant="${k.consultas}" aria-pressed="${k.consultas === CALC_CANT}"><b>${num(k.consultas)} <small>créditos</small></b><span>${money(Number(k.precio_usd))} USD</span></button>`).join('');
+  const paqs = PAQUETES.map(k => `<button type="button" class="paq${k.consultas === CALC_CANT ? ' on' : ''}" data-cant="${k.consultas}" aria-pressed="${k.consultas === CALC_CANT}"><b>${num(k.consultas)} <small>créditos</small></b><span class="paq-p"><span>${money(Number(k.precio_usd))} USD</span>${TASA > 0 && Number(k.precio_ars) > 0 ? `<small class="ars">${ars(k.precio_ars)} ARS</small>` : ''}</span></button>`).join('');
   return `<article class="pc full" style="--c:#10B981">
     <div class="ia-in">
       <div style="display:grid;gap:12px">
@@ -310,7 +323,11 @@ function precioCreditos(cant) {
   let t = null; for (const x of c.tramos) if (x.desde <= cant) t = x;
   return t ? Math.round(cant * t.precio_usd / t.desde * 100) / 100 : null;
 }
-function textoPrecioCalc() { const p = precioCreditos(CALC_CANT); return p === null ? 'Cantidad no válida' : `${money(p)} USD`; }
+/* Mismo cálculo que el checkout de créditos (el servidor lo vuelve a validar con Cobro::montoArs antes de cobrar). */
+function textoPrecioCalc() {
+  const p = precioCreditos(CALC_CANT); if (p === null) return 'Cantidad no válida';
+  return TASA > 0 ? `${money(p)} USD · ${ars(Math.round(p * TASA * 100) / 100)} ARS` : `${money(p)} USD`;
+}
 function cardCalculadora() {
   const c = PERSONALIZADO; if (!c) return '';
   return `<div class="calc"><label class="fine" for="calc-cant">Cantidad personalizada</label>
@@ -451,13 +468,15 @@ async function loadPlans() {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
     TRIAL_DIAS = Number(d.trial_dias) || 15;
+    TASA = Number(d.tasa_ars) > 0 ? Number(d.tasa_ars) : null;
+    if (TASA) $('disclaimer').firstElementChild.textContent = 'Los precios están sujetos a cambios. Los precios en USD son referencia en dólares: se cobra el total en pesos que ves en cada plan, el mismo que muestra Mercado Pago.';
     PAQUETES = Array.isArray(d.paquetes_ia) ? d.paquetes_ia : [];
     PERSONALIZADO = d.creditos_personalizados || null;
     if (PERSONALIZADO) CALC_CANT = Math.min(PERSONALIZADO.maximo, Math.max(PERSONALIZADO.minimo, CALC_CANT));
     const n = (x) => x === null || x === undefined ? null : Number(x);
     // Enterprise tiene su propia tarjeta con formulario (ENTERPRISE): no se repite en la grilla.
     PLANS = d.planes.filter(p => p.nombre !== 'enterprise').map(p => ({
-      nombre: p.nombre, precios: p.precios, cotizar: p.estado !== 'publicado', presupuesto: !!p.presupuesto, ram: n(p.memoria_mb), cpu: n(p.cpu_cores),
+      nombre: p.nombre, precios: p.precios, precios_ars: p.precios_ars, cotizar: p.estado !== 'publicado', presupuesto: !!p.presupuesto, ram: n(p.memoria_mb), cpu: n(p.cpu_cores),
       disk: n(p.almacenamiento_gb), players: n(p.max_jugadores), consultas: n(p.consultas_ia), funciones: p.funciones || {}, prueba: !!p.prueba,
     }));
     render();

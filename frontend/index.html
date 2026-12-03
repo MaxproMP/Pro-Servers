@@ -2,7 +2,7 @@
 <html lang="es" class="pg-user">
 <head>
 <meta charset="UTF-8">
-<script src="/assets/proservers-i18n.js?v=10"></script>
+<script src="/assets/proservers-i18n.js?v=11"></script>
 <link rel="stylesheet" href="/assets/proservers-consent.css?v=2">
 <script src="/assets/proservers-consent.js?v=2" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -245,6 +245,8 @@ details.logs summary{cursor:pointer;color:var(--mu);font-size:13px;font-weight:6
 .locked .price{display:flex;align-items:baseline;gap:6px;margin:16px 0}
 .locked .price b{font:700 28px 'JetBrains Mono',monospace}
 .ai-out{display:grid;gap:12px;margin-top:16px}
+#ia-dlg{width:min(760px,calc(100% - 32px));max-width:none}
+.ia-log{max-height:46vh;overflow:auto;white-space:pre-wrap;word-break:break-word;font:12px/1.5 'JetBrains Mono',monospace;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px 12px;margin:10px 0 14px}
 .ai-block{border:1px solid var(--bd);border-radius:12px;padding:14px;background:var(--sf2)}
 .ai-block h4{font-size:12.5px;font-weight:700;color:var(--mu);margin-bottom:6px}
 .ai-block p,.ai-block li{font-size:14px;line-height:1.6}
@@ -753,6 +755,7 @@ body:has(#auth-view:not(.hidden)) .psl-m{left:auto;right:0}
   </div>
 </div>
 
+<dialog id="ia-dlg" aria-labelledby="ia-dlg-t"><h3 id="ia-dlg-t">Esto es lo que se va a enviar a Mine AI</h3><p id="ia-dlg-txt"></p><pre class="ia-log" id="ia-dlg-log"></pre><form method="dialog" class="row"><button class="btn btn-ghost btn-sm" value="no">Cancelar</button><button class="btn btn-pri btn-sm" value="yes">Enviar a Mine AI</button></form></dialog>
 <dialog id="confirm-dlg"><h3 id="cf-title"></h3><p id="cf-text"></p><form method="dialog" class="row"><button class="btn btn-ghost btn-sm" value="no">Cancelar</button><button class="btn btn-danger btn-sm" value="yes" id="cf-ok">Confirmar</button></form></dialog>
 <dialog id="prompt-dlg"><h3 id="pr-title"></h3><input class="inp mono" id="pr-in" maxlength="255" style="margin-top:12px" aria-label="Nombre"><form method="dialog" class="row"><button class="btn btn-ghost btn-sm" value="no">Cancelar</button><button class="btn btn-pri btn-sm" value="yes">Aceptar</button></form></dialog>
 <dialog id="twofa-dlg"><h3>Verificación en dos pasos</h3><p id="twofa-help">Ingresá el código de 6 dígitos de tu app de autenticación.</p>
@@ -1143,12 +1146,34 @@ async function comprarPaquete(consultas, btn) {
   } catch (e) { $('ai-compra-msg').textContent = e.message; btn.disabled = false; }
 }
 
+/* Antes de gastar el crédito: el log que se va a mandar, con IP y jugadores ya reemplazados por el demonio. */
+function confirmarEnvioIa(prev) {
+  const d = $('ia-dlg'), r = prev.reemplazos || {};
+  $('ia-dlg-txt').textContent = `Reemplazamos ${Number(r.ips) || 0} IP y ${Number(r.jugadores) || 0} nombres de jugadores por marcadores ([IP], [JUGADOR-1]…). Si confirmás, se envía exactamente este texto y se usa 1 crédito.`;
+  $('ia-dlg-log').textContent = prev.log;
+  d.returnValue = ''; d.showModal(); $('ia-dlg-log').scrollTop = $('ia-dlg-log').scrollHeight;
+  return new Promise(res => d.addEventListener('close', () => res(d.returnValue === 'yes'), { once: true }));
+}
 async function analizar() {
   const btn = $('btn-ai'), out = $('ai-out');
-  btn.disabled = true; btn.innerHTML = '<span class="spin" style="width:16px;height:16px"></span>Analizando…';
+  const listo = () => { btn.innerHTML = '<i data-feather="search"></i>Analizar registros'; btn.disabled = false; pintarSaldoIa(); icons(); };
+  btn.disabled = true; btn.innerHTML = '<span class="spin" style="width:16px;height:16px"></span>Preparando el registro…';
   out.innerHTML = '';
+  let prev;
   try {
-    const d = await api('/api/server/mine-ai', { method: 'POST', body: JSON.stringify({ serverId: ST.srv.id, lang: window.PSI18N?.lang || 'es' }) });
+    prev = await api('/api/server/mine-ai/vista-previa', { method: 'POST', body: JSON.stringify({ serverId: ST.srv.id }) });
+  } catch (e) {
+    out.innerHTML = `<div class="ai-block alert"><h4>No se pudo analizar</h4><p>${esc(e.message)}</p></div>`;
+    return listo();
+  }
+  if (!String(prev.log || '').trim()) {
+    out.innerHTML = `<div class="ai-block"><h4>Diagnóstico</h4><p>El servidor todavía no generó registros. Encendelo y volvé a analizar.</p></div>`;
+    return listo();
+  }
+  if (!await confirmarEnvioIa(prev)) return listo();
+  btn.innerHTML = '<span class="spin" style="width:16px;height:16px"></span>Analizando…';
+  try {
+    const d = await api('/api/server/mine-ai', { method: 'POST', body: JSON.stringify({ serverId: ST.srv.id, lang: window.PSI18N?.lang || 'es', vista: prev.vista }) });
     const a = d.analysis || {};
     const pasos = Array.isArray(a.paso_a_paso) ? a.paso_a_paso : String(a.paso_a_paso || '').split(/\n+/).filter(Boolean);
     const val = (v) => v && v !== 'null';

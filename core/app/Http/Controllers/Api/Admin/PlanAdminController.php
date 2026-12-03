@@ -41,6 +41,7 @@ final class PlanAdminController extends AdminController
     {
         return response()->json([
             'trial_dias' => (int) config('services.trial.dias'),
+            'tasa_ars' => \App\Support\Cobro::tasa(), // pesos por dólar de Mercado Pago; null = no se muestran pesos
             'planes' => Catalogo::publico(),
             'paquetes_ia' => \App\Http\Controllers\Api\MineAiController::paquetes(),
             'creditos_personalizados' => \App\Http\Controllers\Api\MineAiController::personalizado(),

@@ -137,6 +137,8 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
     Route::post('/server/members/permissions', [\App\Http\Controllers\Api\AccesoCompartidoController::class, 'permisos'])->middleware('throttle:sensible');
     Route::post('/server/members/remove', [\App\Http\Controllers\Api\AccesoCompartidoController::class, 'quitar'])->middleware('throttle:sensible');
     // Mine AI: créditos + servicio Python (mineai/). Va antes del comodín /server/{path}, que ya no la reenvía al demonio.
+    // Primero la vista previa (log con IP y jugadores reemplazados, sin gastar créditos); la consulta manda esa misma vista.
+    Route::post('/server/mine-ai/vista-previa', [\App\Http\Controllers\Api\MineAiController::class, 'vistaPrevia'])->middleware('throttle:20,1');
     Route::post('/server/mine-ai', [\App\Http\Controllers\Api\MineAiController::class, 'consultar'])->middleware('throttle:10,1');
     Route::get('/mineai/saldo', [\App\Http\Controllers\Api\MineAiController::class, 'saldo']);
     Route::any('/server/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', '.*');

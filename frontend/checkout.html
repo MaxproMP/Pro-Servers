@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<script src="/assets/proservers-i18n.js?v=10"></script>
+<script src="/assets/proservers-i18n.js?v=11"></script>
 <link rel="stylesheet" href="/assets/proservers-consent.css?v=2">
 <script src="/assets/proservers-consent.js?v=2" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -53,6 +53,12 @@ h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;font-weight:800;margin:3
 .layout{display:grid;gap:20px;padding-bottom:56px}
 @media(min-width:960px){.layout{grid-template-columns:minmax(0,1fr) 360px;align-items:start}}
 .card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:22px}
+.dlg{max-width:460px;width:calc(100% - 32px);background:var(--sf);color:inherit;border:1px solid var(--bd2);border-radius:var(--r);padding:22px}
+.dlg::backdrop{background:rgba(0,0,0,.6)}
+.dlg h2{font-size:18px;margin-bottom:10px}
+.dlg ul{display:grid;gap:8px;margin:0 0 16px;padding-left:18px;color:var(--mu)}
+.dlg ul b{color:inherit}
+.dlg-acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .col,#pay-section{display:grid;gap:16px;align-content:start}
 .card h2{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:14px}
 .plan-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -152,6 +158,20 @@ h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;font-weight:800;margin:3
           <button type="button" class="btn btn-ghost" id="btn-pagar-en-vez">Prefiero pagar ahora</button>
         </div>
       </section>
+
+      <!-- Prueba gratis: sin este clic explícito no se activa (el servidor exige confirma_condiciones). -->
+      <dialog class="dlg" id="trial-dlg" aria-labelledby="trial-dlg-t">
+        <h2 id="trial-dlg-t">Confirmá tu prueba gratis</h2>
+        <ul>
+          <li id="trial-dlg-fin"></li>
+          <li id="trial-dlg-precio"></li>
+          <li>No pedimos tarjeta y no se cobra nada automáticamente. Al terminar, la prueba vence sola. Si querés seguir, contratás el plan.</li>
+        </ul>
+        <div class="dlg-acts">
+          <button type="button" class="btn btn-ghost" id="trial-dlg-no">Cancelar</button>
+          <button type="button" class="btn btn-pri" id="trial-dlg-si"><i data-feather="zap"></i>Sí, activar la prueba</button>
+        </div>
+      </dialog>
 
       <div id="pay-section">
         <section class="card">
@@ -287,7 +307,7 @@ function pintarResumen() {
   $('s-ciclo').textContent = `${S.ciclo} ${S.ciclo === 1 ? 'mes' : 'meses'}`;
   $('s-desc').textContent = descuento(S.ciclo) > 0 ? `-${money(bruto - total)} (${descuento(S.ciclo)}%)` : '—';
   $('s-total').textContent = S.cot?.monto_ars ? ars(S.cot.monto_ars) : money(total);
-  $('s-ars').textContent = S.cot?.monto_ars ? `Se cobra en pesos. Equivale a ${money(S.cot.monto_usd)} y el monto final se calcula al momento del pago.` : '';
+  $('s-ars').textContent = S.cot?.monto_ars ? `Total en pesos, el mismo que muestra Mercado Pago. ${money(S.cot.monto_usd)} es referencia en dólares.` : '';
   const m = METODOS.find(x => x.id === S.metodo);
   $('btn-pay').disabled = !m || !online(m.id) || !S.cot?.monto_ars;
   $('pay-label').textContent = !m ? 'Elegí un medio de pago' : online(m.id) ? `Pagar con ${m.corto || m.nombre}` : 'Próximamente';
@@ -337,11 +357,28 @@ $('estado-pago').addEventListener('click', async e => {
   setTimeout(() => { b.querySelector('span').textContent = 'Copiar'; }, 1800);
 });
 
+/* Antes de activar: fecha exacta de fin (la calcula el servidor) y precio del plan pago, con un clic explícito. */
+let TRIAL_FIN = null;
+const fechaLarga = (d) => d.toLocaleDateString(window.PSI18N?.locale || 'es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
 async function activarPrueba() {
   if (sinAceptar('trial-err', $('acepto-trial'))) return;
+  $('trial-err').textContent = '';
+  const st = await api('/api/trial/status').catch(() => null);
+  if (!st?.elegible || !st.termina) { $('trial-err').textContent = 'No pudimos confirmar la prueba. Recargá la página.'; return; }
+  TRIAL_FIN = new Date(st.termina);
+  const cot = await api(`/api/checkout/cotizacion?plan_nombre=${encodeURIComponent(S.plan.nombre)}&ciclo_meses=1`).catch(() => null);
+  $('trial-dlg-fin').textContent = `La prueba termina el ${fechaLarga(TRIAL_FIN)}.`;
+  $('trial-dlg-precio').textContent = cot?.monto_ars
+    ? `Si querés seguir después de esa fecha, el plan ${NOMBRE(S.plan.nombre)} cuesta ${ars(cot.monto_ars)} por mes (${money(quote(1))} es referencia en dólares).`
+    : `Si querés seguir después de esa fecha, el plan ${NOMBRE(S.plan.nombre)} cuesta ${money(quote(1))} por mes.`;
+  $('trial-dlg').showModal();
+}
+$('trial-dlg-no').onclick = () => $('trial-dlg').close();
+$('trial-dlg-si').onclick = () => { $('trial-dlg').close(); iniciarPrueba(); };
+async function iniciarPrueba() {
   $('btn-trial').disabled = true; $('trial-err').textContent = '';
   try {
-    const d = await api('/api/trial/start', { method: 'POST', body: JSON.stringify({ plan_nombre: S.plan.nombre }) });
+    const d = await api('/api/trial/start', { method: 'POST', body: JSON.stringify({ plan_nombre: S.plan.nombre, confirma_condiciones: true }) });
     mostrarEstado('ok', `Prueba activada hasta el ${new Date(d.suscripcion.trial_ends_at).toLocaleDateString((window.PSI18N?.locale || 'es-AR'))}. Te llevamos a desplegar tu servidor…`);
     setTimeout(() => location.href = '/crear.html', 1600);
   } catch (e) { $('trial-err').textContent = e.message; $('btn-trial').disabled = false; }
@@ -403,8 +440,10 @@ function pintarResumenCreditos() {
   const usd = precioC(C.cant);
   $('s-cr-cant').textContent = usd === null ? '—' : numC(C.cant);
   $('s-cr-unit').textContent = usd === null ? '—' : 'US$ ' + (usd / C.cant).toFixed(3);
-  $('s-total').textContent = usd === null ? 'Cantidad no válida' : money(usd);
-  $('s-ars').textContent = usd === null || !(C.tasa > 0) ? '' : `${ars(Math.round(usd * C.tasa * 100) / 100)} ARS con Mercado Pago`;
+  // Total en pesos (lo que cobra Mercado Pago); el servidor lo valida con Cobro::montoArs. Sin tasa, solo USD.
+  const conArs = usd !== null && C.tasa > 0;
+  $('s-total').textContent = usd === null ? 'Cantidad no válida' : conArs ? ars(Math.round(usd * C.tasa * 100) / 100) : money(usd);
+  $('s-ars').textContent = conArs ? `Total en pesos, el mismo que muestra Mercado Pago. ${money(usd)} es referencia en dólares.` : '';
   const listo = usd !== null && C.mp && !!C.plan;
   $('btn-pay').disabled = !listo;
   $('pay-label').textContent = 'Ir a pagar';

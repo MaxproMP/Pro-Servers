@@ -19,6 +19,8 @@ const { crearManejadorBot, crearListadorBot } = require('./lib/botservidor');
 const { crearRegistro, SoloLectura } = require('./lib/registro');
 const { reservarServidor } = require('./lib/reserva');
 const { crearLogsServidor, esCaida } = require('./lib/logsServidor');
+const { anonimizarLog } = require('./lib/anonimizarLog');
+const { crearVistasPrevias } = require('./lib/vistaPreviaIa');
 const { MongoClient } = require('mongoose').mongo;
 
 // === INTEGRACIÓN FIREBASE ADMIN SDK (Seguridad) ===
@@ -569,14 +571,22 @@ app.post('/api/admin/global-broadcast', verificarCerebro, async (req, res) => {
 
 // Log reciente de un servidor, para Mine AI. Solo Laravel (firma): Laravel ya autorizó al usuario, descuenta el crédito y
 // llama al servicio Python (mineai/). El demonio no habla con ningún proveedor de IA.
+// Dos pasos: sin "vista" lee el log, reemplaza IP y nombres de jugadores (lib/anonimizarLog) y lo guarda como vista previa
+// para mostrárselo al administrador; con "vista" devuelve exactamente ese texto (el que se confirmó) para mandarlo.
+const vistasPreviasIa = crearVistasPrevias();
 app.post('/api/admin/server-log', verificarCerebro, async (req, res) => {
     const serverId = String(req.body?.serverId || '');
     if (!/^[a-z0-9-]{1,64}$/.test(serverId)) return res.status(400).json({ error: 'serverId inválido' });
+    if (req.body?.vista !== undefined) {
+        const log = vistasPreviasIa.tomar(serverId, req.body.vista);
+        if (log === null) return res.status(410).json({ error: 'vista_vencida', message: 'La vista previa venció. Volvé a revisar el registro antes de enviarlo.' });
+        void logsServidor.foto(serverId, 'mine_ai', { texto: log }); // lo mismo que analiza Mine AI (ya anonimizado)
+        return res.json({ success: true, log });
+    }
     try {
         const buf = await docker.getContainer(`mc-${serverId}`).logs({ stdout: true, stderr: true, tail: 200 });
-        const log = buf.toString('utf8').slice(-30000);
-        void logsServidor.foto(serverId, 'mine_ai', { texto: log }); // lo mismo que analiza Mine AI
-        res.json({ success: true, log });
+        const { texto: log, jugadores, ips } = anonimizarLog(buf.toString('utf8').slice(-30000));
+        res.json({ success: true, log, vista: vistasPreviasIa.guardar(serverId, log), reemplazos: { jugadores, ips } });
     } catch (e) {
         if (e.statusCode === 404) return res.status(404).json({ error: 'container_not_found', message: 'El servidor no existe. Volvé a desplegarlo.' });
         res.status(500).json({ error: 'No se pudo leer el registro: ' + e.message });

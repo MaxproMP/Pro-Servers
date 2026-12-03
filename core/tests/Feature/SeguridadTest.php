@@ -66,7 +66,7 @@ it('Mine AI sin plan ni créditos responde 402 y no llama al demonio ni al servi
     $this->postJson('/api/login', [], $h)->assertOk();
     \Illuminate\Support\Facades\Cache::put('srv:dueno:srv-r', 'uid-r', 60); // el demonio (simulado) dice que es el dueño
 
-    $this->postJson('/api/server/mine-ai', ['serverId' => 'srv-r'], $h)->assertStatus(402)->assertJsonPath('codigo', 'sin_creditos');
+    $this->postJson('/api/server/mine-ai', ['serverId' => 'srv-r', 'vista' => '00000000-0000-4000-8000-000000000001'], $h)->assertStatus(402)->assertJsonPath('codigo', 'sin_creditos');
     Http::assertNotSent(fn ($r) => str_contains($r->url(), '/api/admin/server-log') || str_contains($r->url(), '/consultar'));
 });
 
@@ -127,7 +127,7 @@ it('el checkout encuentra al cliente autenticado y registra el pago pendiente', 
 
 it('la prueba gratis exige email verificado', function () {
     $h = tokenFirebase('uid-t', 't@gmail.com', false);
-    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone'], $h)->assertStatus(403);
+    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone', 'confirma_condiciones' => true], $h)->assertStatus(403);
     expect(Suscripcion::count())->toBe(0);
 });
 

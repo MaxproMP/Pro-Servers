@@ -241,7 +241,7 @@ it('comprar un plan pago con otra suscripción paga activa deja una sola activa 
 
 it('confirmar un pago manual desde el Panel Admin activa la suscripción y reemplaza la prueba', function () {
     Http::fake(['*' => Http::response(['success' => true])]);
-    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone'], $this->h)->assertCreated();
+    $this->postJson('/api/trial/start', ['plan_nombre' => 'redstone', 'confirma_condiciones' => true], $this->h)->assertCreated();
     $c = Cliente::where('firebase_uid', 'uid-pay')->firstOrFail();
     $sub = Suscripcion::create(['cliente_id' => $c->id, 'plan_id' => Plan::where('nombre', 'oro')->value('id'), 'estado' => 'pendiente', 'ciclo_meses' => 1]);
 
