@@ -28,7 +28,7 @@
         <li><a href="/index.html#perfil">Mi cuenta</a></li>
       </ul></nav>
       <nav aria-label="Soporte"><h4>Soporte</h4><ul>
-        <li><a href="/index.html#soporte">Abrir un ticket</a></li>
+        <li><a href="/index.html#soporte">Centro de ayuda</a></li>
         <li><a href="#funciones">Mine AI</a></li>
         <li><a href="https://discord.gg/JheUtgsNR6" target="_blank" rel="noopener noreferrer">Comunidad en Discord</a></li>
         <li><a href="/legal.html#terminos">Uso aceptable</a></li>
