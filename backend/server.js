@@ -16,6 +16,10 @@ const archivos = require('./lib/archivos');
 const contenedor = require('./lib/contenedor');
 const capacidad = require('./lib/capacidad');
 const { crearManejadorBot, crearListadorBot } = require('./lib/botservidor');
+const { crearRegistro, SoloLectura } = require('./lib/registro');
+const { reservarServidor } = require('./lib/reserva');
+const { crearLogsServidor, esCaida } = require('./lib/logsServidor');
+const { MongoClient } = require('mongoose').mongo;
 
 // === INTEGRACIÓN FIREBASE ADMIN SDK (Seguridad) ===
 const admin = require('firebase-admin');
@@ -54,7 +58,9 @@ const verificarTokenFirebase = async (req, res, next) => {
     }
 };
 
-// === ALMACENAMIENTO DE DATOS (JSON en disco) ===
+// === ALMACENAMIENTO DE DATOS ===
+// Registro de servidores y fotos del log: MongoDB (lib/registro.js y lib/logsServidor.js). projects.json queda como copia de
+// respaldo (sin correos) para el modo lectura. Mundos, mods y configuración: disco, en servers/<id>.
 const DATA_DIR = path.join(__dirname, 'data');
 const SERVERS_DIR = path.join(__dirname, 'servers');
 const DOCKER_SERVERS_DIR = process.env.DOCKER_SERVERS_DIR || SERVERS_DIR;
@@ -67,26 +73,44 @@ const deployStatus = {};
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(SERVERS_DIR)) fs.mkdirSync(SERVERS_DIR, { recursive: true });
 
-// Deploys que quedaron a medias por un reinicio del demonio: marcarlos como error.
-(() => {
-    const db = loadDB();
-    let cambios = false;
-    for (const d of Object.values(db)) {
-        for (const s of d.servers || []) {
-            if (s.status === 'deploying') { s.status = 'error'; s.error = 'Deploy interrumpido por reinicio del demonio.'; cambios = true; }
-        }
+// Conexión a MongoDB: la misma base que usa Laravel para la auditoría (DB_DSN y DB_DATABASE_MONGO, de core/.env).
+let clienteMongo = null;
+async function baseMongo() {
+    const uri = process.env.MONGO_URI_SERVIDORES || process.env.DB_DSN;
+    const nombre = process.env.MONGO_DB_SERVIDORES || process.env.DB_DATABASE_MONGO;
+    if (!uri || !nombre) throw new Error('Faltan DB_DSN o DB_DATABASE_MONGO');
+    if (!clienteMongo) clienteMongo = new MongoClient(uri, { serverSelectionTimeoutMS: 8000, appName: 'proservers-daemon' });
+    try {
+        await clienteMongo.connect();
+    } catch (e) {
+        try { await clienteMongo.close(); } catch {}
+        clienteMongo = null; // el próximo intento arranca con un cliente nuevo
+        throw new Error('MongoDB no responde (' + e.message.split('\n')[0].slice(0, 120) + ')');
     }
-    if (cambios) saveDB(db);
-})();
-
-function loadDB() {
-    if (!fs.existsSync(DB_FILE)) return {};
-    try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); }
-    catch { return {}; }
+    return clienteMongo.db(nombre);
 }
 
-function saveDB(db) {
-    fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
+const registro = crearRegistro({ conectar: async () => (await baseMongo()).collection('servidores'), archivo: DB_FILE });
+
+// Contenedores que el propio demonio detiene (apagar, reiniciar, borrar, congelar, recrear): su "die" no es una caída.
+const paradasPropias = new Map();
+const marcarParada = (serverId, ms = 120000) => paradasPropias.set(serverId, Date.now() + ms);
+
+async function leerLogContenedor(serverId, lineas) {
+    const buf = await docker.getContainer(`mc-${serverId}`).logs({ stdout: true, stderr: true, tail: lineas });
+    return buf.toString('utf8');
+}
+const logsServidor = crearLogsServidor({
+    conectar: async () => (await baseMongo()).collection('logs_servidor'),
+    leerLog: leerLogContenedor,
+    duenoDe: (serverId) => registro.ubicar(serverId)?.uid || null,
+});
+
+/** Respuesta común cuando el registro está en modo lectura (Mongo caído). */
+function responderSoloLectura(res, e) {
+    if (!(e instanceof SoloLectura)) return false;
+    res.status(503).json({ success: false, codigo: e.codigo, error: e.message, message: e.message });
+    return true;
 }
 
 // === MIDDLEWARE DE SEGURIDAD (Para rutas internas Laravel→Node) ===
@@ -225,19 +249,7 @@ function generateId() {
     return 'srv-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 8);
 }
 
-// === HELPER: Puerto TCP disponible (rango 25565-26000) ===
-function getAvailablePort(db) {
-    const usedPorts = new Set();
-    for (const uid of Object.keys(db)) {
-        for (const srv of db[uid].servers) {
-            if (srv.port) usedPorts.add(srv.port);
-        }
-    }
-    for (let p = 25565; p <= 26000; p++) {
-        if (!usedPorts.has(p)) return p;
-    }
-    return null;
-}
+// Puerto TCP disponible: capacidad.puertoLibre() (lib/capacidad.js), dentro de la reserva (lib/reserva.js).
 
 // === HELPER: Imagen Docker según edición/software ===
 function getDockerImage(edition, software) {
@@ -341,7 +353,7 @@ async function validarUrlPack(rawUrl) {
 
 // --- Health Check ---
 app.get('/ping', (req, res) => {
-    res.json({ status: '🟢 Demonio Node.js en línea, blindado y esperando órdenes.', ramTopeMb: topeRamMb(), cpuTope: capacidad.capacidadDelNodo().cpu });
+    res.json({ status: '🟢 Demonio Node.js en línea, blindado y esperando órdenes.', ramTopeMb: topeRamMb(), cpuTope: capacidad.capacidadDelNodo().cpu, registro: registro.modo() });
 });
 
 // ============================================================
@@ -350,12 +362,7 @@ app.get('/ping', (req, res) => {
 // ============================================================
 
 function ubicarServidor(serverId) {
-    const db = loadDB();
-    for (const [uid, d] of Object.entries(db)) {
-        const srv = (d.servers || []).find(x => x.id === serverId);
-        if (srv) return { uid, srv };
-    }
-    return null;
+    return registro.ubicar(serverId);
 }
 
 async function estadosDocker() {
@@ -371,7 +378,7 @@ async function estadosDocker() {
 
 app.get('/api/admin/all-servers', verificarCerebro, async (req, res) => {
     const estados = await estadosDocker();
-    const db = loadDB();
+    const db = registro.comoDB();
     const servers = Object.entries(db).flatMap(([uid, d]) => (d.servers || []).map(s => {
         const estado = estados.get(`mc-${s.id}`)?.State || 'missing';
         return { ...s, uid, containerStatus: estado, isRunning: estado === 'running' };
@@ -442,24 +449,22 @@ app.post('/api/admin/server-action', verificarCerebro, async (req, res) => {
     if (ubicado?.srv.frozen && action !== 'stop' && action !== 'delete') {
         return res.status(423).json({ error: 'account_frozen', message: 'La cuenta está en Zona de Hielo.' });
     }
+    if (action === 'delete' && ubicado && registro.modo() !== 'mongo') return responderSoloLectura(res, new SoloLectura());
 
     try {
         const mc = docker.getContainer(`mc-${serverId}`);
         const playit = docker.getContainer(`playit-${serverId}`);
         const ignorar = async (fn) => { try { await fn(); } catch (e) { if (![304, 404].includes(e.statusCode)) throw e; } };
 
+        if (action !== 'start') marcarParada(serverId);
         if (action === 'start') { await mc.start(); await ignorar(() => playit.start()); }
-        if (action === 'stop') { await ignorar(() => mc.stop()); await ignorar(() => playit.stop()); }
-        if (action === 'restart') { await mc.restart(); }
+        if (action === 'stop') { await ignorar(() => mc.stop()); await ignorar(() => playit.stop()); void logsServidor.foto(serverId, 'apagado'); }
+        if (action === 'restart') { await logsServidor.foto(serverId, 'reinicio'); await mc.restart(); }
         if (action === 'delete') {
             await ignorar(() => mc.remove({ force: true }));
             await ignorar(() => playit.remove({ force: true }));
             fs.rmSync(path.join(SERVERS_DIR, serverId), { recursive: true, force: true });
-            if (ubicado) {
-                const db = loadDB();
-                db[ubicado.uid].servers = db[ubicado.uid].servers.filter(x => x.id !== serverId);
-                saveDB(db);
-            }
+            if (ubicado) await registro.borrar(serverId);
         }
         res.json({ success: true });
     } catch (e) {
@@ -475,18 +480,30 @@ app.post('/api/admin/freeze', verificarCerebro, async (req, res) => {
     if (motivo !== null && motivo !== 'reembolso') return res.status(400).json({ error: 'motivo inválido.' });
     if (typeof conservarReembolso !== 'boolean') return res.status(400).json({ error: 'conservarReembolso debe ser boolean.' });
 
-    const db = loadDB();
-    const servers = db[uid]?.servers || [];
+    if (registro.modo() !== 'mongo') return responderSoloLectura(res, new SoloLectura());
+    const servers = registro.deUsuario(uid); // copias: se calculan los cambios y se guardan uno por uno
     const errores = [];
     const tocados = aplicarCongelado(servers, freeze, motivo, { conservarReembolso });
-    saveDB(db); // la marca se guarda antes de tocar Docker: aunque detener falle, el arranque ya queda bloqueado
+    // La marca se guarda antes de tocar Docker: aunque detener falle, el arranque ya queda bloqueado.
+    try {
+        for (const s of tocados) {
+            await registro.actualizar(s.id, s.frozenMotivo === undefined
+                ? { set: { frozen: s.frozen }, unset: ['frozenMotivo'] }
+                : { set: { frozen: s.frozen, frozenMotivo: s.frozenMotivo } });
+        }
+    } catch (e) {
+        if (responderSoloLectura(res, e)) return;
+        return res.status(500).json({ success: false, error: 'No se pudo guardar la Zona de Hielo: ' + e.message });
+    }
     for (const s of tocados) {
+        if (freeze) marcarParada(s.id);
         for (const nombre of [`mc-${s.id}`, `playit-${s.id}`]) {
             try {
                 const c = docker.getContainer(nombre);
                 if (freeze) await c.stop(); else await c.start();
             } catch (e) { if (![304, 404].includes(e.statusCode)) errores.push(`${nombre}: ${e.message}`); }
         }
+        if (freeze) void logsServidor.foto(s.id, 'apagado');
     }
     res.json({ success: errores.length === 0, afectados: tocados.length, errores });
 });
@@ -497,11 +514,11 @@ app.post('/api/admin/apply-limits', verificarCerebro, async (req, res) => {
     const { uid, plan } = req.body;
     if (!uid) return res.status(400).json({ error: 'uid es obligatorio.' });
     const limites = limitesDePlan(plan);
-    const db = loadDB();
+    if (registro.modo() !== 'mongo') return responderSoloLectura(res, new SoloLectura());
     const errores = [];
     let aplicados = 0;
-    for (const s of db[uid]?.servers || []) {
-        s.limits = limites;
+    for (const s of registro.deUsuario(uid)) {
+        try { await registro.actualizar(s.id, { set: { limits: limites } }); } catch (e) { errores.push(`${s.id}: ${e.message}`); continue; }
         try {
             await docker.getContainer(`mc-${s.id}`).update({
                 Memory: limites.memoryMb * 1024 * 1024,
@@ -511,7 +528,6 @@ app.post('/api/admin/apply-limits', verificarCerebro, async (req, res) => {
             aplicados++;
         } catch (e) { if (e.statusCode !== 404) errores.push(`${s.id}: ${e.message}`); }
     }
-    saveDB(db);
     res.json({ success: errores.length === 0, aplicados, limites, errores });
 });
 
@@ -558,7 +574,9 @@ app.post('/api/admin/server-log', verificarCerebro, async (req, res) => {
     if (!/^[a-z0-9-]{1,64}$/.test(serverId)) return res.status(400).json({ error: 'serverId inválido' });
     try {
         const buf = await docker.getContainer(`mc-${serverId}`).logs({ stdout: true, stderr: true, tail: 200 });
-        res.json({ success: true, log: buf.toString('utf8').slice(-30000) });
+        const log = buf.toString('utf8').slice(-30000);
+        void logsServidor.foto(serverId, 'mine_ai', { texto: log }); // lo mismo que analiza Mine AI
+        res.json({ success: true, log });
     } catch (e) {
         if (e.statusCode === 404) return res.status(404).json({ error: 'container_not_found', message: 'El servidor no existe. Volvé a desplegarlo.' });
         res.status(500).json({ error: 'No se pudo leer el registro: ' + e.message });
@@ -567,7 +585,7 @@ app.post('/api/admin/server-log', verificarCerebro, async (req, res) => {
 
 // --- Verificar servidores del usuario ---
 app.get('/api/project/check', (req, res) => {
-    const db = loadDB();
+    const db = registro.comoDB();
     const propios = db[req.uid]?.servers || [];
     // Servidores ajenos donde el usuario fue invitado (según Laravel; sin datos personales del dueño).
     const compartidos = Object.entries(db).filter(([uid]) => uid !== req.uid)
@@ -579,8 +597,10 @@ app.get('/api/project/check', (req, res) => {
 // --- Crear servidor (Deploy de contenedor Docker) ---
 async function crearServidor(req, res) {
     const uid = req.uid;
-    const email = req.user.email || null;
     const { projectName, motd, edition, software, version, curseforgeFileId, modpackUrl } = req.body;
+    // Cuenta comercial del dueño (Azure SQL): la agrega Laravel desde la sesión; el navegador no la puede definir.
+    const enteroOnull = (v) => (Number.isInteger(v) && v > 0 ? v : null);
+    const cuenta = { cliente_id: enteroOnull(req.body.cuenta?.cliente_id), suscripcion_id: enteroOnull(req.body.cuenta?.suscripcion_id) };
 
     if (!uid || !edition) {
         return res.status(400).json({ success: false, message: 'Faltan datos obligatorios (edition).' });
@@ -601,22 +621,40 @@ async function crearServidor(req, res) {
 
     const limites = limitesDePlan(req.body.plan);
 
-    // SECCIÓN CRÍTICA: Node ejecuta un solo hilo y la base de servidores es un archivo propio de este proceso. Entre esta
-    // lectura y saveDB(db) más abajo no hay ningún `await`, así que dos despliegues simultáneos no se intercalan: el
-    // segundo ve el servidor del primero y la suma de RAM/CPU ya incluye el reservado. No agregar `await` en este tramo.
-    const db = loadDB();
-    const rechazo = capacidad.evaluarDespliegue({ db, uid, plan: req.body.plan, limites, nodo: capacidad.capacidadDelNodo(), ramPorDefectoMb: RAM_FALLBACK_MB });
-    if (rechazo) {
+    // SECCIÓN CRÍTICA (lib/reserva.js): con el candado del registro se controla capacidad y cupo, se elige el puerto y se da
+    // de alta en MongoDB. Las creaciones pasan de a una: la segunda ve la RAM, la CPU y el puerto de la primera.
+    let reserva;
+    try {
+        reserva = await reservarServidor({
+            registro, uid, cuenta, plan: req.body.plan, limites, nodo: capacidad.capacidadDelNodo(), ramPorDefectoMb: RAM_FALLBACK_MB,
+            generarId: generateId,
+            armar: (serverId, port) => ({
+                id: serverId,
+                name: req.body.projectName,
+                edition,
+                software: software || 'vanilla',
+                version: version || 'LATEST',
+                port,
+                containerName: `mc-${serverId}`,
+                status: 'deploying',
+                limits: limites,
+                motd: motd || 'Professional Server',
+                createdAt: new Date().toISOString(),
+            }),
+        });
+    } catch (e) {
+        if (responderSoloLectura(res, e)) return;
+        console.error('[DEPLOY] No se pudo registrar el servidor:', e.message);
+        return res.status(e.code === 11000 ? 409 : 503).json({ success: false, message: 'No se pudo registrar el servidor. Probá de nuevo en unos segundos.' });
+    }
+    if (reserva.rechazo) {
+        const rechazo = reserva.rechazo;
         void registrarAuditoria('server.deploy.rejected', uid, null, { motivo: rechazo.codigo });
         return res.status(rechazo.status).json({ success: false, codigo: rechazo.codigo, message: rechazo.message });
     }
-
-    const serverId = generateId();
-    const port = getAvailablePort(db);
-
-    if (!port) {
-        return res.status(503).json({ success: false, message: 'No hay puertos disponibles. Contactá a soporte.' });
-    }
+    const serverRecord = reserva.record;
+    const serverId = serverRecord.id;
+    const port = serverRecord.port;
 
     const containerName = `mc-${serverId}`;
     const playitName = `playit-${serverId}`;
@@ -628,27 +666,7 @@ async function crearServidor(req, res) {
     // Iniciar estado de deploy
     deployStatus[serverId] = { step: 'Preparando contenedor...', pct: 10, done: false, error: null };
 
-    console.log(`[DEPLOY] Creando servidor ${serverId} para ${email || uid} | ${edition}/${software}/${version} | Puerto: ${port}`);
-
-    const serverRecord = {
-        id: serverId,
-        name: req.body.projectName,
-        edition,
-        software: software || 'vanilla',
-        version: version || 'LATEST',
-        port,
-        containerName,
-        status: 'deploying',
-        limits: limites,
-        motd: motd || 'Professional Server',
-        createdAt: new Date().toISOString(),
-        email: email || null,
-    };
-
-    // Guardar en DB inmediatamente
-    if (!db[uid]) db[uid] = { servers: [] };
-    db[uid].servers.push(serverRecord);
-    saveDB(db);
+    console.log(`[DEPLOY] Creando servidor ${serverId} para ${uid} | ${edition}/${software}/${version} | Puerto: ${port}`);
 
     // Responder al frontend inmediatamente (el deploy sigue en background)
     res.json({ success: true, server: serverRecord });
@@ -728,16 +746,9 @@ async function crearServidor(req, res) {
 
         deployStatus[serverId] = { step: '¡Servidor desplegado con éxito!', pct: 100, done: true, error: null };
 
-        // Actualizar estado en DB
-        const dbUpdated = loadDB();
-        if (dbUpdated[uid]) {
-            const srv = dbUpdated[uid].servers.find(s => s.id === serverId);
-            if (srv) {
-                srv.status = 'running';
-                srv.containerId = mcContainer.id;
-                saveDB(dbUpdated);
-            }
-        }
+        // Actualizar estado en el registro (si Mongo falla, el arranque lo corrige mirando Docker)
+        try { await registro.actualizar(serverId, { set: { status: 'running', containerId: mcContainer.id } }); }
+        catch (e) { console.warn(`[DEPLOY] ${serverId} quedó en marcha pero no se pudo guardar su estado: ${e.message}`); }
 
         console.log(`[DEPLOY] ✅ Servidor ${serverId} y Túnel levantados.`);
         void registrarAuditoria('server.deploy.completed', uid, serverId, { port, edition, software });
@@ -746,12 +757,9 @@ async function crearServidor(req, res) {
         console.error(`[DEPLOY] ❌ Error desplegando ${serverId}:`, deployErr.message);
         deployStatus[serverId] = { step: 'Error en el deploy', pct: 100, done: true, error: deployErr.message };
 
-        // Marcar como error en DB
-        const dbErr = loadDB();
-        if (dbErr[uid]) {
-            const srv = dbErr[uid].servers.find(s => s.id === serverId);
-            if (srv) { srv.status = 'error'; srv.error = deployErr.message; saveDB(dbErr); }
-        }
+        // Marcar como error en el registro
+        try { await registro.actualizar(serverId, { set: { status: 'error', error: deployErr.message } }); }
+        catch (e) { console.warn(`[DEPLOY] No se pudo guardar el error de ${serverId}: ${e.message}`); }
         void registrarAuditoria('server.deploy.failed', uid, serverId, { error: deployErr.message });
     }
 }
@@ -763,9 +771,7 @@ app.get('/api/project/deploy-status', exigirPropiedad, exigirPermiso, (req, res)
 
     if (deployStatus[serverId]) return res.json(deployStatus[serverId]);
 
-    const server = Object.values(loadDB())
-        .flatMap(userData => userData.servers || [])
-        .find(serverRecord => serverRecord.id === serverId);
+    const server = registro.ubicar(serverId)?.srv;
 
     if (!server) {
         return res.status(404).json({ step: 'Servidor no encontrado', pct: 100, done: true, error: 'Servidor no encontrado' });
@@ -788,13 +794,10 @@ app.post('/api/project/delete', exigirPropiedad, soloDueno, async (req, res) => 
     const { serverId } = req;
     const uid = req.servidor.uid; // dueño real (un ceo/admin puede borrar por él)
 
-    const db = loadDB();
-    if (!db[uid]) return res.status(404).json({ success: false, message: 'Usuario no encontrado.' });
-
-    const serverIndex = db[uid].servers.findIndex(s => s.id === serverId);
-    if (serverIndex === -1) return res.status(404).json({ success: false, message: 'Servidor no encontrado.' });
-
-    const srv = db[uid].servers[serverIndex];
+    const srv = registro.ubicar(serverId)?.srv;
+    if (!srv) return res.status(404).json({ success: false, message: 'Servidor no encontrado.' });
+    if (registro.modo() !== 'mongo') return responderSoloLectura(res, new SoloLectura()); // antes de tocar Docker
+    marcarParada(serverId);
 
     // Detener y eliminar contenedor Docker MC
     try {
@@ -816,9 +819,11 @@ app.post('/api/project/delete', exigirPropiedad, soloDueno, async (req, res) => 
         fs.rmSync(serverDataPath, { recursive: true, force: true });
     } catch {}
 
-    // Eliminar de la DB
-    db[uid].servers.splice(serverIndex, 1);
-    saveDB(db);
+    // Eliminar del registro
+    try { await registro.borrar(serverId); } catch (e) {
+        if (responderSoloLectura(res, e)) return;
+        return res.status(500).json({ success: false, message: 'Los contenedores se borraron pero no el registro: ' + e.message });
+    }
 
     console.log(`[DELETE] ✅ Servidor ${serverId} eliminado para ${uid}`);
     res.json({ success: true, message: 'Servidor eliminado.' });
@@ -834,6 +839,7 @@ app.post('/api/project/clone', exigirPropiedad, soloDueno, async (req, res) => {
         software: ['Server Pack', 'modrinth'].includes(original.software) ? 'vanilla' : original.software,
         version: original.version || 'LATEST',
         plan: req.body?.plan, // límites del plan, inyectados por Laravel
+        cuenta: req.body?.cuenta, // cliente y suscripción del dueño, inyectados por Laravel
     };
     return crearServidor(req, res);
 });
@@ -886,6 +892,7 @@ async function iniciarServidor(serverId) {
 }
 
 async function detenerServidor(serverId) {
+    marcarParada(serverId);
     try { await docker.getContainer(`mc-${serverId}`).stop(); } catch (error) {
         if (error.statusCode !== 304 && error.statusCode !== 404) throw error;
     }
@@ -894,10 +901,13 @@ async function detenerServidor(serverId) {
             console.warn(`[SERVER] Playit no pudo detenerse para ${serverId}: ${error.message}`);
         }
     }
+    void logsServidor.foto(serverId, 'apagado'); // el contenedor detenido conserva su log
     return { message: 'Servidor detenido.' };
 }
 
 async function reiniciarServidor(serverId) {
+    marcarParada(serverId);
+    await logsServidor.foto(serverId, 'reinicio'); // antes de reiniciar: lo que pasó en la sesión que termina
     await docker.getContainer(`mc-${serverId}`).restart();
     try {
         await docker.getContainer(`playit-${serverId}`).restart();
@@ -1016,6 +1026,7 @@ app.post('/api/server/settings', async (req, res) => {
     if (srv.frozen) return res.status(423).json({ success: false, error: 'Tu cuenta está en Zona de Hielo. Contactá a soporte.' });
     if (!['ceo', 'admin'].includes(req.rol) && !req.planCliente && !req.servidor.miembro) return res.status(403).json({ success: false, error: 'Necesitás un plan activo para cambiar la configuración.' });
     if (enOperacion.has(serverId)) return res.status(409).json({ success: false, error: 'Ya hay un cambio en curso en este servidor.' });
+    if (registro.modo() !== 'mongo') return responderSoloLectura(res, new SoloLectura()); // antes de recrear el contenedor
 
     enOperacion.add(serverId);
     try {
@@ -1026,15 +1037,13 @@ app.post('/api/server/settings', async (req, res) => {
         // Cambiar la versión es tocar el software del servidor: un invitado necesita además el permiso "software".
         if (negarCambioDeSoftware(req, v.cambios, ajustes.leerEnv(info.Config.Env).VERSION)) return sinPermiso(res);
 
+        marcarParada(serverId);
         await recrearMc(serverId, ajustes.mezclarEnv(info.Config.Env, v.cambios), v.memoryMb);
 
-        const db = loadDB();
-        const reg = db[uid]?.servers.find(s => s.id === serverId);
-        if (reg) {
-            reg.motd = v.cambios.MOTD ?? v.cambios.SERVER_NAME ?? reg.motd;
-            if (v.cambios.VERSION) reg.version = v.cambios.VERSION;
-            saveDB(db);
-        }
+        const motd = v.cambios.MOTD ?? v.cambios.SERVER_NAME;
+        const set = { ...(motd !== undefined ? { motd } : {}), ...(v.cambios.VERSION ? { version: v.cambios.VERSION } : {}) };
+        try { await registro.actualizar(serverId, { set }); }
+        catch (e) { console.warn(`[SETTINGS] ${serverId}: configuración aplicada, pero no se pudo guardar en el registro: ${e.message}`); }
         void registrarAuditoria('server.settings.updated', req.uid, serverId, { memoryMb: v.memoryMb, cambios: Object.keys(v.cambios) });
         res.json({ success: true, reiniciado: info.State.Running });
     } catch (e) {
@@ -1186,7 +1195,7 @@ app.post('/api/bot/servidor', crearManejadorBot({
 app.post('/api/bot/servidores', crearListadorBot({
     secreto: process.env.NODE_SECRET_KEY,
     resolverUid: resolverUidDiscord,
-    listarServidores: (uid) => loadDB()[uid]?.servers || [],
+    listarServidores: (uid) => registro.deUsuario(uid),
 }));
 
 // === Acceso compartido: llamadas internas de Laravel (solo con el secreto compartido) ===
@@ -1198,7 +1207,7 @@ app.get('/api/internal/dueno', verificarCerebro, (req, res) => {
 });
 // Cuántos servidores tiene la cuenta como dueña: con 0 y un plan pago, el panel muestra "Preparando tu servidor".
 app.get('/api/internal/servidores-propios', verificarCerebro, (req, res) => {
-    res.json({ cantidad: servidoresPropios(loadDB(), String(req.query.uid || '')) });
+    res.json({ cantidad: servidoresPropios(registro.comoDB(), String(req.query.uid || '')) });
 });
 // El acceso de una cuenta cambió o se quitó: se cortan ya sus consolas en vivo de ese servidor.
 app.post('/api/internal/acceso-cambiado', verificarCerebro, (req, res) => {
@@ -1208,7 +1217,7 @@ app.post('/api/internal/acceso-cambiado', verificarCerebro, (req, res) => {
 // Invitados que el acceso compartido anterior guardaba en projects.json: Laravel los importa a SQL Server una vez (accesos:importar-heredados).
 app.get('/api/internal/miembros-heredados', verificarCerebro, (req, res) => {
     const servidores = [];
-    for (const [duenoUid, d] of Object.entries(loadDB())) {
+    for (const [duenoUid, d] of Object.entries(registro.comoDB())) {
         for (const srv of d.servers || []) {
             if (Array.isArray(srv.members) && srv.members.length) servidores.push({ serverId: srv.id, duenoUid, miembros: srv.members.map(m => ({ uid: String(m.uid) })) });
         }
@@ -1224,13 +1233,14 @@ app.post('/daemon/server/destroy-forced', verificarCerebro, async (req, res) => 
     const { firebase_uid: uid } = req.body;
     if (!uid) return res.status(400).json({ success: false, error: 'Falta firebase_uid.' });
 
-    const db = loadDB();
-    const servers = db[uid]?.servers || [];
+    if (registro.modo() !== 'mongo') return responderSoloLectura(res, new SoloLectura()); // antes de borrar nada
+    const servers = registro.deUsuario(uid);
     const destroyed = [];
     const failures = [];
 
     for (const serverRecord of servers) {
         const serverId = serverRecord.id;
+        marcarParada(serverId);
         for (const containerName of [serverRecord.containerName || `mc-${serverId}`, `playit-${serverId}`]) {
             try {
                 const container = docker.getContainer(containerName);
@@ -1253,8 +1263,7 @@ app.post('/daemon/server/destroy-forced', verificarCerebro, async (req, res) => 
         }
     }
 
-    delete db[uid];
-    saveDB(db);
+    try { await registro.borrarDeUsuario(uid); } catch (e) { failures.push({ registro: true, error: e.message }); }
     await registrarAuditoria('server.refund.purge.completed', uid, null, { destroyed, failures });
 
     return res.status(failures.length ? 500 : 200).json({
@@ -1431,13 +1440,57 @@ io.on('connection', async (socket) => {
     });
 });
 
+// === CAÍDAS: Docker avisa cuando un contenedor mc-* muere solo (código anormal o falta de memoria) ===
+function vigilarCaidas() {
+    docker.getEvents({ filters: { type: ['container'], event: ['die', 'oom'] } }, (err, stream) => {
+        if (err) { console.warn('[CAIDAS] Sin eventos de Docker:', err.message); return setTimeout(vigilarCaidas, 10000).unref(); }
+        let resto = '';
+        stream.on('data', (chunk) => {
+            const partes = (resto + chunk.toString('utf8')).split('\n');
+            resto = partes.pop();
+            for (const linea of partes) {
+                let ev; try { ev = JSON.parse(linea); } catch { continue; }
+                const caida = esCaida(ev, paradasPropias);
+                if (caida) {
+                    console.warn(`[CAIDAS] ${caida.serverId} se detuvo solo (código ${caida.codigo}).`);
+                    void logsServidor.foto(caida.serverId, 'caida', { codigo: caida.codigo });
+                }
+            }
+        });
+        const reintentar = () => { stream.removeAllListeners(); setTimeout(vigilarCaidas, 10000).unref(); };
+        stream.on('end', reintentar);
+        stream.on('error', reintentar);
+    });
+}
+
+/** Deploys que quedaron a medias por un reinicio del demonio: si el contenedor existe y corre, quedan en marcha; si no, en error. */
+async function reconciliarDeploysCortados() {
+    if (registro.modo() !== 'mongo') return;
+    const cortados = Object.values(registro.comoDB()).flatMap(d => d.servers).filter(s => s.status === 'deploying');
+    if (!cortados.length) return;
+    const estados = await estadosDocker();
+    for (const s of cortados) {
+        const corre = estados.get(`mc-${s.id}`)?.State === 'running';
+        try {
+            await registro.actualizar(s.id, corre ? { set: { status: 'running' } } : { set: { status: 'error', error: 'Deploy interrumpido por reinicio del demonio.' } });
+        } catch (e) { console.warn(`[REGISTRO] No se pudo corregir ${s.id}: ${e.message}`); }
+    }
+}
+
 // === INICIO DEL SERVIDOR ===
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
+(async () => {
+    await registro.iniciar(); // si Mongo no responde, arranca en modo lectura con projects.json (nunca bloquea el arranque)
+    await reconciliarDeploysCortados();
+    void logsServidor.iniciar();
+    vigilarCaidas();
+    server.listen(PORT, () => {
     console.log(`\n=================================================`);
     console.log(`🚀 DEMONIO PROSERVERS (Node.js) INICIADO`);
     console.log(`📡 Escuchando en el puerto: ${PORT}`);
     console.log(`🔒 Modo de seguridad híbrida: ACTIVADO`);
     console.log(`🐳 Docker socket: /var/run/docker.sock`);
+    console.log(`🗄️  Registro de servidores: ${registro.modo() === 'mongo' ? 'MongoDB' : 'MODO LECTURA (projects.json)'}`);
     console.log(`=================================================\n`);
-});
+    });
+})();

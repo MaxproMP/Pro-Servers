@@ -82,7 +82,7 @@ class NodeProxyController extends Controller
         }
 
         // El uid, los límites y los invitados nunca los define el navegador.
-        $data = $request->except(['uid', 'plan', 'invitado', 'duenoUsername']);
+        $data = $request->except(['uid', 'plan', 'cuenta', 'invitado', 'duenoUsername']);
         if (in_array($ruta, self::RUTAS_DEPLOY, true)) {
             if ($request->attributes->get('email_verified') !== true) {
                 return response()->json(['success' => false, 'message' => 'Verificá tu email antes de desplegar un servidor.'], 403);
@@ -93,6 +93,9 @@ class NodeProxyController extends Controller
                 return response()->json(['success' => false, 'codigo' => 'plan_requerido', 'message' => 'Necesitás un plan activo para desplegar un servidor.'], 402);
             }
             $data['plan'] = $limites;
+            // Cuenta comercial del dueño (Azure SQL): queda en el registro del servidor en MongoDB, sin datos personales.
+            $suscripcionId = $user->suscripcionActiva()->value('id');
+            $data['cuenta'] = ['cliente_id' => (int) $user->id, 'suscripcion_id' => $suscripcionId === null ? null : (int) $suscripcionId];
         }
 
         return $this->reenviar($request, $user, $ruta, $data, $esStaff, (string) $planNombre);

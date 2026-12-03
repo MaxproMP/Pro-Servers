@@ -7,6 +7,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * SIN USO (diciembre de 2026). El registro de servidores de Minecraft vive en MongoDB (colección "servidores", la escribe el
+ * demonio Node: backend/lib/registro.js), con dueño, cliente_id y suscripcion_id. Esta tabla de Azure SQL queda vacía y no se
+ * borra; solo la limpia el borrado de un cliente. Ver docs/SERVIDORES_MONGODB.md.
+ */
 class Server extends Model
 {
 

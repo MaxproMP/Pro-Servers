@@ -137,3 +137,23 @@ it('Suscripcion::vigentes respeta estado, fecha de vencimiento y fin de prueba; 
         // pagas = vigentes sin prueba: una paga ya vencida no suma ingresos
         ->and(Suscripcion::pagas()->pluck('id')->sort()->values()->all())->toBe(collect([$ok[0], $ok[1]])->sort()->values()->all());
 });
+
+it('al desplegar manda la cuenta comercial del dueño (cliente y suscripción) para el registro en MongoDB; el navegador no la puede definir', function () {
+    [$h, $c] = cuentaConSub('uid-cuenta', 'oro', ['fecha_vencimiento' => now()->addMonth()]);
+    $subId = Suscripcion::where('cliente_id', $c->id)->value('id');
+
+    // El navegador intenta mandar otra cuenta: se descarta y Laravel pone la de la sesión.
+    $this->postJson('/api/project/create', ['edition' => 'java', 'cuenta' => ['cliente_id' => 999, 'suscripcion_id' => 999]], $h)->assertOk();
+
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/api/project/create')
+        && $r['cuenta'] === ['cliente_id' => (int) $c->id, 'suscripcion_id' => (int) $subId]
+        && ! str_contains(json_encode($r->data()), '@test.com')); // sin el correo del cliente
+});
+
+it('en las rutas que no despliegan, la cuenta que mande el navegador no llega al demonio', function () {
+    [$h] = cuentaConSub('uid-cuenta2', 'oro', ['fecha_vencimiento' => now()->addMonth()]);
+
+    $this->getJson('/api/project/check?cuenta[cliente_id]=999', $h);
+
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), '/api/project/check') && str_contains($r->url(), 'cuenta'));
+});
