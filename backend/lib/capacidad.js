@@ -68,4 +68,12 @@ function evaluarDespliegue({ db, uid, plan, limites, nodo, ramPorDefectoMb = 204
     return null;
 }
 
-module.exports = { capacidadDelNodo, asignado, evaluarDespliegue, RESERVA_RAM_POR_DEFECTO_MB };
+/** Primer puerto TCP libre del rango 25565-26000 según el registro ({ uid: { servers } }), o null si no queda ninguno. */
+function puertoLibre(db) {
+    const usados = new Set();
+    for (const d of Object.values(db || {})) for (const srv of d.servers || []) if (srv.port) usados.add(srv.port);
+    for (let p = 25565; p <= 26000; p++) if (!usados.has(p)) return p;
+    return null;
+}
+
+module.exports = { capacidadDelNodo, asignado, evaluarDespliegue, puertoLibre, RESERVA_RAM_POR_DEFECTO_MB };

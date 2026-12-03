@@ -112,13 +112,18 @@ test('dos despliegues simultáneos: la sección crítica sin await deja pasar so
     assert.deepEqual(resultados.sort(), [200, 503, 503]);
 });
 
-test('guardia estructural: en crearServidor no hay `await` entre leer la base y guardarla (es lo que evita la carrera)', () => {
-    const fuente = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+test('guardia estructural: crearServidor reserva capacidad, puerto y alta solo a través del candado del registro (lib/reserva.js)', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const fuente = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
     const desde = fuente.indexOf('async function crearServidor');
-    const ini = fuente.indexOf('const db = loadDB();', desde);
-    const fin = fuente.indexOf('saveDB(db);', ini);
-    assert.ok(desde > 0 && ini > desde && fin > ini, 'no se encontró la sección crítica');
-    const codigo = fuente.slice(ini, fin).replace(/\/\/.*$/gm, ''); // sin comentarios
-    assert.doesNotMatch(codigo, /\bawait\b/);
-    assert.match(codigo, /evaluarDespliegue/); // y la comprobación de capacidad sigue estando dentro del tramo
+    const hasta = fuente.indexOf('=== DEPLOY ASÍNCRONO ===', desde);
+    assert.ok(desde > 0 && hasta > desde, 'no se encontró crearServidor');
+    const codigo = fuente.slice(desde, hasta).replace(/\/\/.*$/gm, ''); // sin comentarios
+    assert.match(codigo, /reservarServidor\(/);
+    // Nada de la sección crítica puede hacerse por fuera del candado.
+    assert.doesNotMatch(codigo, /evaluarDespliegue|puertoLibre|registro\.insertar|loadDB|saveDB/);
+    const reserva = fs.readFileSync(path.join(__dirname, '..', 'lib', 'reserva.js'), 'utf8').replace(/\/\/.*$/gm, '');
+    const dentro = reserva.slice(reserva.indexOf('registro.conCandado('));
+    for (const paso of ['evaluarDespliegue', 'puertoLibre', 'registro.insertar']) assert.ok(dentro.includes(paso), `${paso} tiene que estar dentro del candado`);
 });
