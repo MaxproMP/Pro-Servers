@@ -134,5 +134,19 @@
  "Vencen el :fecha (fin del período de tu plan)": "Expire on :fecha (end of your plan's period)",
  "Los créditos extra se usan cuando se agota el cupo mensual del plan. Vencen al terminar el período, aunque cancelés.": "Extra credits are used once your plan's monthly allowance runs out. They expire at the end of the period, even if you cancel.",
  "TOTAL EN ARS": "TOTAL IN ARS",
- "Tipo de cambio aplicado: 1 USD = :tasa ARS (:fecha)": "Exchange rate applied: 1 USD = :tasa ARS (:fecha)"
+ "Tipo de cambio aplicado: 1 USD = :tasa ARS (:fecha)": "Exchange rate applied: 1 USD = :tasa ARS (:fecha)",
+ "Mañana se eliminan los archivos de tu servidor · Professional Servers": "Your server's files will be deleted tomorrow · Professional Servers",
+ "Tu servidor está suspendido: descargá tus archivos · Professional Servers": "Your server is suspended: download your files · Professional Servers",
+ "Mañana se eliminan los archivos de tu servidor": "Your server's files will be deleted tomorrow",
+ "Tu servidor está suspendido": "Your server is suspended",
+ "Descargá los archivos de tu servidor antes de que se eliminen.": "Download your server's files before they are deleted.",
+ "Mañana, :fecha, se eliminan los archivos del servidor :servidor. Hoy es el último día para descargarlos.": "Tomorrow, :fecha, the files of the server :servidor will be deleted. Today is the last day to download them.",
+ "El servidor :servidor está suspendido porque tu plan venció. Sus archivos se eliminan el :fecha.": "The server :servidor is suspended because your plan expired. Its files will be deleted on :fecha.",
+ "🧊 Zona de Hielo": "🧊 Ice Zone",
+ "Descarga disponible hasta": "Download available until",
+ "Fecha de eliminación": "Deletion date",
+ "Entrá al panel y tocá “Descargar mis archivos (.zip)”. Para guardarlos en Google Drive o OneDrive, descargá el .zip y subilo desde tu cuenta.": "Go to the panel and tap “Download my files (.zip)”. To keep them in Google Drive or OneDrive, download the .zip and upload it from your account.",
+ "Si renovás tu plan antes de esa fecha, el servidor vuelve con todos sus archivos. Tus pagos, facturas, tickets y créditos no se eliminan.": "If you renew your plan before that date, the server comes back with all its files. Your payments, invoices, tickets and credits are not deleted.",
+ "Descargar mis archivos": "Download my files",
+ "Servidor": "Server"
 }

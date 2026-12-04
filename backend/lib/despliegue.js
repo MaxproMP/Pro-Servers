@@ -112,8 +112,11 @@ function validarPedidoDeploy(body) {
  *   congelar encima de un congelado por reembolso conserva ese motivo, y con `conservarReembolso` el descongelado
  *   deja congelados los de motivo 'reembolso' (Laravel lo pide mientras la cuenta tenga un reembolso sin plan vigente).
  */
-function aplicarCongelado(servers, freeze, motivo = null, { conservarReembolso = false } = {}) {
+function aplicarCongelado(servers, freeze, motivo = null, { conservarReembolso = false, ahora = new Date() } = {}) {
     const tocar = [];
+    // Día de congelado (Zona de Hielo): cuenta la retención de los archivos. Se fija al congelar y se borra al descongelar.
+    const congelar = (s) => { if (!s.frozen || !s.frozenAt) s.frozenAt = ahora.toISOString(); s.frozen = true; };
+    const descongelar = (s) => { s.frozen = false; delete s.frozenMotivo; delete s.frozenAt; delete s.hieloAvisos; };
     for (const s of servers) {
         const porReembolso = s.frozen && s.frozenMotivo === 'reembolso';
         if (motivo === 'reembolso') {
@@ -121,22 +124,32 @@ function aplicarCongelado(servers, freeze, motivo = null, { conservarReembolso =
                 // Si ya estaba congelado por otra causa (staff, vencimiento) pasa a 'reembolso', la causa más estricta: si no,
                 // un descongelado del staff con conservarReembolso lo liberaría. El estado del contenedor no cambia, y la
                 // Zona de Hielo de la cuenta la sigue controlando Laravel (clientes.estado), no este motivo.
-                s.frozen = true; s.frozenMotivo = 'reembolso';
+                congelar(s); s.frozenMotivo = 'reembolso';
                 tocar.push(s); // detener un contenedor ya detenido es inocuo (304): reintentar no rompe nada
             } else if (porReembolso) {
-                s.frozen = false; delete s.frozenMotivo;
+                descongelar(s);
                 tocar.push(s);
             }
         } else if (freeze) {
-            s.frozen = true;
+            congelar(s);
             if (!porReembolso) s.frozenMotivo = 'manual';
             tocar.push(s);
         } else if (!(porReembolso && conservarReembolso)) {
-            s.frozen = false; delete s.frozenMotivo;
+            descongelar(s);
             tocar.push(s);
         }
     }
     return tocar;
 }
 
-module.exports = { aplicarCongelado, getServerEnv, validarPedidoDeploy, serverPackHabilitado, SERVER_PACK_NO_DISPONIBLE, SOFTWARE_POR_EDICION, SLUG_RE };
+/** Cambios para el registro ({ set, unset }) de un servidor tocado por aplicarCongelado. */
+function cambiosDeCongelado(s) {
+    const set = { frozen: s.frozen };
+    const unset = [];
+    for (const k of ['frozenMotivo', 'frozenAt', 'hieloAvisos']) {
+        if (s[k] === undefined) unset.push(k); else set[k] = s[k];
+    }
+    return { set, unset };
+}
+
+module.exports = { aplicarCongelado, cambiosDeCongelado, getServerEnv, validarPedidoDeploy, serverPackHabilitado, SERVER_PACK_NO_DISPONIBLE, SOFTWARE_POR_EDICION, SLUG_RE };

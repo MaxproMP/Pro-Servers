@@ -146,6 +146,9 @@ function crearRegistro({ conectar, archivo, log = console, reintentoMs = 30000 }
 
     const deUsuario = (uid) => [...mapa.values()].filter(d => d.dueno_uid === uid).map(d => vista(copia(d)));
 
+    /** Servidores congelados con su dueño y cuenta comercial (solo para Laravel: retención de la Zona de Hielo). */
+    const congelados = () => [...mapa.values()].filter(d => d.frozen && d.status !== 'eliminado').map(d => sinDatosComerciales(copia(d)));
+
     async function insertar(uid, srv, { cliente_id = null, suscripcion_id = null } = {}) {
         exigirEscritura();
         if (!uid || typeof srv?.id !== 'string') throw new Error('Servidor inválido.');
@@ -198,7 +201,7 @@ function crearRegistro({ conectar, archivo, log = console, reintentoMs = 30000 }
     }
 
     return {
-        iniciar, comoDB: () => comoDB(false), ubicar, deUsuario, insertar, actualizar, borrar, borrarDeUsuario, conCandado,
+        iniciar, comoDB: () => comoDB(false), ubicar, deUsuario, congelados, insertar, actualizar, borrar, borrarDeUsuario, conCandado,
         modo: () => modo, cantidad: () => mapa.size, detener: () => { if (temporizador) clearInterval(temporizador); temporizador = null; },
     };
 }

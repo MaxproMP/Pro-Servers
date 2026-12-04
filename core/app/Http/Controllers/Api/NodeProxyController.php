@@ -160,6 +160,8 @@ class NodeProxyController extends Controller
                 // Funciones del plan que el demonio vuelve a exigir (gestor de archivos). La lista sale de config/planes.php.
                 'x-funciones' => implode(',', array_filter(Catalogo::FUNCIONES, fn (string $f) => Catalogo::tieneFuncion($planNombre, $f))),
                 'x-accesos' => $this->accesos->cabecera($user),
+                // Zona de Hielo: días de retención (ZONA_HIELO_DIAS_RETENCION), para la fecha "disponible hasta" del panel.
+                'x-retencion-dias' => (string) \App\Services\ZonaHielo::dias(),
                 'X-Forwarded-For' => $request->ip(),
             ])
             ->timeout(60);

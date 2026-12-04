@@ -17,6 +17,12 @@
 
 ---
 
+## 🔒 Reglas de trabajo
+1. **Commit y push solo con orden explícita de Máximo.** Ni commit, ni push, ni merge, ni deploy por iniciativa propia. Una orden de commit no autoriza el deploy, y viceversa.
+2. `core/` está montado en vivo en los contenedores de Laravel y del scheduler: editar `~/Proservers/core` cambia producción al instante. Los cambios sin orden de deploy se hacen en otro worktree.
+
+---
+
 ## 📌 Visión General del Proyecto
 **ProServers** es una plataforma SaaS para la automatización, aprovisionamiento y administración de servidores de Minecraft sobre contenedores Docker independientes, integrada con **Pro Server Bot** (Discord).
 
@@ -29,7 +35,7 @@ Opera bajo una arquitectura desacoplada en `~/Proservers`:
 ## 🛠️ Stack Tecnológico Oficial
 - **Backend:** PHP 8.3 + Laravel 13 (`core/` - Billing & Auth) | Node.js v20 + Express (`backend/` - Daemon / Infraestructura).
 - **Base de Datos Relacional (3FN):** **Microsoft SQL Server** (Esquema relacional estricto en 3FN para usuarios, planes, clientes, suscripciones y pagos).
-- **Base de Datos NoSQL:** **MongoDB Atlas** (Nodos, telemetría y servidores en juego).
+- **Base de Datos NoSQL:** **MongoDB Atlas** (registro de servidores de Minecraft en la colección `servidores`, fotos del log en `logs_servidor`, auditoría en `audit_events`). Ver `docs/SERVIDORES_MONGODB.md`.
 - **Autenticación:** Firebase Auth (Web & Backend Token Verification) + Laravel Auth nativo + WebAuthn.
 - **Inteligencia Artificial ("Mine AI"):** Groq API / Llama 3 (Auditoría de logs de consola y diagnóstico de fallos).
 - **Frontend:** Plantillas HTML (`frontend/`, `index.html`, `admin.html`, `Entrads.html`) y Blade Templates (`core/resources/views/`) + Tailwind CSS + Feather Icons (Dark UI / Glassmorphism de autoría propia).
@@ -38,9 +44,10 @@ Opera bajo una arquitectura desacoplada en `~/Proservers`:
 ---
 
 ## 📐 Reglas Estrictas de Base de Datos y Negocio (Esquema v2 - NO ROMPER)
-1. **Jerarquía Relacional Suscripción-Servidor:**
+1. **Jerarquía Suscripción-Servidor:**
    - Relación: `usuarios -> suscripciones -> servidores`.
-   - Un servidor **NO** se vincula a `id_usuario`. Pertenece a una `id_suscripcion` (1:1), garantizando que los límites de hardware (RAM/CPU) dependan del plan contratado.
+   - Los servidores viven en **MongoDB**, colección `servidores` (la escribe solo el daemon Node). Cada documento guarda `suscripcion_id` y `cliente_id` de Azure SQL (los agrega Laravel al crear), además de `dueno_uid`. Un servidor **NO** se vincula a `id_usuario`: pertenece a una suscripción (1:1), y los límites de hardware (RAM/CPU) dependen del plan contratado.
+   - La tabla `servers` de Azure SQL **quedó sin uso**: está vacía, nadie la llena y no se borra.
 2. **Normalización 3FN en Pagos:**
    - La tabla `pagos` se vincula únicamente con `id_suscripcion`. Prohibido almacenar `id_usuario` directamente en `pagos` para evitar dependencias transitivas.
    - `pagos` distingue `pasarela_pago` (MercadoPago, Stripe, PayPal) de `medio_pago` (tarjeta, transferencia, saldo).

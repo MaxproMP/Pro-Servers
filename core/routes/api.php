@@ -141,6 +141,8 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
     Route::post('/server/mine-ai/vista-previa', [\App\Http\Controllers\Api\MineAiController::class, 'vistaPrevia'])->middleware('throttle:20,1');
     Route::post('/server/mine-ai', [\App\Http\Controllers\Api\MineAiController::class, 'consultar'])->middleware('throttle:10,1');
     Route::get('/mineai/saldo', [\App\Http\Controllers\Api\MineAiController::class, 'saldo']);
+    // Zona de Hielo: ZIP de los archivos en streaming (solo el dueño; antes del proxy genérico, que arma la respuesta en memoria).
+    Route::get('/server/descarga', [\App\Http\Controllers\Api\ZonaHieloController::class, 'descargar'])->middleware('throttle:5,1');
     Route::any('/server/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', '.*');
     Route::any('/curseforge/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', '.*');
     Route::get('/modrinth/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', 'search|versions');

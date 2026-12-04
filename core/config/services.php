@@ -86,7 +86,12 @@ return [
 
     // Vencimientos (suscripciones:vencer): días que los servidores siguen encendidos después de vencer el plan, para dar tiempo a renovar.
     'suscripciones' => [
-        'gracia_dias' => (int) env('SUSCRIPCION_GRACIA_DIAS', 3),
+        'gracia_dias' => (int) env('SUSCRIPCION_GRACIA_DIAS', 2),
+    ],
+
+    // Zona de Hielo (zonahielo:procesar): días que se guardan los archivos de un servidor suspendido antes de eliminarlos.
+    'zona_hielo' => [
+        'dias_retencion' => (int) env('ZONA_HIELO_DIAS_RETENCION', 10),
     ],
 
     // Prueba gratis: una sola por cuenta, sin cobro. Qué planes la ofrecen lo dice config/planes.php (funciones.prueba).

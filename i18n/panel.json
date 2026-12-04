@@ -1774,5 +1774,37 @@
  "Revisá lo que se va a enviar a Mine AI antes de confirmar.": [
   "Review what will be sent to Mine AI before confirming.",
   "确认前请先查看将发送给 Mine AI 的内容。"
+ ],
+ "Tus archivos en Zona de Hielo": [
+  "Your files in the Ice Zone",
+  "您在冰封区中的文件"
+ ],
+ "Descargar mis archivos (.zip)": [
+  "Download my files (.zip)",
+  "下载我的文件 (.zip)"
+ ],
+ "Disponibles hasta el {0}. Para guardarlos en Google Drive o OneDrive, descargá el .zip y subilo desde tu cuenta.": [
+  "Available until {0}. To keep them in Google Drive or OneDrive, download the .zip and upload it from your account.",
+  "可下载至 {0}。如需保存到 Google Drive 或 OneDrive，请下载 .zip 文件后从您的账户上传。"
+ ],
+ "Los archivos de este servidor se eliminaron al terminar el plazo de la Zona de Hielo.": [
+  "This server's files were deleted when the Ice Zone period ended.",
+  "冰封区期限结束后，此服务器的文件已被删除。"
+ ],
+ "Solo el dueño de la cuenta puede descargar los archivos del servidor.": [
+  "Only the account owner can download the server's files.",
+  "只有账户所有者才能下载服务器的文件。"
+ ],
+ "El plazo para descargar terminó y los archivos de este servidor se eliminaron.": [
+  "The download period has ended and this server's files were deleted.",
+  "下载期限已结束，此服务器的文件已被删除。"
+ ],
+ "Detené el servidor para descargar sus archivos.": [
+  "Stop the server to download its files.",
+  "请先停止服务器再下载其文件。"
+ ],
+ "No se pudo armar el ZIP.": [
+  "The ZIP could not be created.",
+  "无法生成 ZIP 文件。"
  ]
 }

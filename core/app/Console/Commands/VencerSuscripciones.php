@@ -13,7 +13,7 @@ use Illuminate\Console\Command;
 
 /**
  * Vence las suscripciones activas cuya fecha (fecha_vencimiento o trial_ends_at) pasó hace más que el período de gracia
- * (SUSCRIPCION_GRACIA_DIAS, 3 por defecto): las pasa a `vencida` y congela los servidores de quien se queda sin ningún plan.
+ * (SUSCRIPCION_GRACIA_DIAS, 2 por defecto): las pasa a `vencida` y congela los servidores de quien se queda sin ningún plan.
  * Congelar = detener los contenedores y bloquear su encendido; nunca se borran servidores ni datos.
  *
  * Idempotente: una suscripción ya vencida no vuelve a procesarse. Si el demonio no responde, la suscripción NO se marca

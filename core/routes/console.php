@@ -24,3 +24,10 @@ Schedule::command('pagos:vencer-transferencias')
 Schedule::command('mineai:vencer-extras')
     ->hourly()
     ->withoutOverlapping(30);
+
+// Zona de Hielo: avisos (día 3 y día anterior) y eliminación de archivos al cumplir ZONA_HIELO_DIAS_RETENCION días.
+// Corre después de suscripciones:vencer. Nunca borra datos comerciales.
+Schedule::command('zonahielo:procesar')
+    ->timezone('America/Argentina/Buenos_Aires')
+    ->dailyAt('03:30')
+    ->withoutOverlapping(120);

@@ -11,7 +11,7 @@ const { secretoValido, puedeOperar, accesoArchivos, crearLimitador, vistaCompart
 const permisos = require('./lib/permisos');
 const { crearAutorizacion } = require('./lib/autorizacion');
 const ajustes = require('./lib/ajustes');
-const { aplicarCongelado, getServerEnv, validarPedidoDeploy, SLUG_RE } = require('./lib/despliegue');
+const { aplicarCongelado, cambiosDeCongelado, getServerEnv, validarPedidoDeploy, SLUG_RE } = require('./lib/despliegue');
 const archivos = require('./lib/archivos');
 const contenedor = require('./lib/contenedor');
 const capacidad = require('./lib/capacidad');
@@ -21,6 +21,7 @@ const { reservarServidor } = require('./lib/reserva');
 const { crearLogsServidor, esCaida } = require('./lib/logsServidor');
 const { anonimizarLog } = require('./lib/anonimizarLog');
 const { crearVistasPrevias } = require('./lib/vistaPreviaIa');
+const zonaHielo = require('./lib/zonaHielo');
 const { MongoClient } = require('mongoose').mongo;
 
 // === INTEGRACIÓN FIREBASE ADMIN SDK (Seguridad) ===
@@ -489,9 +490,7 @@ app.post('/api/admin/freeze', verificarCerebro, async (req, res) => {
     // La marca se guarda antes de tocar Docker: aunque detener falle, el arranque ya queda bloqueado.
     try {
         for (const s of tocados) {
-            await registro.actualizar(s.id, s.frozenMotivo === undefined
-                ? { set: { frozen: s.frozen }, unset: ['frozenMotivo'] }
-                : { set: { frozen: s.frozen, frozenMotivo: s.frozenMotivo } });
+            await registro.actualizar(s.id, cambiosDeCongelado(s));
         }
     } catch (e) {
         if (responderSoloLectura(res, e)) return;
@@ -508,6 +507,65 @@ app.post('/api/admin/freeze', verificarCerebro, async (req, res) => {
         if (freeze) void logsServidor.foto(s.id, 'apagado');
     }
     res.json({ success: errores.length === 0, afectados: tocados.length, errores });
+});
+
+// Zona de Hielo, retención (Laravel: zonahielo:procesar). Servidores congelados con su día de congelado; a los que no lo
+// tienen (congelados antes de esta versión) se les fija hoy, así la cuenta de días empieza ahora y nunca antes.
+app.get('/api/admin/zona-hielo', verificarCerebro, async (req, res) => {
+    if (registro.modo() !== 'mongo') return responderSoloLectura(res, new SoloLectura());
+    const servidores = [];
+    for (const d of registro.congelados()) {
+        if (!d.frozenAt) {
+            d.frozenAt = new Date().toISOString();
+            try { await registro.actualizar(d.id, { set: { frozenAt: d.frozenAt } }); } catch (e) {
+                if (responderSoloLectura(res, e)) return;
+                return res.status(500).json({ success: false, error: 'No se pudo guardar el día de congelado: ' + e.message });
+            }
+        }
+        servidores.push({ id: d.id, name: d.name || d.id, dueno_uid: d.dueno_uid, cliente_id: d.cliente_id ?? null, frozenAt: d.frozenAt, hieloAvisos: Array.isArray(d.hieloAvisos) ? d.hieloAvisos : [] });
+    }
+    res.json({ success: true, servidores });
+});
+
+// Marca un aviso de la Zona de Hielo como enviado (día de suspensión), para no repetir el correo.
+app.post('/api/admin/zona-hielo/aviso', verificarCerebro, async (req, res) => {
+    const { serverId, dia } = req.body || {};
+    const hit = ubicarServidor(serverId);
+    if (!hit) return res.status(404).json({ success: false, error: 'Servidor no encontrado.' });
+    if (!Number.isInteger(dia) || dia < 0 || dia > 365) return res.status(400).json({ success: false, error: 'dia inválido.' });
+    const avisos = [...new Set([...(Array.isArray(hit.srv.hieloAvisos) ? hit.srv.hieloAvisos : []), dia])].sort((a, b) => a - b);
+    try { await registro.actualizar(hit.srv.id, { set: { hieloAvisos: avisos } }); } catch (e) {
+        if (responderSoloLectura(res, e)) return;
+        return res.status(500).json({ success: false, error: e.message });
+    }
+    res.json({ success: true, hieloAvisos: avisos });
+});
+
+// Elimina SOLO los archivos del servidor (servers/<id>) cuando venció la retención. El registro queda con status
+// "eliminado"; nada comercial se toca (eso vive en Laravel). El demonio vuelve a verificar que esté congelado y vencido.
+app.post('/api/admin/zona-hielo/eliminar', verificarCerebro, async (req, res) => {
+    const { serverId } = req.body || {};
+    const dias = zonaHielo.diasRetencion(req.body?.dias);
+    const hit = ubicarServidor(serverId);
+    if (!hit) return res.status(404).json({ success: false, error: 'Servidor no encontrado.' });
+    if (hit.srv.status === 'eliminado') return res.json({ success: true, yaEliminado: true, entradas: 0 });
+    if (!hit.srv.frozen || !zonaHielo.vencido(hit.srv, dias)) {
+        return res.status(409).json({ success: false, error: 'El servidor no está en Zona de Hielo o todavía no venció su plazo.' });
+    }
+    if (registro.modo() !== 'mongo') return responderSoloLectura(res, new SoloLectura());
+    marcarParada(hit.srv.id);
+    for (const nombre of [`mc-${hit.srv.id}`, `playit-${hit.srv.id}`]) {
+        try { await docker.getContainer(nombre).stop(); } catch { /* ya detenido o inexistente */ }
+    }
+    let entradas;
+    try { entradas = zonaHielo.eliminarArchivos(path.join(SERVERS_DIR, hit.srv.id)); } catch (e) {
+        return res.status(500).json({ success: false, error: 'No se pudieron eliminar los archivos: ' + e.message });
+    }
+    try { await registro.actualizar(hit.srv.id, { set: { status: 'eliminado', archivosEliminadosAt: new Date().toISOString() } }); } catch (e) {
+        if (responderSoloLectura(res, e)) return;
+        return res.status(500).json({ success: false, error: 'Archivos eliminados, pero no se pudo guardar el estado: ' + e.message });
+    }
+    res.json({ success: true, entradas });
 });
 
 // Plan cambiado: aplica los nuevos límites de CPU y RAM a los contenedores existentes del cliente.
@@ -596,7 +654,9 @@ app.post('/api/admin/server-log', verificarCerebro, async (req, res) => {
 // --- Verificar servidores del usuario ---
 app.get('/api/project/check', (req, res) => {
     const db = registro.comoDB();
-    const propios = db[req.uid]?.servers || [];
+    // Zona de Hielo: hasta cuándo se pueden descargar los archivos (días de retención: Laravel, cabecera firmada).
+    const dias = zonaHielo.diasRetencion(req.headers['x-retencion-dias']);
+    const propios = (db[req.uid]?.servers || []).map(s => ({ ...s, hielo: zonaHielo.infoHielo(s, dias) }));
     // Servidores ajenos donde el usuario fue invitado (según Laravel; sin datos personales del dueño).
     const compartidos = Object.entries(db).filter(([uid]) => uid !== req.uid)
         .flatMap(([, d]) => (d.servers || []).filter(s => req.accesos?.has(s.id)).map(s => vistaCompartida(s, req.accesos.get(s.id).owner)));
@@ -926,6 +986,16 @@ async function reiniciarServidor(serverId) {
     }
     return { message: 'Servidor reiniciado.' };
 }
+
+// --- Zona de Hielo: descarga de los archivos en un ZIP (solo el dueño, servidor congelado o detenido, antes del plazo) ---
+app.get('/api/server/descarga', zonaHielo.crearDescarga({
+    ubicarServidor,
+    encendido: async (serverId) => {
+        try { return Boolean((await docker.getContainer(`mc-${serverId}`).inspect()).State.Running); } catch { return false; }
+    },
+    baseArchivos: (serverId) => path.join(SERVERS_DIR, serverId),
+    auditar: (req, evento, datos) => void registrarAuditoria(evento, req.uid, req.serverId, datos),
+}));
 
 // --- Iniciar servidor ---
 app.post('/api/server/start', async (req, res) => {

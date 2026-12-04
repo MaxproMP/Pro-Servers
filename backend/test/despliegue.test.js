@@ -49,11 +49,13 @@ const srv = (id, extra = {}) => ({ id, ...extra });
 
 test('congelar por reembolso marca el motivo en todos (también en los ya congelados) y es idempotente', () => {
     const servers = [srv('a'), srv('b', { frozen: true, frozenMotivo: 'manual' })];
-    const tocados = d.aplicarCongelado(servers, true, 'reembolso');
-    assert.deepEqual(servers, [srv('a', { frozen: true, frozenMotivo: 'reembolso' }), srv('b', { frozen: true, frozenMotivo: 'reembolso' })]);
+    const ahora = new Date('2026-12-03T12:00:00Z'); // día de congelado (Zona de Hielo): se fija una sola vez
+    const tocados = d.aplicarCongelado(servers, true, 'reembolso', { ahora });
+    const desde = ahora.toISOString();
+    assert.deepEqual(servers, [srv('a', { frozen: true, frozenAt: desde, frozenMotivo: 'reembolso' }), srv('b', { frozen: true, frozenMotivo: 'reembolso', frozenAt: desde })]);
     assert.equal(tocados.length, 2); // detener uno ya detenido es inocuo (Docker responde 304)
     const copia = JSON.stringify(servers);
-    d.aplicarCongelado(servers, true, 'reembolso');
+    d.aplicarCongelado(servers, true, 'reembolso', { ahora: new Date('2026-12-09T12:00:00Z') });
     assert.equal(JSON.stringify(servers), copia);
 });
 
