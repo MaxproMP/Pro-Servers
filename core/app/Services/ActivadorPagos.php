@@ -20,8 +20,11 @@ use Illuminate\Support\Facades\Mail;
  */
 final class ActivadorPagos
 {
-    /** Estados de pago que ningún aviso de la pasarela puede revertir. */
-    public const ESTADOS_TERMINALES = ['reembolsado', 'contracargo'];
+    /**
+     * Estados de pago que ningún aviso de la pasarela puede revertir.
+     * 'anulado': el staff lo anuló sin cobrar; si después llega un pago aprobado, no activa nada y el dinero se devuelve a mano.
+     */
+    public const ESTADOS_TERMINALES = ['reembolsado', 'contracargo', 'anulado'];
 
     public function __construct(private NodeClient $node) {}
 
@@ -178,6 +181,13 @@ final class ActivadorPagos
             if ($p->estado === 'completado') {
                 return false;
             }
+            // Pago anulado por el staff: va antes del control de vencido para que el caso quede siempre registrado.
+            // Si la pasarela lo aprobó igual, el cliente pagó algo que no se activa: hay que devolverlo a mano.
+            if ($p->estado === 'anulado') {
+                $this->registrarAprobadoSobreAnulado($p, $medio);
+
+                return false;
+            }
             // Una transferencia vencida (marcada o con el plazo cumplido) solo se acredita por decisión explícita del staff.
             if (! $permitirVencido && ($p->estado === 'vencido' || ($p->vence_at !== null && $p->vence_at->isPast()))) {
                 Log::warning('Pago vencido: no se acredita sin confirmación explícita del staff', ['pago' => $p->id]);
@@ -219,6 +229,32 @@ final class ActivadorPagos
         }
 
         return $activado;
+    }
+
+    /**
+     * Aviso de pago aprobado sobre un pago que el staff había anulado: no se activa nada.
+     * Queda en el log y en audit_events con los datos necesarios para devolver el dinero a mano.
+     * Un fallo de auditoría nunca corta el flujo (el log ya quedó escrito).
+     */
+    private function registrarAprobadoSobreAnulado(Pago $p, ?string $medio): void
+    {
+        $datos = [
+            'pago_id' => $p->id,
+            'transaccion_id' => $p->transaccion_id,
+            'pasarela' => $p->pasarela_pago,
+            'medio' => $medio,
+            'monto' => (float) $p->monto,
+            'monto_ars' => $p->monto_ars === null ? null : (float) $p->monto_ars,
+            'concepto' => $p->concepto,
+            'suscripcion_id' => $p->suscripcion_id,
+            'accion' => 'devolver_a_mano',
+        ];
+        Log::warning('Pago aprobado sobre un pago anulado: no se activa nada, hay que devolverlo a mano', $datos);
+        try {
+            app(AuditLogService::class)->record('billing.payment_approved_on_voided', 'sistema', null, null, $datos);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /** Correo de factura al activar el plan. Un fallo de correo nunca revierte el pago ya acreditado. */
