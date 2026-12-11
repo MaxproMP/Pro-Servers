@@ -26,9 +26,12 @@ const { crearLogsServidor, esCaida } = require('./lib/logsServidor');
 const { anonimizarLog } = require('./lib/anonimizarLog');
 const { crearVistasPrevias } = require('./lib/vistaPreviaIa');
 const zonaHielo = require('./lib/zonaHielo');
+const { serviciosDesdeEntorno } = require('./lib/servicios');
 const { MongoClient } = require('mongoose').mongo;
 
 // === INTEGRACIÓN FIREBASE ADMIN SDK (Seguridad) ===
+// Laravel y el bot de Discord vistos desde Node: LARAVEL_URL / DISCORD_BOT_URL (lib/servicios.js). En la VPS, el puente interno.
+const SERVICIOS = serviciosDesdeEntorno();
 const admin = require('firebase-admin');
 const serviceAccount = require('./firebase-adminsdk.json');
 
@@ -137,7 +140,7 @@ async function registrarAuditoria(event, actorId, serverId, payload = {}) {
     if (!process.env.NODE_SECRET_KEY) return;
 
     try {
-        await fetch('http://laravel-api/api/internal/audit', {
+        await fetch(`${SERVICIOS.laravel}/api/internal/audit`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -605,7 +608,7 @@ app.post('/api/admin/global-broadcast', verificarCerebro, async (req, res) => {
 
     let discord = 'omitido';
     try {
-        const r = await fetch('http://discord-bot:3001/api/bot/broadcast', {
+        const r = await fetch(`${SERVICIOS.bot}/api/bot/broadcast`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-daemon-secret': process.env.NODE_SECRET_KEY || '' },
             body: JSON.stringify(payload),
@@ -1251,7 +1254,7 @@ const recibirOrdenLaravel = (req, res) => {
 // === BOT DE DISCORD: el dueño controla su servidor (solo x-daemon-secret; el dueño se resuelve por discord_id en Laravel) ===
 async function resolverUidDiscord(discordId) {
     try {
-        const r = await fetch('http://laravel-api/api/internal/bot/resolver-dueno', {
+        const r = await fetch(`${SERVICIOS.laravel}/api/internal/bot/resolver-dueno`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'x-daemon-secret': process.env.NODE_SECRET_KEY || '' },
             body: JSON.stringify({ discord_id: discordId }),
@@ -1469,7 +1472,7 @@ const consolasDeInvitados = new Map(); // `${serverId}|${uid}` → sockets abier
 async function consultarAcceso(serverId, uid) {
     if (!process.env.NODE_SECRET_KEY) return null;
     try {
-        const r = await fetch('http://laravel-api/api/internal/acceso/consultar', {
+        const r = await fetch(`${SERVICIOS.laravel}/api/internal/acceso/consultar`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-daemon-secret': process.env.NODE_SECRET_KEY },
             body: JSON.stringify({ serverId, uid }),

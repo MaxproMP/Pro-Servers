@@ -117,6 +117,19 @@ services:
     networks:
       - minecraft-net
 
+  # PUENTE INTERNO: Node en la VPS -> Laravel (/api/internal/) y bot (/api/bot/broadcast). Publica SOLO en la IP de
+  # Tailscale de la VM y solo acepta a la VPS (nginx-interno.conf). Sin depends_on: levantarlo nunca arrastra otros servicios.
+  gateway-interno:
+    image: nginx:alpine
+    container_name: minecraft-panel-gateway-interno
+    restart: unless-stopped
+    ports:
+      - "100.78.86.68:8090:80"
+    volumes:
+      - ./nginx-interno.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - minecraft-net
+
 networks:
   minecraft-net:
     name: minecraft-panel_minecraft-net
