@@ -13,6 +13,8 @@
  * (anual = precio_mensual x 12 con 20 % de descuento; redstone 12,99 -> 124,70).
  *
  * consultas_ia: cupo mensual de consultas a Mine AI (se renueva cada mes desde el inicio de la suscripción).
+ * heap_mb:      (opcional) heap de la JVM del servidor. Lo manda NodeProxyController al demonio; sin él, el 80 % de la RAM.
+ *              No pasa a la tabla planes: se lee siempre de acá.
  * funciones:    archivos (gestor de archivos), compartir (invitar a otros al panel), prueba (prueba gratis de 15 días).
  * Los planes solo_cotizar pueden no tener specs (null = "a medida") y no necesitan fila en la tabla planes.
  *
@@ -24,7 +26,8 @@
 
 return [
     'redstone' => [
-        'titulo' => 'Redstone', 'memoria_mb' => 8192, 'cpu_cores' => 2, 'almacenamiento_gb' => 20, 'max_jugadores' => 4,
+        // 7 GB de contenedor con heap de 6 GB (heap_mb). Medido en la VPS con Paper sin jugadores: ~1,9 GB en uso, sin OOM.
+        'titulo' => 'Redstone', 'memoria_mb' => 7168, 'heap_mb' => 6144, 'cpu_cores' => 2, 'almacenamiento_gb' => 20, 'max_jugadores' => 4,
         'precio_mensual' => 12.99, 'estado' => 'publicado', 'consultas_ia' => 100,
         'funciones' => ['archivos' => true, 'compartir' => false, 'prueba' => true],
     ],

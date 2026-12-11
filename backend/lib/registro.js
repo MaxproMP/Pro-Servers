@@ -9,10 +9,11 @@
  * - Después de cada escritura se guarda una copia en projects.json (mismo formato de antes, sin correos). Si Mongo no
  *   responde al arrancar, el demonio levanta en MODO LECTURA con esa copia: se puede ver y operar lo que existe, pero no se
  *   puede escribir el registro (ni crear servidores) hasta que Mongo vuelva. Se reintenta solo cada 30 s.
- * - Las creaciones pasan de a una por un candado (conCandado), y el índice único de "port" es la segunda barrera.
+ * - Las creaciones y los borrados pasan de a uno por un candado (conCandado), y el índice único (host, port) es la segunda
+ *   barrera.
  *
  * Documento: los campos de siempre (id, name, edition, software, version, port, containerName, status, limits, motd,
- * createdAt, containerId, error, frozen, frozenMotivo) más dueno_uid (uid de Firebase), cliente_id y suscripcion_id. Nunca
+ * createdAt, containerId, error, frozen, frozenMotivo, host, red) más dueno_uid (uid de Firebase), cliente_id y suscripcion_id. Nunca
  * el correo del cliente: es un dato comercial y vive en Azure SQL.
  */
 const fs = require('fs');
@@ -65,18 +66,29 @@ function crearRegistro({ conectar, archivo, log = console, reintentoMs = 30000 }
 
     const leerArchivo = () => {
         if (!archivo || !fs.existsSync(archivo)) return {};
-        try { return JSON.parse(fs.readFileSync(archivo, 'utf8')); } catch { return {}; }
+        try { return JSON.parse(fs.readFileSync(archivo, 'utf8')); } catch (e) {
+            // Copia ilegible: se avisa y se trata como vacía. En modo lectura eso deja el registro sin servidores (no se puede
+            // crear nada sin Mongo); con Mongo arriba la copia se reescribe entera desde Mongo.
+            log.error(`[REGISTRO] La copia ${path.basename(archivo)} no es un JSON válido: ${e.message}`);
+            return {};
+        }
     };
 
     /** Copia de respaldo en disco (formato viejo, sin correos), escrita de forma atómica. */
     function guardarCopia() {
         if (!archivo) return;
         try {
+            // Archivo temporal en la misma carpeta + fsync + rename: un corte a mitad de la escritura deja la copia anterior
+            // entera, nunca un JSON a medias.
             const tmp = `${archivo}.tmp-${process.pid}`;
             fs.mkdirSync(path.dirname(archivo), { recursive: true });
-            fs.writeFileSync(tmp, JSON.stringify(comoDB(true), null, 2));
+            const fd = fs.openSync(tmp, 'w');
+            try { fs.writeFileSync(fd, JSON.stringify(comoDB(true), null, 2)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
             fs.renameSync(tmp, archivo);
-        } catch (e) { log.warn(`[REGISTRO] No se pudo guardar la copia en disco: ${e.message}`); }
+        } catch (e) {
+            log.warn(`[REGISTRO] No se pudo guardar la copia en disco: ${e.message}`);
+            try { fs.rmSync(`${archivo}.tmp-${process.pid}`, { force: true }); } catch { /* nada que limpiar */ }
+        }
     }
 
     function cargar(docs) {
@@ -87,7 +99,10 @@ function crearRegistro({ conectar, archivo, log = console, reintentoMs = 30000 }
     async function conectarMongo() {
         const c = await conectar();
         await c.createIndex({ id: 1 }, { unique: true, name: 'id_unico' });
-        await c.createIndex({ port: 1 }, { unique: true, name: 'puerto_unico', partialFilterExpression: { port: { $type: 'number' } } });
+        // Un puerto es único dentro de cada host (cada host tiene su rango 25565-26000). Reemplaza al índice viejo, único por
+        // puerto en todos los hosts: se borra si existe (un índice que no existe no es error).
+        if (typeof c.dropIndex === 'function') await c.dropIndex('puerto_unico').catch(() => {});
+        await c.createIndex({ host: 1, port: 1 }, { unique: true, name: 'host_puerto_unico', partialFilterExpression: { port: { $type: 'number' } } });
         await c.createIndex({ dueno_uid: 1 }, { name: 'por_dueno' });
         const docs = await c.find({}, { projection: { _id: 0 } }).toArray();
         const enArchivo = desdeArchivo(leerArchivo());

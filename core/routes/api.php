@@ -191,6 +191,7 @@ Route::middleware(['firebase.auth', 'admin:ceo,admin'])->prefix('admin')->group(
     Route::get('/accounting', [AccountingController::class, 'summary']);
     Route::post('/accounting/payment', [AccountingController::class, 'payment']);
     Route::post('/accounting/confirm', [AccountingController::class, 'confirm']);
+    Route::post('/pagos/{id}/anular', [AccountingController::class, 'anular'])->whereNumber('id');
     Route::post('/accounting/refund', [AccountingController::class, 'refund']);
     Route::get('/payments/{id}/pdf', [AccountingController::class, 'pdf'])->whereNumber('id');
 

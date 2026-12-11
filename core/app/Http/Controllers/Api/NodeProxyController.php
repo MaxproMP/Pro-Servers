@@ -9,7 +9,9 @@ use App\Models\Cliente;
 use App\Models\PermisosServidor;
 use App\Models\Suscripcion;
 use App\Services\AccesoServidor;
+use App\Services\NodeClient;
 use App\Support\Catalogo;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -24,8 +26,6 @@ class NodeProxyController extends Controller
     {
     }
 
-    private string $nodeUrl = 'http://minecraft-panel-backend:3000';
-
     /** Rutas que crean contenedores: reciben los límites del plan y exigen email verificado. */
     private const RUTAS_DEPLOY = ['api/project/create', 'api/project/clone'];
 
@@ -35,10 +35,11 @@ class NodeProxyController extends Controller
         return str_starts_with($ruta, 'api/files/');
     }
 
-    /** @return array{nombre: string, memoria_mb: int, cpu_cores: int, almacenamiento_gb: int, max_jugadores: int|null}|null */
+    /** @return array{nombre: string, memoria_mb: int, cpu_cores: int, almacenamiento_gb: int, max_jugadores: int|null, heap_mb: int|null, servidores_max: int}|null */
     private function limitesDelPlan(Cliente $cliente): ?array
     {
         $plan = $cliente->suscripcionActiva()->with('plan')->first()?->plan;
+        $heap = $plan ? (Catalogo::plan((string) $plan->nombre)['heap_mb'] ?? null) : null;
 
         return $plan ? [
             'nombre' => $plan->nombre,
@@ -46,6 +47,8 @@ class NodeProxyController extends Controller
             'cpu_cores' => (int) $plan->cpu_cores,
             'almacenamiento_gb' => (int) $plan->almacenamiento_gb,
             'max_jugadores' => $plan->max_jugadores === null ? null : (int) $plan->max_jugadores,
+            // Heap de la JVM, si el catálogo lo fija (config/planes.php; Redstone: 6144). Sin él, Node usa el 80 % de la RAM.
+            'heap_mb' => $heap === null ? null : (int) $heap,
             // Un servidor por suscripción vigente (CLAUDE.md: usuarios -> suscripciones -> servidores, 1:1). Lo hace cumplir Node,
             // que es quien conoce los servidores y los cuenta en una sección crítica sin carreras.
             'servidores_max' => max(1, Suscripcion::where('cliente_id', $cliente->id)->vigentes()->count()),
@@ -166,11 +169,20 @@ class NodeProxyController extends Controller
             ])
             ->timeout(60);
 
+        $nodeUrl = rtrim((string) config('services.daemon.url'), '/');
+
         // Subida de archivos: el cuerpo viaja crudo (binario) y los parámetros por query string.
-        $response = $ruta === 'api/files/upload'
-            ? $cliente->withBody($request->getContent(), 'application/octet-stream')
-                ->post($this->nodeUrl.'/'.$ruta.'?'.http_build_query($request->only(['serverId', 'path', 'name'])))
-            : $cliente->send($metodo, $this->nodeUrl.'/'.$ruta, $metodo === 'GET' ? ['query' => $data] : ['json' => $data]);
+        // Si el demonio no responde (caído, red o Tailscale), 503 con un mensaje claro en vez de un 500.
+        try {
+            $response = $ruta === 'api/files/upload'
+                ? $cliente->withBody($request->getContent(), 'application/octet-stream')
+                    ->post($nodeUrl.'/'.$ruta.'?'.http_build_query($request->only(['serverId', 'path', 'name'])))
+                : $cliente->send($metodo, $nodeUrl.'/'.$ruta, $metodo === 'GET' ? ['query' => $data] : ['json' => $data]);
+        } catch (ConnectionException $e) {
+            report(new \RuntimeException('El demonio Node no responde: '.$e->getMessage()));
+
+            return response()->json(['success' => false, 'codigo' => 'nodo_no_disponible', 'error' => NodeClient::NO_DISPONIBLE, 'message' => NodeClient::NO_DISPONIBLE], 503);
+        }
 
         $salida = response($response->body(), $response->status())
             ->header('Content-Type', $response->header('Content-Type') ?: 'application/json');

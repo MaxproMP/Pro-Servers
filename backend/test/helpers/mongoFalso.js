@@ -13,16 +13,24 @@ function coleccionFalsa({ demoraMs = 0 } = {}) {
         estado, docs, indices,
         async createIndex(campos, opciones = {}) {
             indices.push({ campos, opciones });
-            if (opciones.unique) unicos.push({ campo: Object.keys(campos)[0], soloNumeros: !!opciones.partialFilterExpression });
+            if (opciones.unique) unicos.push({ nombre: opciones.name, campos: Object.keys(campos), soloNumeros: !!opciones.partialFilterExpression });
             return opciones.name;
+        },
+        async dropIndex(nombre) {
+            const i = indices.findIndex(x => x.opciones.name === nombre);
+            if (i < 0) { const e = new Error('index not found with name [' + nombre + ']'); e.code = 27; throw e; }
+            indices.splice(i, 1);
+            const u = unicos.findIndex(x => x.nombre === nombre);
+            if (u >= 0) unicos.splice(u, 1);
         },
         find() { return { toArray: async () => { await revisar(); return docs.map(d => { const c = JSON.parse(JSON.stringify(d)); delete c._id; return c; }); } }; },
         async insertOne(doc) {
             await revisar();
             for (const u of unicos) {
-                const v = doc[u.campo];
-                if (u.soloNumeros && typeof v !== 'number') continue;
-                if (docs.some(d => d[u.campo] === v)) { const e = new Error(`E11000 duplicate key ${u.campo}`); e.code = 11000; throw e; }
+                // Como Mongo: un campo que falta cuenta como null. El filtro parcial mira el último campo (port).
+                const v = (d, c) => d[c] ?? null;
+                if (u.soloNumeros && typeof doc[u.campos[u.campos.length - 1]] !== 'number') continue;
+                if (docs.some(d => u.campos.every(c => v(d, c) === v(doc, c)))) { const e = new Error(`E11000 duplicate key ${u.campos.join(',')}`); e.code = 11000; throw e; }
             }
             docs.push(structuredClone(doc)); // como Mongo: conserva las fechas
             estado.inserciones++;

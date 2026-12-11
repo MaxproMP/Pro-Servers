@@ -808,7 +808,7 @@ async function openClient(id) {
 }
 
 /* ---------- Módulo 3: contabilidad ---------- */
-const PAGO_B = { completado: 'ok', pendiente: 'am', reembolsado: 'cy', fallido: 'rd', vencido: 'rd' };
+const PAGO_B = { completado: 'ok', pendiente: 'am', reembolsado: 'cy', fallido: 'rd', vencido: 'rd', anulado: 'mu' };
 async function loadAcct() {
   S.acct = await api('GET', '/accounting'); const k = S.acct.kpis;
   const t = (l, v, s = '') => `<div class="card kpi ps-focus-item"><div class="l">${l}</div><div class="v num" style="font-size:22px">${v}</div><div class="s">${s}</div></div>`;
@@ -825,7 +825,7 @@ function paintPagos() {
   $('#pagos-body').innerHTML = list.length ? list.map(p => `<tr><td class="num">#${String(p.id).padStart(6, '0')}</td><td class="sub">${fdate(p.fecha)}</td>
     <td>${p.cliente ? `${esc(p.cliente.username)}<div class="sub">${esc(p.cliente.email)}</div>` : '—'}</td><td>${esc(p.plan || '—')}</td><td>${esc(p.pasarela_pago)}</td><td>${esc(p.medio_pago)}</td>
     <td><span class="b ${PAGO_B[p.estado] || 'mu'}">${esc(p.estado)}</span></td><td class="r num">${money(p.monto)}</td>
-    <td class="r"><div class="acts"><button class="btn sm" data-act="pdf" data-id="${p.id}">Descargar factura PDF</button>${p.estado === 'completado' ? `<button class="btn sm danger" data-act="refund" data-id="${p.id}" data-monto="${p.monto}">Reembolsar</button>` : ''}${['pendiente', 'vencido'].includes(p.estado) ? `<button class="btn sm pri" data-act="confirm" data-id="${p.id}" data-tx="${esc(p.transaccion_id)}" data-monto="${p.monto}" data-ars="${p.monto_ars ?? ''}" data-vence="${esc(p.vence_at || '')}" data-vencido="${p.estado === 'vencido' || (p.vence_at && new Date(p.vence_at) < new Date()) ? 1 : 0}" data-pas="${esc(p.pasarela_pago)}">Confirmar cobro</button>` : ''}</div></td></tr>`).join('')
+    <td class="r"><div class="acts"><button class="btn sm" data-act="pdf" data-id="${p.id}">Descargar factura PDF</button>${p.estado === 'completado' ? `<button class="btn sm danger" data-act="refund" data-id="${p.id}" data-monto="${p.monto}">Reembolsar</button>` : ''}${['pendiente', 'vencido'].includes(p.estado) ? `<button class="btn sm pri" data-act="confirm" data-id="${p.id}" data-tx="${esc(p.transaccion_id)}" data-monto="${p.monto}" data-ars="${p.monto_ars ?? ''}" data-vence="${esc(p.vence_at || '')}" data-vencido="${p.estado === 'vencido' || (p.vence_at && new Date(p.vence_at) < new Date()) ? 1 : 0}" data-pas="${esc(p.pasarela_pago)}">Confirmar cobro</button>` : ''}${p.estado === 'pendiente' ? `<button class="btn sm danger" data-act="anular" data-id="${p.id}" data-tx="${esc(p.transaccion_id)}">Anular</button>` : ''}</div></td></tr>`).join('')
     : `<tr><td colspan="9" class="empty">${S.acct.pagos.length ? 'No hay pagos que coincidan.' : 'Aún no hay pagos registrados.'}</td></tr>`;
 }
 async function payDialog() {
@@ -852,6 +852,17 @@ function confirmDialog(b) {
     <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="c-forzar" style="width:auto"><span>Acreditar aunque esté vencido</span></label>` : ''}`,
     actions: [{ label: 'Cancelar' }, { label: 'Confirmar y activar', kind: 'pri', onClick: async () => {
       await api('POST', '/accounting/confirm', { pago_id: +b.dataset.id, medio_pago: $('#c-medio').value, nota: $('#c-nota').value, forzar_vencido: !!$('#c-forzar')?.checked }); toast('Cobro confirmado: plan activado.', 'ok'); loadAcct();
+    } }] });
+}
+function anularDialog(b) {
+  const id = +b.dataset.id;
+  modal({ title: `Anular pago #${String(id).padStart(6, '0')}`, body: `
+    <p class="sub" style="margin-bottom:10px">Esto anula el pago sin cobrar. No se puede deshacer desde el panel.</p>
+    <p class="sub" style="margin-bottom:10px">Si la suscripción del pedido sigue pendiente, pasa a cancelada. Si después llega un pago aprobado de ${esc(b.dataset.tx)}, no activa nada y hay que devolverlo a mano.</p>
+    <label class="f">Motivo<textarea id="an-motivo" rows="3" maxlength="200" required></textarea></label>`,
+    actions: [{ label: 'Cancelar' }, { label: 'Anular pago', kind: 'danger', onClick: async () => {
+      const motivo = $('#an-motivo').value.trim(); if (motivo.length < 3) throw new Error('Indicá el motivo (mínimo 3 caracteres).');
+      await api('POST', `/pagos/${id}/anular`, { motivo }); toast('Pago anulado.', 'ok'); loadAcct();
     } }] });
 }
 function refundDialog(id, max) {
@@ -1195,6 +1206,7 @@ function bind() {
     if (b.dataset.act === 'pdf') { b.disabled = true; try { await downloadPdf(`/payments/${b.dataset.id}/pdf`, `factura-${b.dataset.id}.pdf`); } finally { b.disabled = false; } }
     if (b.dataset.act === 'refund') refundDialog(+b.dataset.id, +b.dataset.monto);
     if (b.dataset.act === 'confirm') confirmDialog(b);
+    if (b.dataset.act === 'anular') anularDialog(b);
   });
   $('#t-estado').onchange = safe(() => { S.ticket = null; $('#chat-body').innerHTML = ''; $('#chat-head').innerHTML = '<b>Selecciona un ticket</b>'; $('#reply-form').classList.add('hidden'); return loadTickets(); });
   $('#tk-list').onclick = safe(async (e) => { const t = e.target.closest('.tk'); if (t) await PSMotion.shared([{ from: t.querySelector('b'), to: () => $('#chat-head b'), name: 'ps-ticket' }], () => openTicket(+t.dataset.id)); });

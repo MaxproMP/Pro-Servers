@@ -64,7 +64,9 @@ function getServerEnv(payload, port, limites) {
         // Xms bajo: la JVM no reserva todo el heap al arrancar (varios servidores comparten el host).
         env.push(`INIT_MEMORY=${Math.min(1024, limites.heapMb)}M`);
         env.push(`MAX_MEMORY=${limites.heapMb}M`);
-        env.push('ONLINE_MODE=FALSE');
+        // Servidores nuevos: solo cuentas premium de Minecraft (online-mode=true). Los existentes no se tocan: su entorno se
+        // conserva al recrear el contenedor (lib/contenedor.js).
+        env.push('ONLINE_MODE=TRUE');
     }
 
     return env;

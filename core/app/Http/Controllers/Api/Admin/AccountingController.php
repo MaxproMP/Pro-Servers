@@ -121,6 +121,53 @@ final class AccountingController extends AdminController
         return response()->json(['success' => true, 'pago_id' => $pago->id, 'activado' => $activado]);
     }
 
+    /**
+     * Anula un pago pendiente sin cobrar. No borra filas: el pago pasa a 'anulado' (terminal, ver ActivadorPagos)
+     * y, si su suscripción seguía 'pendiente', pasa a 'cancelada'. Si después llega un pago aprobado, no activa nada.
+     */
+    public function anular(Request $request, int $id): JsonResponse
+    {
+        $data = $request->validate(['motivo' => 'required|string|min:3|max:200']);
+        $motivo = trim($data['motivo']);
+        if ($motivo === '') {
+            return response()->json(['error' => 'Indicá el motivo de la anulación.'], 422);
+        }
+
+        $resultado = DB::transaction(function () use ($id): array {
+            $pago = Pago::whereKey($id)->lockForUpdate()->first();
+            if (! $pago) {
+                return ['error' => 'Pago no encontrado.', 'status' => 404];
+            }
+            if ($pago->estado !== 'pendiente') {
+                return ['error' => "Solo se anulan pagos pendientes. Este pago está «{$pago->estado}».", 'status' => 409];
+            }
+            $pago->update(['estado' => 'anulado']);
+
+            $suscripcionCancelada = false;
+            $s = $pago->suscripcion_id ? Suscripcion::whereKey($pago->suscripcion_id)->lockForUpdate()->first() : null;
+            if ($s && $s->estado === 'pendiente') {
+                $s->update(['estado' => 'cancelada']);
+                $suscripcionCancelada = true;
+            }
+
+            return ['pago' => $pago, 'suscripcion_cancelada' => $suscripcionCancelada];
+        });
+
+        if (isset($resultado['error'])) {
+            return response()->json(['error' => $resultado['error']], $resultado['status']);
+        }
+
+        $pago = $resultado['pago'];
+        $this->auditar('admin.payment_voided', null, [
+            'pago_id' => $pago->id, 'transaccion_id' => $pago->transaccion_id, 'motivo' => $motivo,
+            'actor_id' => $this->actor()->id, 'suscripcion_id' => $pago->suscripcion_id,
+            'suscripcion_cancelada' => $resultado['suscripcion_cancelada'],
+            'monto' => (float) $pago->monto, 'monto_ars' => $pago->monto_ars === null ? null : (float) $pago->monto_ars,
+        ]);
+
+        return response()->json(['success' => true, 'pago_id' => $pago->id, 'suscripcion_cancelada' => $resultado['suscripcion_cancelada']]);
+    }
+
     public function refund(Request $request, \App\Services\ActivadorPagos $activador): JsonResponse
     {
         $data = $request->validate([

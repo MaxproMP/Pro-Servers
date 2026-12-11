@@ -8,21 +8,27 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 
-/** Cliente del demonio Node (red interna Docker), autenticado con el secreto compartido. */
+/** Cliente del demonio Node (services.daemon.url, NODE_URL), autenticado con el secreto compartido. */
 final class NodeClient
 {
-    private const BASE = 'http://minecraft-panel-backend:3000';
+    /** Respuesta cuando el demonio no responde (caído o inalcanzable): 503, no 500. */
+    public const NO_DISPONIBLE = 'El servicio de servidores no está disponible en este momento. Probá de nuevo en unos minutos.';
+
+    private static function base(): string
+    {
+        return rtrim((string) config('services.daemon.url'), '/');
+    }
 
     /** @return array{ok: bool, status: int, data: array<string, mixed>} */
     public function get(string $path, array $query = [], int $timeout = 20): array
     {
-        return $this->send(fn (PendingRequest $h) => $h->timeout($timeout)->get(self::BASE . $path, $query));
+        return $this->send(fn (PendingRequest $h) => $h->timeout($timeout)->get(self::base() . $path, $query));
     }
 
     /** @return array{ok: bool, status: int, data: array<string, mixed>} */
     public function post(string $path, array $data = [], int $timeout = 25): array
     {
-        return $this->send(fn (PendingRequest $h) => $h->timeout($timeout)->post(self::BASE . $path, $data));
+        return $this->send(fn (PendingRequest $h) => $h->timeout($timeout)->post(self::base() . $path, $data));
     }
 
     private function send(callable $call): array
@@ -34,7 +40,9 @@ final class NodeClient
 
             return ['ok' => $r->successful(), 'status' => $r->status(), 'data' => (array) $r->json()];
         } catch (ConnectionException $e) {
-            return ['ok' => false, 'status' => 502, 'data' => ['error' => 'El demonio Node no responde.']];
+            report(new \RuntimeException('El demonio Node no responde: '.$e->getMessage()));
+
+            return ['ok' => false, 'status' => 503, 'data' => ['codigo' => 'nodo_no_disponible', 'error' => self::NO_DISPONIBLE]];
         }
     }
 }

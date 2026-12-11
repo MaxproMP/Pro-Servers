@@ -7,7 +7,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Cliente;
 use App\Services\AccesoServidor;
+use App\Services\NodeClient;
 use App\Services\ZonaHielo;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -20,8 +22,6 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ZonaHieloController extends Controller
 {
-    private const NODE = 'http://minecraft-panel-backend:3000';
-
     public function descargar(Request $request, AccesoServidor $accesos)
     {
         /** @var Cliente $user */
@@ -40,17 +40,23 @@ class ZonaHieloController extends Controller
             return response()->json(['error' => 'Servicio no disponible.'], 503);
         }
 
-        $r = Http::withToken((string) $request->bearerToken())
-            ->withHeaders([
-                'x-daemon-secret' => $secreto,
-                'x-staff-role' => 'usuario', // la descarga es del dueño: el rol de staff no suma nada acá
-                'x-retencion-dias' => (string) ZonaHielo::dias(),
-                'X-Forwarded-For' => $request->ip(),
-            ])
-            ->withOptions(['stream' => true])
-            ->connectTimeout(10)
-            ->timeout(0)
-            ->get(self::NODE.'/api/server/descarga', ['serverId' => $serverId]);
+        try {
+            $r = Http::withToken((string) $request->bearerToken())
+                ->withHeaders([
+                    'x-daemon-secret' => $secreto,
+                    'x-staff-role' => 'usuario', // la descarga es del dueño: el rol de staff no suma nada acá
+                    'x-retencion-dias' => (string) ZonaHielo::dias(),
+                    'X-Forwarded-For' => $request->ip(),
+                ])
+                ->withOptions(['stream' => true])
+                ->connectTimeout(10)
+                ->timeout(0)
+                ->get(rtrim((string) config('services.daemon.url'), '/').'/api/server/descarga', ['serverId' => $serverId]);
+        } catch (ConnectionException $e) {
+            report(new \RuntimeException('El demonio Node no responde: '.$e->getMessage()));
+
+            return response()->json(['success' => false, 'codigo' => 'nodo_no_disponible', 'error' => NodeClient::NO_DISPONIBLE], 503);
+        }
 
         if (! $r->successful()) {
             return response($r->body(), $r->status())->header('Content-Type', 'application/json');

@@ -571,7 +571,7 @@ body:has(#auth-view:not(.hidden)) .psl-m{left:auto;right:0}
       <section class="ps-pane" id="p-red">
         <div class="grid two">
           <div class="card">
-            <h2><i data-feather="share-2"></i>Agente Playit.gg <span class="chip" id="net-chip">—</span></h2>
+            <h2><i data-feather="share-2"></i><span id="net-titulo">Agente Playit.gg</span> <span class="chip" id="net-chip">—</span></h2>
             <p class="desc" id="net-desc">Consultando el agente…</p>
             <div class="controls" id="net-claim"></div>
             <div class="controls">
@@ -1348,12 +1348,32 @@ async function enviarComando(c) {
   } catch (err) { logLinea('[panel] ' + err.message, 'err'); }
 }
 
-/* --- Red Playit.gg --- */
+/* --- Red: conexión directa (IP_PUBLICA:puerto) o agente Playit.gg --- */
+// Dirección para jugar de la cabecera: la directa si el servidor tiene IP pública; si no, el primer túnel de Playit.
+function pintarDireccion(n) {
+  const dir = n.red === 'directa' ? n.directa : (n.direcciones || [])[0];
+  $('addr-tunnel').classList.toggle('hidden', !dir); $('addr-direct').classList.toggle('hidden', !!dir);
+  if (dir) { $('addr-tunnel').dataset.copy = dir; $('addr-tunnel').querySelector('span').textContent = dir; $('addr-tunnel').title = n.red === 'directa' ? 'Copiar dirección del servidor' : 'Copiar dirección Playit.gg'; }
+}
 async function cargarRed() {
   if (ST.tab !== 'red' || !ST.srv) return;
   try {
     const n = await api(`/api/server/network?serverId=${encodeURIComponent(ST.srv.id)}`);
     ST.net = n;
+    const directa = n.red === 'directa';
+    $('net-titulo').textContent = directa ? 'Conexión' : 'Agente Playit.gg';
+    // Con conexión directa no hay agente ni túnel: se ocultan sus controles y pasos.
+    for (const id of ['btn-net-restart', 'net-steps']) $(id).closest(id === 'net-steps' ? '.card' : '.controls').classList.toggle('hidden', directa);
+    if (directa) {
+      $('net-chip').className = 'chip ok'; $('net-chip').textContent = 'Conexión directa';
+      $('net-desc').textContent = 'Tus amigos entran con la IP y el puerto de tu servidor. No hace falta crear ningún túnel.';
+      $('net-claim').innerHTML = '';
+      $('net-addrs').innerHTML = n.directa
+        ? `<div class="tun-row"><span>Dirección del servidor</span><button type="button" class="copy" data-copy="${esc(n.directa)}"><span>${esc(n.directa)}</span><i data-feather="copy"></i></button></div>`
+        : '<p class="desc">Todavía no hay una dirección pública detectada.</p>';
+      pintarDireccion(n); icons();
+      return;
+    }
     const estados = {
       conectado: ['ok', 'Conectado', 'El agente está reclamado y en línea. Si todavía no creaste el túnel, seguí los pasos de abajo.'],
       pendiente: ['am', 'Falta reclamar', 'Reclamá el agente con tu cuenta de Playit.gg (gratis). Tarda menos de un minuto.'],
@@ -1368,9 +1388,7 @@ async function cargarRed() {
     $('net-addrs').innerHTML = filas.length
       ? filas.map(([k, v]) => `<div class="tun-row"><span>${k}</span><button type="button" class="copy" data-copy="${esc(v)}"><span>${esc(v)}</span><i data-feather="copy"></i></button></div>`).join('')
       : '<p class="desc">Todavía no hay una dirección pública detectada. Aparece acá cuando el túnel esté creado.</p>';
-    const tun = (n.direcciones || [])[0];
-    $('addr-tunnel').classList.toggle('hidden', !tun); $('addr-direct').classList.toggle('hidden', !!tun);
-    if (tun) { $('addr-tunnel').dataset.copy = tun; $('addr-tunnel').querySelector('span').textContent = tun; }
+    pintarDireccion(n);
     const tipo = n.destino.protocolo === 'UDP' ? 'Minecraft Bedrock (UDP)' : 'Minecraft Java (TCP)';
     $('net-steps').innerHTML = `
       <div class="step"><p>Entrá a tus túneles de Playit.gg y tocá <b>Add Tunnel</b>.<br><a class="copy" href="https://playit.gg/account/tunnels" target="_blank" rel="noopener noreferrer"><i data-feather="external-link"></i><span>playit.gg/account/tunnels</span></a></p></div>
@@ -1895,10 +1913,7 @@ async function entrarServidor(s) {
   pintarServidor(); pintarPlan(); pintarCompartido();
   conectarConsola();
   $('addr-direct').classList.remove('hidden'); $('addr-tunnel').classList.add('hidden');
-  api(`/api/server/network?serverId=${encodeURIComponent(s.id)}`).then(n => {
-    const tun = (n.direcciones || [])[0]; $('addr-tunnel').classList.toggle('hidden', !tun); $('addr-direct').classList.toggle('hidden', !!tun);
-    if (tun) { $('addr-tunnel').dataset.copy = tun; $('addr-tunnel').querySelector('span').textContent = tun; }
-  }).catch(() => {});
+  api(`/api/server/network?serverId=${encodeURIComponent(s.id)}`).then(pintarDireccion).catch(() => {});
   await pollEstado(); pollJugadores();
   if (ST.tab === 'red') cargarRed();
   if (ST.tab === 'config') cargarAjustes();

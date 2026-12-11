@@ -85,7 +85,7 @@ test('FASE arriba: registro, candado, índices reales, TTL de 30 días, sin corr
     await assert.rejects(col.insertOne(srv('srv-int-dup', 25565, { dueno_uid: 'uid-x' })), (e) => e.code === 11000);
     await assert.rejects(col.insertOne(srv('srv-int-1', 25999, { dueno_uid: 'uid-x' })), (e) => e.code === 11000);
     const indices = (await col.indexes()).map(i => i.name);
-    for (const n of ['id_unico', 'puerto_unico', 'por_dueno']) assert.ok(indices.includes(n), n);
+    for (const n of ['id_unico', 'host_puerto_unico', 'por_dueno']) assert.ok(indices.includes(n), n);
 
     // Fotos del log: índice TTL real de 30 días y un documento guardado.
     const conectarLogs = conectarCon(URI, 'logs_servidor');

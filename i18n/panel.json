@@ -1806,5 +1806,29 @@
  "No se pudo armar el ZIP.": [
   "The ZIP could not be created.",
   "无法生成 ZIP 文件。"
+ ],
+ "Conexión directa": [
+  "Direct connection",
+  "直接连接"
+ ],
+ "Conexión": [
+  "Connection",
+  "连接"
+ ],
+ "Tus amigos entran con la IP y el puerto de tu servidor. No hace falta crear ningún túnel.": [
+  "Your friends join with your server's IP and port. No tunnel needed.",
+  "你的朋友使用服务器的 IP 和端口加入，无需创建隧道。"
+ ],
+ "Dirección del servidor": [
+  "Server address",
+  "服务器地址"
+ ],
+ "Copiar dirección del servidor": [
+  "Copy server address",
+  "复制服务器地址"
+ ],
+ "Todavía no hay una dirección pública detectada.": [
+  "No public address detected yet.",
+  "尚未检测到公共地址。"
  ]
 }

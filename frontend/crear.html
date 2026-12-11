@@ -454,7 +454,7 @@ function renderEngines() {
       <code>${e.id.toUpperCase()}</code><b>${e.name}</b><span>${e.desc}</span>
     </button>`).join('');
   const n = NET[S.edition];
-  $('portline').innerHTML = `<span class="chip ok"><span class="dot"></span>Puerto ${n.port.split('/')[0]}</span><span class="chip">Túnel playit.gg</span><span class="chip">Volumen persistente</span>`;
+  $('portline').innerHTML = `<span class="chip ok"><span class="dot"></span>Puerto ${n.port.split('/')[0]}</span><span class="chip">IP pública y puerto propio</span><span class="chip">Volumen persistente</span>`;
   $('f-image').value = n.image + ':latest';
 }
 

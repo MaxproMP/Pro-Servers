@@ -108,8 +108,11 @@ return [
         'max_tokens_entrada' => 100000,
     ],
 
+    // Demonio Node (servidores de Minecraft). NODE_URL: dónde escucha (en la VPS, http://<IP de Tailscale>:3000). Sin
+    // configurar, el nombre del servicio en la red interna, como antes.
     'daemon' => [
         'secret' => env('NODE_SECRET_KEY'),
+        'url' => rtrim((string) env('NODE_URL', 'http://minecraft-panel-backend:3000'), '/'),
     ],
 
 

@@ -446,5 +446,9 @@
  "{0} servidor": [
   "{0} server",
   "{0} 台服务器"
+ ],
+ "IP pública y puerto propio": [
+  "Public IP and dedicated port",
+  "公网 IP 和专用端口"
  ]
 }

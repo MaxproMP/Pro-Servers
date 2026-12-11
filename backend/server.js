@@ -18,6 +18,10 @@ const capacidad = require('./lib/capacidad');
 const { crearManejadorBot, crearListadorBot } = require('./lib/botservidor');
 const { crearRegistro, SoloLectura } = require('./lib/registro');
 const { reservarServidor } = require('./lib/reserva');
+const { borrarServidor } = require('./lib/borrado');
+const hosts = require('./lib/hosts');
+const limitesLib = require('./lib/limites');
+const { crearLimpiador, opcionesDesdeEntorno: opcionesLimpiador } = require('./lib/limpiador');
 const { crearLogsServidor, esCaida } = require('./lib/logsServidor');
 const { anonimizarLog } = require('./lib/anonimizarLog');
 const { crearVistasPrevias } = require('./lib/vistaPreviaIa');
@@ -71,6 +75,10 @@ const DB_FILE = path.join(DATA_DIR, 'projects.json');
 
 // Estado de deploy en progreso (en memoria)
 const deployStatus = {};
+/** El deploy de este servidor sigue corriendo en este proceso (pull, creación o arranque de contenedores). */
+const enDeploy = (serverId) => Boolean(deployStatus[serverId] && !deployStatus[serverId].done);
+const EN_CREACION = 'El servidor se está creando. Esperá a que termine para eliminarlo.';
+const SERVIDOR_FALLIDO = 'El despliegue no terminó a tiempo y se canceló. Eliminá este servidor y creá uno nuevo.';
 
 // Asegurar que existan los directorios
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -261,49 +269,24 @@ function getDockerImage(edition, software) {
     return 'itzg/minecraft-server:latest';
 }
 
-// === HELPER: Variables de entorno para el contenedor ===
-// Límites de hardware del plan (los envía Laravel desde SQL Server).
-// La RAM nunca supera 16 GB ni la RAM física del host menos una reserva: un heap mayor
-// que la memoria real hace fallar a la JVM con "Not enough space (errno=12)".
-const RAM_TOPE_DURO_MB = 16384;
-const RAM_FALLBACK_MB = 2048;
-// Jugadores máximos: los fija el plan (null en SQL = ilimitado, acotado a un techo técnico).
-const JUGADORES_SIN_PLAN = 20;
-const JUGADORES_TECHO = 1000;
+// === HOSTS DE JUEGO Y LÍMITES DEL PLAN ===
+// Dónde corren los contenedores (lib/hosts.js): hoy un host, el motor de contenedores local. Con PUBLIC_IP el jugador entra
+// directo a IP_PUBLICA:puerto (sin playit); sin PUBLIC_IP se usa el agente playit como antes.
+const HOSTS = hosts.hostsDesdeEntorno(process.env);
+const HOST_PRINCIPAL = HOSTS[0];
+/** Host de un servidor ya creado (los viejos sin "host" son del principal). */
+const hostDeServidor = (srv) => HOSTS.find(h => h.id === hosts.hostDe(srv, HOST_PRINCIPAL.id)) || HOST_PRINCIPAL;
+/** Dirección para el jugador: IP_PUBLICA:puerto si el host tiene IP pública. */
+const direccionDirecta = (srv) => { const ip = hostDeServidor(srv).ipPublica; return ip && srv?.port ? `${ip}:${srv.port}` : null; };
+// Red de los contenedores: DOCKER_NETWORK (vacía = la red por defecto del motor). Sin configurar, la de siempre.
+const RED_CONTENEDORES = process.env.DOCKER_NETWORK ?? 'minecraft-panel_minecraft-net';
+const conRed = (hostConfig) => (RED_CONTENEDORES ? { ...hostConfig, NetworkMode: RED_CONTENEDORES } : hostConfig);
 
-function jugadoresDePlan(plan) {
-    if (!plan) return JUGADORES_SIN_PLAN;
-    if (plan.max_jugadores === null) return JUGADORES_TECHO; // null explícito = ilimitado
-    const n = Number(plan.max_jugadores);
-    return Number.isInteger(n) && n >= 1 ? Math.min(n, JUGADORES_TECHO) : JUGADORES_SIN_PLAN;
-}
-
-// Capacidad vendible del nodo: NODE_RAM_MB / NODE_CPU / NODE_RAM_RESERVA_MB (lib/capacidad.js); sin configurar, la del host.
-function topeRamMb() {
-    return Math.max(1024, Math.min(RAM_TOPE_DURO_MB, capacidad.capacidadDelNodo().utilMb));
-}
-
-function limitesDePlan(plan) {
-    const pedidaMb = Number(plan?.memoria_mb);
-    const valida = Number.isFinite(pedidaMb) && pedidaMb >= 512; // 0 en Docker = sin límite
-    const memoryMb = Math.min(valida ? Math.floor(pedidaMb) : RAM_FALLBACK_MB, topeRamMb());
-    const pedidos = Number(plan?.cpu_cores) > 0 ? Number(plan.cpu_cores) : 1;
-    return {
-        plan: plan?.nombre || null,
-        memoryMb,
-        memoriaPlanMb: valida ? Math.floor(pedidaMb) : null, // lo contratado, para auditar el recorte
-        maxPlayers: jugadoresDePlan(plan),
-        cpuCores: Math.min(pedidos, capacidad.capacidadDelNodo().cpu), // Docker rechaza más CPUs de las que tiene el host
-        storageGb: Number(plan?.almacenamiento_gb) > 0 ? Number(plan.almacenamiento_gb) : null, // informativo: no se aplica cuota de disco
-        heapMb: Math.max(512, Math.floor(memoryMb * 0.8)), // la JVM deja margen para memoria fuera del heap
-    };
-}
-
-// getServerEnv, validarPedidoDeploy y SLUG_RE viven en lib/despliegue.js (testeables sin levantar el servidor).
-
-// === HELPER: Anti-SSRF para instalación por URL externa ===
-// Solo HTTPS, solo .zip, nunca hacia redes privadas/locales (se revalida en cada redirección).
-const MAX_PACK_BYTES = 2 * 1024 ** 3;
+// Límites del plan (lib/limites.js), con la capacidad del host principal. Con varios hosts, el tope de RAM se calcula con
+// ese host: alcanza mientras todos tengan la misma capacidad.
+const RAM_FALLBACK_MB = limitesLib.RAM_FALLBACK_MB;
+const topeRamMb = () => limitesLib.topeRamMb(HOST_PRINCIPAL.capacidad);
+const limitesDePlan = (plan) => limitesLib.limitesDePlan(plan, HOST_PRINCIPAL.capacidad);
 
 function ipPrivada(ip) {
     if (net.isIPv4(ip)) {
@@ -356,7 +339,7 @@ async function validarUrlPack(rawUrl) {
 
 // --- Health Check ---
 app.get('/ping', (req, res) => {
-    res.json({ status: '🟢 Demonio Node.js en línea, blindado y esperando órdenes.', ramTopeMb: topeRamMb(), cpuTope: capacidad.capacidadDelNodo().cpu, registro: registro.modo() });
+    res.json({ status: '🟢 Demonio Node.js en línea, blindado y esperando órdenes.', ramTopeMb: topeRamMb(), cpuTope: HOST_PRINCIPAL.capacidad.cpu, registro: registro.modo() });
 });
 
 // ============================================================
@@ -460,14 +443,21 @@ app.post('/api/admin/server-action', verificarCerebro, async (req, res) => {
         const ignorar = async (fn) => { try { await fn(); } catch (e) { if (![304, 404].includes(e.statusCode)) throw e; } };
 
         if (action !== 'start') marcarParada(serverId);
+        if (action === 'start' && ubicado?.srv.status === 'fallido') return res.status(409).json({ error: 'server_failed', message: SERVIDOR_FALLIDO });
         if (action === 'start') { await mc.start(); await ignorar(() => playit.start()); }
         if (action === 'stop') { await ignorar(() => mc.stop()); await ignorar(() => playit.stop()); void logsServidor.foto(serverId, 'apagado'); }
         if (action === 'restart') { await logsServidor.foto(serverId, 'reinicio'); await mc.restart(); }
         if (action === 'delete') {
-            await ignorar(() => mc.remove({ force: true }));
-            await ignorar(() => playit.remove({ force: true }));
-            fs.rmSync(path.join(SERVERS_DIR, serverId), { recursive: true, force: true });
-            if (ubicado) await registro.borrar(serverId);
+            // Con el candado del registro: no se intercala con una creación ni con el final de un deploy.
+            const r = await registro.conCandado(async () => {
+                if (enDeploy(serverId)) return { status: 409, error: 'deploy_in_progress', message: EN_CREACION };
+                await ignorar(() => mc.remove({ force: true }));
+                await ignorar(() => playit.remove({ force: true }));
+                fs.rmSync(path.join(SERVERS_DIR, serverId), { recursive: true, force: true });
+                if (registro.ubicar(serverId)) await registro.borrar(serverId);
+                return null;
+            });
+            if (r) return res.status(r.status).json({ error: r.error, message: r.message });
         }
         res.json({ success: true });
     } catch (e) {
@@ -696,9 +686,9 @@ async function crearServidor(req, res) {
     let reserva;
     try {
         reserva = await reservarServidor({
-            registro, uid, cuenta, plan: req.body.plan, limites, nodo: capacidad.capacidadDelNodo(), ramPorDefectoMb: RAM_FALLBACK_MB,
+            registro, uid, cuenta, plan: req.body.plan, limites, hosts: HOSTS, ramPorDefectoMb: RAM_FALLBACK_MB,
             generarId: generateId,
-            armar: (serverId, port) => ({
+            armar: (serverId, port, host) => ({
                 id: serverId,
                 name: req.body.projectName,
                 edition,
@@ -707,6 +697,7 @@ async function crearServidor(req, res) {
                 port,
                 containerName: `mc-${serverId}`,
                 status: 'deploying',
+                red: host.red, // directa (IP_PUBLICA:puerto) o playit
                 limits: limites,
                 motd: motd || 'Professional Server',
                 createdAt: new Date().toISOString(),
@@ -725,6 +716,8 @@ async function crearServidor(req, res) {
     const serverRecord = reserva.record;
     const serverId = serverRecord.id;
     const port = serverRecord.port;
+    const host = reserva.host;
+    const conPlayit = serverRecord.red === 'playit';
 
     const containerName = `mc-${serverId}`;
     const playitName = `playit-${serverId}`;
@@ -736,10 +729,10 @@ async function crearServidor(req, res) {
     // Iniciar estado de deploy
     deployStatus[serverId] = { step: 'Preparando contenedor...', pct: 10, done: false, error: null };
 
-    console.log(`[DEPLOY] Creando servidor ${serverId} para ${uid} | ${edition}/${software}/${version} | Puerto: ${port}`);
+    console.log(`[DEPLOY] Creando servidor ${serverId} para ${uid} | ${edition}/${software}/${version} | Host: ${host.id} | Puerto: ${port} | Red: ${serverRecord.red}`);
 
     // Responder al frontend inmediatamente (el deploy sigue en background)
-    res.json({ success: true, server: serverRecord });
+    res.json({ success: true, server: { ...serverRecord, direccion: direccionDirecta(serverRecord) } });
 
     // === DEPLOY ASÍNCRONO ===
     try {
@@ -765,9 +758,9 @@ async function crearServidor(req, res) {
             });
         } catch (pullErr) { console.warn(`[DEPLOY] Pull warning: ${pullErr.message} — Intentando con imagen local`); }
 
-        // Intentar pull de la imagen de Playit (CORREGIDO A PEPAONDRUGS)
-        deployStatus[serverId] = { step: 'Descargando agente de red...', pct: 45, done: false, error: null };
-        try {
+        // Agente playit: solo en hosts sin IP pública.
+        if (conPlayit) deployStatus[serverId] = { step: 'Descargando agente de red...', pct: 45, done: false, error: null };
+        if (conPlayit) try {
             await new Promise((resolve, reject) => {
                 docker.pull('pepaondrugs/playitgg-docker:latest', (err, stream) => {
                     if (err) return reject(err);
@@ -779,57 +772,76 @@ async function crearServidor(req, res) {
         deployStatus[serverId] = { step: 'Creando contenedores...', pct: 60, done: false, error: null };
 
         // Crear el contenedor MC
+        // HostIp: la IP del host donde se publica el puerto (MC_BIND_IP o PUBLIC_IP). Sin ella, la que fije el motor.
         const portBindings = {};
-        portBindings[internalPort] = [{ HostPort: String(port) }];
+        portBindings[internalPort] = [host.ipBind ? { HostIp: host.ipBind, HostPort: String(port) } : { HostPort: String(port) }];
 
         const mcContainer = await docker.createContainer({
             Image: image,
             name: containerName,
             Env: envVars,
-            HostConfig: {
+            HostConfig: conRed({
                 PortBindings: portBindings,
                 Binds: [`${dockerServerDataPath}:/data`],
                 Memory: limites.memoryMb * 1024 * 1024,
                 MemorySwap: limites.memoryMb * 1024 * 1024, // sin swap
                 NanoCpus: Math.round(limites.cpuCores * 1e9),
                 RestartPolicy: { Name: 'unless-stopped' },
-                NetworkMode: 'minecraft-panel_minecraft-net',
-            },
+            }),
             ExposedPorts: { [internalPort]: {} }
         });
 
-        // Crear contenedor Playit (CORREGIDO A PEPAONDRUGS)
-        const playitContainer = await docker.createContainer({
+        // Crear contenedor Playit (solo hosts sin IP pública)
+        const playitContainer = conPlayit ? await docker.createContainer({
             Image: 'pepaondrugs/playitgg-docker:latest',
             name: playitName,
-            HostConfig: {
-                NetworkMode: 'minecraft-panel_minecraft-net',
+            HostConfig: conRed({
                 RestartPolicy: { Name: 'unless-stopped' },
                 Memory: 128 * 1024 * 1024 // 128MB RAM es suficiente para Playit
-            }
-        });
+            })
+        }) : null;
 
         deployStatus[serverId] = { step: 'Iniciando servidor y red...', pct: 80, done: false, error: null };
 
         await mcContainer.start();
-        await playitContainer.start();
+        if (playitContainer) await playitContainer.start();
 
-        deployStatus[serverId] = { step: '¡Servidor desplegado con éxito!', pct: 100, done: true, error: null };
+        // Cierre con el candado: si mientras tanto lo borraron (o el limpiador lo dio por fallido), no se marca en marcha.
+        const cierre = await registro.conCandado(async () => {
+            const actual = registro.ubicar(serverId)?.srv;
+            if (!actual || actual.status !== 'deploying') return actual ? 'fallido' : 'borrado';
+            deployStatus[serverId] = { step: '¡Servidor desplegado con éxito!', pct: 100, done: true, error: null };
+            // Si Mongo falla, el arranque lo corrige mirando Docker
+            try { await registro.actualizar(serverId, { set: { status: 'running', containerId: mcContainer.id } }); }
+            catch (e) { console.warn(`[DEPLOY] ${serverId} quedó en marcha pero no se pudo guardar su estado: ${e.message}`); }
+            return 'ok';
+        });
+        if (cierre !== 'ok') {
+            // Borrado: sus contenedores quedaron huérfanos y se quitan. Fallido: se detienen, como hace el limpiador.
+            marcarParada(serverId);
+            for (const c of [mcContainer, playitContainer].filter(Boolean)) {
+                try { await (cierre === 'borrado' ? c.remove({ force: true }) : c.stop()); } catch (e) { if (![304, 404].includes(e.statusCode)) console.warn(`[DEPLOY] ${serverId}: ${e.message}`); }
+            }
+            deployStatus[serverId] = { step: 'Deploy cancelado', pct: 100, done: true, error: cierre === 'borrado' ? 'El servidor se eliminó durante el despliegue.' : SERVIDOR_FALLIDO };
+            console.warn(`[DEPLOY] ${serverId} terminó de crearse pero ya estaba ${cierre}: contenedores ${cierre === 'borrado' ? 'eliminados' : 'detenidos'}.`);
+            void registrarAuditoria('server.deploy.cancelled', uid, serverId, { motivo: cierre });
+            return;
+        }
 
-        // Actualizar estado en el registro (si Mongo falla, el arranque lo corrige mirando Docker)
-        try { await registro.actualizar(serverId, { set: { status: 'running', containerId: mcContainer.id } }); }
-        catch (e) { console.warn(`[DEPLOY] ${serverId} quedó en marcha pero no se pudo guardar su estado: ${e.message}`); }
-
-        console.log(`[DEPLOY] ✅ Servidor ${serverId} y Túnel levantados.`);
-        void registrarAuditoria('server.deploy.completed', uid, serverId, { port, edition, software });
+        console.log(`[DEPLOY] ✅ Servidor ${serverId} levantado (${serverRecord.red === 'directa' ? direccionDirecta(serverRecord) : 'túnel playit'}).`);
+        void registrarAuditoria('server.deploy.completed', uid, serverId, { port, edition, software, host: host.id, red: serverRecord.red });
 
     } catch (deployErr) {
         console.error(`[DEPLOY] ❌ Error desplegando ${serverId}:`, deployErr.message);
         deployStatus[serverId] = { step: 'Error en el deploy', pct: 100, done: true, error: deployErr.message };
 
-        // Marcar como error en el registro
-        try { await registro.actualizar(serverId, { set: { status: 'error', error: deployErr.message } }); }
-        catch (e) { console.warn(`[DEPLOY] No se pudo guardar el error de ${serverId}: ${e.message}`); }
+        // Marcar como error en el registro (con el candado; solo si sigue 'deploying': no pisa un borrado ni un 'fallido')
+        try {
+            await registro.conCandado(async () => {
+                if (registro.ubicar(serverId)?.srv.status !== 'deploying') return;
+                await registro.actualizar(serverId, { set: { status: 'error', error: deployErr.message, errorAt: new Date().toISOString() } });
+            });
+        } catch (e) { console.warn(`[DEPLOY] No se pudo guardar el error de ${serverId}: ${e.message}`); }
         void registrarAuditoria('server.deploy.failed', uid, serverId, { error: deployErr.message });
     }
 }
@@ -855,45 +867,41 @@ app.get('/api/project/deploy-status', exigirPropiedad, exigirPermiso, (req, res)
         return res.json({ step: 'Error en el deploy', pct: 100, done: true, error: server.error || 'El deploy falló.' });
     }
 
+    if (server.status === 'fallido') {
+        return res.json({ step: 'Deploy cancelado', pct: 100, done: true, error: SERVIDOR_FALLIDO });
+    }
+
     // Sin estado en memoria y aún 'deploying': el demonio se reinició a mitad del deploy.
     return res.json({ step: 'Deploy interrumpido', pct: 100, done: true, error: 'El despliegue se interrumpió. Elimina este servidor y créalo de nuevo.' });
 });
 
 // --- Eliminar servidor ---
+// Con el candado del registro y releyendo el servidor adentro: un borrado nunca se intercala con una creación (que podría
+// tomar su puerto a mitad del borrado) ni con el final de su propio deploy. Si el deploy sigue en curso, 409.
 app.post('/api/project/delete', exigirPropiedad, soloDueno, async (req, res) => {
     const { serverId } = req;
     const uid = req.servidor.uid; // dueño real (un ceo/admin puede borrar por él)
-
-    const srv = registro.ubicar(serverId)?.srv;
-    if (!srv) return res.status(404).json({ success: false, message: 'Servidor no encontrado.' });
     if (registro.modo() !== 'mongo') return responderSoloLectura(res, new SoloLectura()); // antes de tocar Docker
-    marcarParada(serverId);
 
-    // Detener y eliminar contenedor Docker MC
+    let r;
     try {
-        const mcContainer = docker.getContainer(srv.containerName);
-        try { await mcContainer.stop(); } catch {}
-        try { await mcContainer.remove({ force: true }); } catch {}
-    } catch (e) { console.warn("Error borrando MC container:", e.message); }
-
-    // Detener y eliminar contenedor Playit
-    try {
-        const playitContainer = docker.getContainer(`playit-${serverId}`);
-        try { await playitContainer.stop(); } catch {}
-        try { await playitContainer.remove({ force: true }); } catch {}
-    } catch (e) { console.warn("Error borrando Playit container:", e.message); }
-
-    // Eliminar datos del servidor
-    const serverDataPath = path.join(SERVERS_DIR, serverId);
-    try {
-        fs.rmSync(serverDataPath, { recursive: true, force: true });
-    } catch {}
-
-    // Eliminar del registro
-    try { await registro.borrar(serverId); } catch (e) {
+        r = await borrarServidor({
+            registro, serverId, enDeploy,
+            quitarRecursos: async (srv) => {
+                marcarParada(serverId);
+                for (const nombre of [srv.containerName || `mc-${serverId}`, `playit-${serverId}`]) {
+                    const c = docker.getContainer(nombre);
+                    try { await c.stop(); } catch {}
+                    try { await c.remove({ force: true }); } catch {}
+                }
+                try { fs.rmSync(path.join(SERVERS_DIR, serverId), { recursive: true, force: true }); } catch {}
+            },
+        });
+    } catch (e) {
         if (responderSoloLectura(res, e)) return;
-        return res.status(500).json({ success: false, message: 'Los contenedores se borraron pero no el registro: ' + e.message });
+        return res.status(500).json({ success: false, message: 'No se pudo eliminar el servidor: ' + e.message });
     }
+    if (r) return res.status(r.status).json({ success: false, ...(r.codigo ? { codigo: r.codigo } : {}), message: r.message });
 
     console.log(`[DELETE] ✅ Servidor ${serverId} eliminado para ${uid}`);
     res.json({ success: true, message: 'Servidor eliminado.' });
@@ -919,13 +927,10 @@ app.post('/api/project/clone', exigirPropiedad, soloDueno, async (req, res) => {
 app.post('/api/project/ip', exigirPropiedad, exigirPermiso, (req, res) => {
     const { srv } = req.servidor;
 
-    // La IP pública del host + el puerto asignado
-    res.json({
-        success: true,
-        ip: process.env.PUBLIC_IP || '18.189.90.203',
-        port: srv.port,
-        address: `${process.env.PUBLIC_IP || '18.189.90.203'}:${srv.port}`
-    });
+    // La IP pública del host del servidor + el puerto asignado. Sin IP pública (host con playit), address es null y la
+    // dirección es la del túnel (/api/server/network).
+    const ip = hostDeServidor(srv).ipPublica;
+    res.json({ success: true, ip, port: srv.port, address: direccionDirecta(srv), red: hosts.redDe(srv) });
 });
 
 // ============================================================
@@ -949,11 +954,13 @@ app.get('/api/server/status', async (req, res) => {
 
 // Acciones de energía: las usan las rutas web (/api/server/*) y la ruta del bot (/api/bot/servidor).
 async function iniciarServidor(serverId) {
+    const srv = registro.ubicar(serverId)?.srv;
+    if (srv?.status === 'fallido') throw Object.assign(new Error(SERVIDOR_FALLIDO), { statusCode: 409 });
     const minecraftContainer = docker.getContainer(`mc-${serverId}`);
     try { await minecraftContainer.start(); } catch (error) {
         if (error.statusCode !== 304) throw error;
     }
-    try {
+    if (hosts.redDe(srv) === 'playit') try {
         await docker.getContainer(`playit-${serverId}`).start();
     } catch (error) {
         console.warn(`[SERVER] Playit no pudo iniciarse para ${serverId}: ${error.message}`);
@@ -979,7 +986,7 @@ async function reiniciarServidor(serverId) {
     marcarParada(serverId);
     await logsServidor.foto(serverId, 'reinicio'); // antes de reiniciar: lo que pasó en la sesión que termina
     await docker.getContainer(`mc-${serverId}`).restart();
-    try {
+    if (hosts.redDe(registro.ubicar(serverId)?.srv) === 'playit') try {
         await docker.getContainer(`playit-${serverId}`).restart();
     } catch (error) {
         console.warn(`[SERVER] Playit no pudo reiniciarse para ${serverId}: ${error.message}`);
@@ -1008,6 +1015,7 @@ app.post('/api/server/start', async (req, res) => {
     try {
         res.json({ success: true, ...(await iniciarServidor(serverId)) });
     } catch (e) {
+        if (e.statusCode === 409) return res.status(409).json({ error: 'server_failed', message: e.message });
         if (e.statusCode === 404) {
             return res.status(404).json({ error: 'container_not_found', message: 'El contenedor del servidor no existe.' });
         }
@@ -1314,6 +1322,9 @@ app.post('/daemon/server/destroy-forced', verificarCerebro, async (req, res) => 
     if (!uid) return res.status(400).json({ success: false, error: 'Falta firebase_uid.' });
 
     if (registro.modo() !== 'mongo') return responderSoloLectura(res, new SoloLectura()); // antes de borrar nada
+    // Con el candado del registro: una creación de este usuario no se intercala con la purga (si un deploy termina después,
+    // encuentra el servidor borrado y quita sus contenedores).
+    const { destroyed, failures } = await registro.conCandado(async () => {
     const servers = registro.deUsuario(uid);
     const destroyed = [];
     const failures = [];
@@ -1344,6 +1355,8 @@ app.post('/daemon/server/destroy-forced', verificarCerebro, async (req, res) => 
     }
 
     try { await registro.borrarDeUsuario(uid); } catch (e) { failures.push({ registro: true, error: e.message }); }
+    return { destroyed, failures };
+    });
     await registrarAuditoria('server.refund.purge.completed', uid, null, { destroyed, failures });
 
     return res.status(failures.length ? 500 : 200).json({
@@ -1357,11 +1370,13 @@ app.post('/daemon/server/destroy-forced', verificarCerebro, async (req, res) => 
 app.get('/api/server/network', async (req, res) => {
     const { srv } = req.servidor;
     const bedrock = srv.edition === 'bedrock';
-    const ip = process.env.PUBLIC_IP || '';
     const base = {
+        red: hosts.redDe(srv),
         destino: { host: `mc-${req.serverId}`, puerto: bedrock ? 19132 : 25565, protocolo: bedrock ? 'UDP' : 'TCP' },
-        directa: ip ? `${ip}:${srv.port}` : null,
+        directa: direccionDirecta(srv),
     };
+    // Conexión directa (host con IP pública): no hay agente playit que consultar.
+    if (base.red === 'directa') return res.json({ success: true, ...base, agente: 'directa', claimUrl: null, direcciones: [], logs: '' });
     try {
         const c = docker.getContainer(`playit-${req.serverId}`);
         const info = await c.inspect();
@@ -1381,6 +1396,7 @@ app.post('/api/server/network/reset', async (req, res) => {
     const { serverId } = req;
     const modo = req.body?.modo === 'regenerar' ? 'regenerar' : 'reiniciar';
     if (req.servidor.srv.frozen) return res.status(423).json({ success: false, error: 'Tu cuenta está en Zona de Hielo. Contactá a soporte.' });
+    if (hosts.redDe(req.servidor.srv) === 'directa') return res.status(409).json({ success: false, error: 'Este servidor se conecta directo por IP y puerto: no usa agente de red.' });
     if (enOperacion.has('net-' + serverId)) return res.status(409).json({ success: false, error: 'Ya hay una operación de red en curso.' });
     enOperacion.add('net-' + serverId);
     try {
@@ -1392,7 +1408,7 @@ app.post('/api/server/network/reset', async (req, res) => {
             const nuevo = await docker.createContainer({
                 Image: 'pepaondrugs/playitgg-docker:latest',
                 name: nombre,
-                HostConfig: { NetworkMode: 'minecraft-panel_minecraft-net', RestartPolicy: { Name: 'unless-stopped' }, Memory: 128 * MB },
+                HostConfig: conRed({ RestartPolicy: { Name: 'unless-stopped' }, Memory: 128 * MB }),
             });
             await nuevo.start();
         }
@@ -1552,9 +1568,31 @@ async function reconciliarDeploysCortados() {
     for (const s of cortados) {
         const corre = estados.get(`mc-${s.id}`)?.State === 'running';
         try {
-            await registro.actualizar(s.id, corre ? { set: { status: 'running' } } : { set: { status: 'error', error: 'Deploy interrumpido por reinicio del demonio.' } });
+            await registro.actualizar(s.id, corre ? { set: { status: 'running' } } : { set: { status: 'error', error: 'Deploy interrumpido por reinicio del demonio.', errorAt: new Date().toISOString() } });
         } catch (e) { console.warn(`[REGISTRO] No se pudo corregir ${s.id}: ${e.message}`); }
     }
+}
+
+// === LIMPIADOR DE SERVIDORES ATASCADOS (lib/limpiador.js; LIMPIADOR_ATASCADOS=false lo apaga) ===
+function iniciarLimpiador() {
+    const opciones = opcionesLimpiador(process.env);
+    if (!opciones.activo) { console.log('[LIMPIADOR] Desactivado (LIMPIADOR_ATASCADOS=false).'); return; }
+    const limpiador = crearLimpiador({
+        registro, opciones,
+        detener: async (srv) => {
+            marcarParada(srv.id);
+            for (const nombre of [srv.containerName || `mc-${srv.id}`, `playit-${srv.id}`]) {
+                try { await docker.getContainer(nombre).stop(); } catch (e) { if (![304, 404].includes(e.statusCode)) throw e; }
+            }
+        },
+        auditar: (evento, uid, serverId, datos) => void registrarAuditoria(evento, uid, serverId, datos),
+    });
+    let corriendo = false;
+    setInterval(async () => {
+        if (corriendo) return;
+        corriendo = true;
+        try { await limpiador.pasada(); } catch (e) { console.warn('[LIMPIADOR] ' + e.message); } finally { corriendo = false; }
+    }, opciones.intervaloMs).unref();
 }
 
 // === INICIO DEL SERVIDOR ===
@@ -1564,7 +1602,9 @@ const PORT = process.env.PORT || 3000;
     await reconciliarDeploysCortados();
     void logsServidor.iniciar();
     vigilarCaidas();
-    server.listen(PORT, () => {
+    iniciarLimpiador();
+    // BIND_HOST: IP donde escucha el demonio (en la VPS, la de Tailscale: nunca la pública). Sin configurar, todas.
+    server.listen(PORT, process.env.BIND_HOST || undefined, () => {
     console.log(`\n=================================================`);
     console.log(`🚀 DEMONIO PROSERVERS (Node.js) INICIADO`);
     console.log(`📡 Escuchando en el puerto: ${PORT}`);

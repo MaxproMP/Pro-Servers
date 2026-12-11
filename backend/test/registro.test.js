@@ -84,7 +84,7 @@ test('si Mongo falla al escribir, la operación da error y la memoria no cambia'
 test('crea los índices únicos de id y de puerto, y el de dueño', async () => {
     const { col } = await registroConMongo();
     const nombres = col.indices.map(i => i.opciones.name);
-    assert.deepEqual(nombres, ['id_unico', 'puerto_unico', 'por_dueno']);
+    assert.deepEqual(nombres, ['id_unico', 'host_puerto_unico', 'por_dueno']);
     assert.equal(col.indices[0].opciones.unique, true);
     assert.equal(col.indices[1].opciones.unique, true);
 });

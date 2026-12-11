@@ -29,7 +29,7 @@ it('el catálogo público sale de config/planes.php con la escalera nueva y los 
         ->toEqual(['redstone' => 12.99, 'hierro' => 16.49, 'cobre' => 26.49, 'oro' => 43.99, 'diamante' => 80, 'netherite' => 99.99])
         ->and($planes['redstone']['precios'])->toEqual([1 => 12.99, 3 => 35.07, 6 => 66.25, 12 => 124.7])
         ->and($planes->map(fn ($p) => [$p['memoria_mb'], $p['cpu_cores'], $p['almacenamiento_gb'], $p['max_jugadores'], $p['consultas_ia']])->all())->toEqual([
-            'redstone' => [8192, 2, 20, 4, 100], 'hierro' => [12288, 6, 40, 10, 300], 'cobre' => [24576, 8, 60, 20, 600],
+            'redstone' => [7168, 2, 20, 4, 100], 'hierro' => [12288, 6, 40, 10, 300], 'cobre' => [24576, 8, 60, 20, 600],
             'oro' => [49152, 12, 80, 50, 1500], 'diamante' => [65536, 16, 120, 100, 4000], 'netherite' => [98304, 18, 150, null, 15000],
             'ghost-warrior' => [131072, 12, 400, null, null], 'enterprise' => [null, null, null, null, null],
         ])
