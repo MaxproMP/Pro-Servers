@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Avisos al canal de ventas de Discord por webhook (services.discord.ventas_webhook = DISCORD_VENTAS_WEBHOOK_URL):
- * cada venta confirmada y cada pedido de presupuesto. Sin URL no hace nada. Un fallo nunca afecta al pago ni al pedido:
+ * cada venta confirmada, cada pedido de presupuesto y cada cliente pago que no pudo crear su servidor por falta de lugar. Sin URL no hace nada. Un fallo nunca afecta al pago ni al pedido:
  * solo se registra, sin la URL (es secreta) y sin reintentos.
  */
 final class AvisoVentaDiscord
@@ -37,6 +37,26 @@ final class AvisoVentaDiscord
             '> '.str_replace("\n", "\n> ", mb_substr(trim($mensaje), 0, 1500)),
         ]);
         $this->enviar($texto, 'No se pudo enviar el aviso de presupuesto a Discord', ['cliente' => $cliente->id]);
+    }
+
+    /**
+     * Un cliente con suscripción paga no pudo crear (o clonar) su servidor: Node respondió sin_capacidad. Va al mismo canal,
+     * con plan, cuenta y suscripción (sin email). Devuelve false si no hay webhook configurado (nadie se entera).
+     */
+    public function sinCapacidad(Cliente $cliente, string $plan, int $suscripcionId, string $accion): bool
+    {
+        if (trim((string) config('services.discord.ventas_webhook')) === '') {
+            return false;
+        }
+        $texto = implode("\n", [
+            '⚠️ **Sin lugar para desplegar** · '.$plan,
+            '**Cuenta:** PS-'.str_pad((string) $cliente->id, 6, '0', STR_PAD_LEFT).' · @'.($cliente->username ?: '—'),
+            '**Suscripción:** #'.$suscripcionId.' (paga) · intentó '.$accion.' un servidor y el nodo respondió sin capacidad',
+            'Hay que liberar lugar o sumar un nodo y avisarle al cliente.',
+        ]);
+        $this->enviar($texto, 'No se pudo enviar el aviso de falta de capacidad a Discord', ['cliente' => $cliente->id]);
+
+        return true;
     }
 
     private function enviar(string $contenido, string $errorLog, array $contexto): void
