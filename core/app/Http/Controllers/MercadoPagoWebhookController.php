@@ -21,6 +21,8 @@ use Illuminate\Support\Facades\Log;
  *    live_mode=true si la cuenta vendedora es de prueba (users/me): así reporta MP los pagos de usuarios de prueba.
  * 4) Activa solo con status approved, external_reference conocido y monto exacto en ARS.
  * Cada notificación válida queda en la auditoría; el plan se activa una sola vez aunque MP reintente.
+ * Excepciones a la firma: merchant_order responde 200 sin hacer nada; el IPN viejo de pago (?topic=payment&id=X)
+ * no trae firma, así que de él solo se toma el id y todo lo demás sale de la API de MP (pasos 2 a 4).
  */
 final class MercadoPagoWebhookController extends Controller
 {
@@ -31,16 +33,37 @@ final class MercadoPagoWebhookController extends Controller
 
     public function handle(Request $request, ActivadorPagos $activador, AuditLogService $auditoria): JsonResponse
     {
-        $dataId = (string) ($request->input('data.id') ?? $request->query('data_id') ?? '');
-        if (! $this->firmaValida($request, $dataId)) {
-            Log::warning('MP: notificación con firma inválida', ['ip' => $request->ip()]);
+        $topic = (string) ($request->query('topic') ?? '');
+        $tipo = (string) ($request->input('type') ?? $request->query('type') ?? $topic);
 
-            return response()->json(['error' => 'Firma inválida.'], 401);
+        // Avisos de orden (merchant_order): no se usan para nada. Se responde 200 para que MP no reintente,
+        // sin consultar a MP, sin tocar la base y sin auditoría: un aviso falso de este tipo no puede activar nada.
+        if ($tipo === 'merchant_order') {
+            return response()->json(['status' => 'ignorado']);
         }
 
-        $tipo = (string) ($request->input('type') ?? $request->query('type') ?? $request->query('topic') ?? '');
+        // Aviso IPN viejo (?topic=payment&id=X), que MP manda sin firma. Del aviso solo se usa el id:
+        // el pago se consulta a la API de MP y se valida igual que el flujo firmado (modo, referencia, estado y monto).
+        $ipnId = (string) ($request->query('id') ?? '');
+        $esIpnPago = $topic === 'payment' && ctype_digit($ipnId)
+            && $request->input('data.id') === null && $request->query('data_id') === null;
+
+        if ($esIpnPago) {
+            $dataId = $ipnId;
+            $tipo = 'payment';
+            $origen = 'ipn';
+        } else {
+            $dataId = (string) ($request->input('data.id') ?? $request->query('data_id') ?? '');
+            if (! $this->firmaValida($request, $dataId)) {
+                Log::warning('MP: notificación con firma inválida', ['ip' => $request->ip()]);
+
+                return response()->json(['error' => 'Firma inválida.'], 401);
+            }
+            $origen = 'firmado';
+        }
+
         $registrar = fn (string $resultado, array $extra = []) => $auditoria->record(
-            'mercadopago.notificacion', 'webhook', $dataId, null, ['tipo' => $tipo, 'resultado' => $resultado, ...$extra],
+            'mercadopago.notificacion', 'webhook', $dataId, null, ['tipo' => $tipo, 'origen' => $origen, 'resultado' => $resultado, ...$extra],
         );
 
         if ($tipo !== 'payment' || ! ctype_digit($dataId)) {
