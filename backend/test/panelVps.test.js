@@ -8,7 +8,7 @@ const os = require('os');
 const path = require('path');
 const { crearRegistro, SoloLectura } = require('../lib/registro');
 const { reservarServidor } = require('../lib/reserva');
-const { borrarServidor } = require('../lib/borrado');
+const { borrarServidor, datosAuditoriaBorrado } = require('../lib/borrado');
 const { hostsDesdeEntorno, redDe, ordenarPorLibre } = require('../lib/hosts');
 const { limitesDePlan } = require('../lib/limites');
 const { getServerEnv } = require('../lib/despliegue');
@@ -119,6 +119,24 @@ test('borrado: relee adentro del candado (si ya no existe, 404) y en modo lectur
     let quitados = 0;
     await assert.rejects(borrarServidor({ registro: lectura, serverId: 'srv-1', enDeploy: () => false, quitarRecursos: async () => { quitados++; } }), SoloLectura);
     assert.equal(quitados, 0);
+});
+
+test('auditoría del borrado: separa quién borró del dueño y marca si fue staff', () => {
+    const s = srv('srv-1', { host: 'vps-1', port: 25566, suscripcion_id: 12 });
+    assert.deepEqual(datosAuditoriaBorrado({ actorUid: 'uid-a', duenoUid: 'uid-a', srv: s }),
+        { dueno_uid: 'uid-a', por_staff: false, suscripcion_id: 12, host: 'vps-1', port: 25566 });
+    assert.equal(datosAuditoriaBorrado({ actorUid: 'uid-admin', duenoUid: 'uid-a', srv: s }).por_staff, true);
+    assert.deepEqual(datosAuditoriaBorrado({ actorUid: 'uid-a', duenoUid: 'uid-a', srv: undefined }),
+        { dueno_uid: 'uid-a', por_staff: false, suscripcion_id: null, host: null, port: null });
+});
+
+test('auditoría del borrado: server.js la registra solo después de borrar, con req.uid como actor', () => {
+    const codigo = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+    const ruta = codigo.slice(codigo.indexOf("app.post('/api/project/delete'"), codigo.indexOf("app.post('/api/project/clone'"));
+    const llamada = "registrarAuditoria('server.deleted', req.uid, serverId, datosAuditoriaBorrado({ actorUid: req.uid, duenoUid: uid, srv: req.servidor.srv }))";
+    assert.equal(ruta.split("registrarAuditoria('server.deleted'").length - 1, 1);
+    assert.ok(ruta.includes(llamada));
+    assert.ok(ruta.indexOf('if (r) return') < ruta.indexOf(llamada), 'la auditoría va después de descartar errores');
 });
 
 // --- Puerto por (host, port) ---

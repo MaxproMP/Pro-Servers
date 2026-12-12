@@ -18,7 +18,7 @@ const capacidad = require('./lib/capacidad');
 const { crearManejadorBot, crearListadorBot } = require('./lib/botservidor');
 const { crearRegistro, SoloLectura } = require('./lib/registro');
 const { reservarServidor } = require('./lib/reserva');
-const { borrarServidor } = require('./lib/borrado');
+const { borrarServidor, datosAuditoriaBorrado } = require('./lib/borrado');
 const hosts = require('./lib/hosts');
 const limitesLib = require('./lib/limites');
 const { crearLimpiador, opcionesDesdeEntorno: opcionesLimpiador } = require('./lib/limpiador');
@@ -906,6 +906,7 @@ app.post('/api/project/delete', exigirPropiedad, soloDueno, async (req, res) => 
     }
     if (r) return res.status(r.status).json({ success: false, ...(r.codigo ? { codigo: r.codigo } : {}), message: r.message });
 
+    void registrarAuditoria('server.deleted', req.uid, serverId, datosAuditoriaBorrado({ actorUid: req.uid, duenoUid: uid, srv: req.servidor.srv }));
     console.log(`[DELETE] ✅ Servidor ${serverId} eliminado para ${uid}`);
     res.json({ success: true, message: 'Servidor eliminado.' });
 });
