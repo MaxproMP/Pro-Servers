@@ -19,6 +19,7 @@ const { crearManejadorBot, crearListadorBot } = require('./lib/botservidor');
 const { crearRegistro, SoloLectura } = require('./lib/registro');
 const { reservarServidor } = require('./lib/reserva');
 const { borrarServidor, datosAuditoriaBorrado } = require('./lib/borrado');
+const auditoriaServidor = require('./lib/auditoriaServidor');
 const hosts = require('./lib/hosts');
 const limitesLib = require('./lib/limites');
 const { crearLimpiador, opcionesDesdeEntorno: opcionesLimpiador } = require('./lib/limpiador');
@@ -719,6 +720,7 @@ async function crearServidor(req, res) {
     const serverRecord = reserva.record;
     const serverId = serverRecord.id;
     const port = serverRecord.port;
+    if (req.clonDe) void registrarAuditoria('server.cloned', uid, serverId, auditoriaServidor.datosClon(req, req.clonDe, serverId));
     const host = reserva.host;
     const conPlayit = serverRecord.red === 'playit';
 
@@ -914,6 +916,7 @@ app.post('/api/project/delete', exigirPropiedad, soloDueno, async (req, res) => 
 // --- Clonar servidor ---
 app.post('/api/project/clone', exigirPropiedad, soloDueno, async (req, res) => {
     const original = req.servidor.srv;
+    req.clonDe = original.id; // para server.cloned (crearServidor lo registra cuando el nuevo queda reservado)
     req.body = {
         projectName: `${original.name || 'Servidor'} (Clon)`.slice(0, 32).replace(/[^\p{L}\p{N} _.-]/gu, ''),
         motd: original.motd,
@@ -1016,9 +1019,13 @@ app.post('/api/server/start', async (req, res) => {
         return res.status(423).json({ error: 'Tu cuenta está en Zona de Hielo. Contacta a soporte.' });
     }
 
+    const auditar = (ok, e) => void registrarAuditoria('server.power.start', req.uid, serverId, auditoriaServidor.datosEnergia(req, ok, e));
     try {
-        res.json({ success: true, ...(await iniciarServidor(serverId)) });
+        const r = await iniciarServidor(serverId);
+        auditar(true);
+        res.json({ success: true, ...r });
     } catch (e) {
+        auditar(false, e);
         if (e.statusCode === 409) return res.status(409).json({ error: 'server_failed', message: e.message });
         if (e.statusCode === 404) {
             return res.status(404).json({ error: 'container_not_found', message: 'El contenedor del servidor no existe.' });
@@ -1032,9 +1039,13 @@ app.post('/api/server/stop', async (req, res) => {
     const { serverId } = req.body;
     if (!serverId) return res.status(400).json({ error: 'Falta serverId' });
 
+    const auditar = (ok, e) => void registrarAuditoria('server.power.stop', req.uid, serverId, auditoriaServidor.datosEnergia(req, ok, e));
     try {
-        res.json({ success: true, ...(await detenerServidor(serverId)) });
+        const r = await detenerServidor(serverId);
+        auditar(true);
+        res.json({ success: true, ...r });
     } catch (e) {
+        auditar(false, e);
         res.status(500).json({ error: 'Error al detener: ' + e.message });
     }
 });
@@ -1044,9 +1055,13 @@ app.post('/api/server/restart', async (req, res) => {
     const { serverId } = req.body;
     if (!serverId) return res.status(400).json({ error: 'Falta serverId' });
 
+    const auditar = (ok, e) => void registrarAuditoria('server.power.restart', req.uid, serverId, auditoriaServidor.datosEnergia(req, ok, e));
     try {
-        res.json({ success: true, ...(await reiniciarServidor(serverId)) });
+        const r = await reiniciarServidor(serverId);
+        auditar(true);
+        res.json({ success: true, ...r });
     } catch (e) {
+        auditar(false, e);
         res.status(500).json({ error: 'Error al reiniciar: ' + e.message });
     }
 });
@@ -1071,10 +1086,13 @@ app.post('/api/server/command', async (req, res) => {
     const command = typeof req.body.command === 'string' ? req.body.command.trim() : '';
     if (!command || command.length > 300 || /[\r\n]/.test(command)) return res.status(422).json({ error: 'Comando inválido (una línea, hasta 300 caracteres).' });
     const bedrock = req.servidor.srv.edition === 'bedrock';
+    const auditar = (ok) => void registrarAuditoria('server.console.command', req.uid, req.serverId, auditoriaServidor.datosComando(req, command, ok));
     try {
         const salida = await ejecutar(docker.getContainer(`mc-${req.serverId}`), bedrock ? ['send-command', command] : ['rcon-cli', command]);
+        auditar(true);
         res.json({ success: true, output: salida.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').trim() });
     } catch (e) {
+        auditar(false);
         if (e.statusCode === 409) return res.status(409).json({ error: 'El servidor está detenido. Inicialo para usar la consola.' });
         res.status(500).json({ error: e.message });
     }
