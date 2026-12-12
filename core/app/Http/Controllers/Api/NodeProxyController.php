@@ -9,10 +9,12 @@ use App\Models\Cliente;
 use App\Models\PermisosServidor;
 use App\Models\Suscripcion;
 use App\Services\AccesoServidor;
+use App\Services\AvisoVentaDiscord;
 use App\Services\NodeClient;
 use App\Support\Catalogo;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -101,7 +103,49 @@ class NodeProxyController extends Controller
             $data['cuenta'] = ['cliente_id' => (int) $user->id, 'suscripcion_id' => $suscripcionId === null ? null : (int) $suscripcionId];
         }
 
-        return $this->reenviar($request, $user, $ruta, $data, $esStaff, (string) $planNombre);
+        $salida = $this->reenviar($request, $user, $ruta, $data, $esStaff, (string) $planNombre);
+
+        return in_array($ruta, self::RUTAS_DEPLOY, true) ? $this->siNoHayLugar($user, $ruta, $salida) : $salida;
+    }
+
+    /** Horas entre dos avisos a Discord por la misma suscripción sin lugar (los reintentos del cliente no llenan el canal). */
+    private const HORAS_ENTRE_AVISOS = 6;
+
+    /**
+     * Node no tiene lugar para el servidor (503 sin_capacidad): el cliente ve un mensaje amable en vez del error técnico y, si
+     * su suscripción es paga (no prueba, con un pago del plan completado), se avisa al canal de ventas de Discord. Cualquier
+     * otra respuesta pasa igual.
+     */
+    private function siNoHayLugar(Cliente $user, string $ruta, $salida)
+    {
+        if ($salida->getStatusCode() !== 503) {
+            return $salida;
+        }
+        $cuerpo = json_decode((string) $salida->getContent(), true);
+        if (! is_array($cuerpo) || ($cuerpo['codigo'] ?? null) !== 'sin_capacidad') {
+            return $salida;
+        }
+
+        $sus = $user->suscripcionActiva()->with('plan')->first();
+        $paga = $sus !== null && ! $sus->enPrueba()
+            && $sus->pagos()->where('estado', 'completado')->where(fn ($q) => $q->whereNull('concepto')->orWhere('concepto', 'plan'))->exists();
+
+        $avisado = false;
+        if ($paga) {
+            $clave = 'aviso-sin-capacidad:'.$sus->id;
+            if (Cache::has($clave)) {
+                $avisado = true; // ya se avisó hace poco
+            } elseif (app(AvisoVentaDiscord::class)->sinCapacidad($user, (string) (Catalogo::plan((string) $sus->plan?->nombre)['titulo'] ?? $sus->plan?->nombre ?? '—'), (int) $sus->id, $ruta === 'api/project/clone' ? 'clonar' : 'crear')) {
+                Cache::put($clave, true, now()->addHours(self::HORAS_ENTRE_AVISOS));
+                $avisado = true;
+            }
+        }
+
+        $mensaje = $avisado
+            ? 'Tu plan está activo, pero en este momento no tenemos lugar para crear tu servidor. Ya le avisamos al equipo y te vamos a contactar a la brevedad.'
+            : 'En este momento no tenemos lugar para crear tu servidor. Probá de nuevo en un rato o escribinos desde Soporte.';
+
+        return response()->json(['success' => false, 'codigo' => 'sin_capacidad', 'message' => $mensaje, 'equipo_avisado' => $avisado], 503);
     }
 
     /**

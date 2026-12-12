@@ -51,7 +51,7 @@ return [
         'precio_mensual' => 80.00, 'estado' => 'publicado', 'consultas_ia' => 4000,
         'funciones' => ['archivos' => true, 'compartir' => true, 'prueba' => false],
     ],
-    // Precio cargado (99,99) pero sin publicar: solo_cotizar hasta que se confirme. Jugadores: a definir.
+    // Publicado y a la venta a 99,99. Jugadores: a definir.
     'netherite' => [
         'titulo' => 'Netherite', 'memoria_mb' => 98304, 'cpu_cores' => 18, 'almacenamiento_gb' => 150, 'max_jugadores' => null,
         'precio_mensual' => 99.99, 'estado' => 'publicado', 'consultas_ia' => 15000,
