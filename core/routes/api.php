@@ -119,6 +119,7 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
     Route::get('/checkout/pasarelas', [CheckoutController::class, 'pasarelas']);
     Route::post('/checkout/asistido', [CheckoutController::class, 'asistido'])->middleware('throttle:sensible');
     Route::get('/checkout/cotizacion', [CheckoutController::class, 'cotizacion']);
+    Route::get('/checkout/precios-cuenta', [CheckoutController::class, 'preciosCuenta']);
     Route::get('/checkout/transferencia/{referencia}', [CheckoutController::class, 'verTransferencia'])->where('referencia', 'TR-[A-Z0-9]{6}');
     Route::post('/checkout/creditos', [CheckoutController::class, 'comprarCreditos'])->middleware('throttle:sensible'); // antes de {pasarela}
     Route::post('/checkout/{pasarela}', [CheckoutController::class, 'crearPago'])->middleware('throttle:sensible');

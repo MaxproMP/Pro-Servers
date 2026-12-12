@@ -88,6 +88,19 @@ class CheckoutController extends Controller
         return $plan ?? response()->json(['success' => false, 'error' => 'Ese plan no está disponible.'], 422);
     }
 
+    private static function clienteId(Request $request): ?int
+    {
+        $id = $request->user()?->id;
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** Precios especiales de la cuenta logueada (config/precios_cuenta.php); vacío para el resto. */
+    public function preciosCuenta(Request $request): JsonResponse
+    {
+        return response()->json(['success' => true, 'precios' => (object) Cobro::preciosCuenta(self::clienteId($request))]);
+    }
+
     /** Total del plan y ciclo en USD y en ARS, calculado acá con la misma función que usa el cobro. */
     public function cotizacion(Request $request): JsonResponse
     {
@@ -99,7 +112,7 @@ class CheckoutController extends Controller
         if ($plan instanceof JsonResponse) {
             return $plan;
         }
-        $usd = Cobro::montoUsd($plan, (int) $data['ciclo_meses']);
+        $usd = Cobro::montoUsd($plan, (int) $data['ciclo_meses'], self::clienteId($request));
 
         return response()->json([
             'success' => true,
@@ -147,7 +160,7 @@ class CheckoutController extends Controller
         }
 
         $ciclo = (int) $data['ciclo_meses'];
-        $monto = Cobro::montoUsd($plan, $ciclo);
+        $monto = Cobro::montoUsd($plan, $ciclo, self::clienteId($request));
         $montoArs = (float) Cobro::montoArs($monto); // pasarelasActivas() ya exige la tasa
         // Lo que se cobra tiene que ser exactamente lo que el cliente vio: si cambió (tasa o precio), no se crea nada.
         if (! Cobro::mismoMonto($montoArs, (float) $data['monto_ars'])) {
@@ -402,7 +415,7 @@ class CheckoutController extends Controller
             return $plan;
         }
         $ciclo = (int) $data['ciclo_meses'];
-        $monto = Cobro::montoUsd($plan, $ciclo);
+        $monto = Cobro::montoUsd($plan, $ciclo, self::clienteId($request));
 
         // Un pedido pendiente por cliente, plan, ciclo y medio: reintentar no duplica cobros.
         $pago = Pago::where('pasarela_pago', $data['medio'])->where('estado', 'pendiente')->where('transaccion_id', 'like', 'ASI-%')

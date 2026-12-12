@@ -498,16 +498,20 @@ feather.replace();
 await auth.authStateReady();
 if (!auth.currentUser) { location.replace('/index.html'); } else if (q.has('creditos')) { await modoCreditos(); } else {
   try {
-    const [cat, pas, ping] = await Promise.all([
+    const [cat, pas, ping, pc] = await Promise.all([
       fetch('/api/plans', { headers: { Accept: 'application/json' } }).then(r => r.json()),
       api('/api/checkout/pasarelas'),
       fetch('/ping').then(r => r.ok ? r.json() : null).catch(() => null),
+      api('/api/checkout/precios-cuenta').catch(() => null),
     ]);
     const p = cat.planes.find(x => x.nombre === q.get('plan'));
     // Plan inexistente o "solo a cotizar": no se compra acá, se pide presupuesto en la página de planes.
     if (!p || p.estado !== 'publicado' || !p.precios) { location.replace('/planes.html'); throw new Error('plan'); }
     S.plan = { nombre: p.nombre, base: Number(p.precio_mensual), precios: p.precios, ram: Number(p.memoria_mb), cpu: Number(p.cpu_cores), disk: Number(p.almacenamiento_gb), players: p.max_jugadores === null ? null : Number(p.max_jugadores), prueba: !!p.prueba,
       consultas: Number(p.consultas_ia) || 0, funciones: p.funciones || {} };
+    // Precio especial de esta cuenta (config/precios_cuenta.php): el total lo vuelve a calcular el servidor en la cotización.
+    const especial = (pc?.precios || {})[p.nombre] || {};
+    for (const [m, v] of Object.entries(especial)) if (Number(v?.usd) > 0) S.plan.precios = { ...S.plan.precios, [m]: Number(v.usd) };
     S.pasarelas = pas.pasarelas || {}; S.estados = pas.estados || {}; S.tasa = pas.tasa_ars;
     if (ping?.ramTopeMb) S.cap = { ram: Number(ping.ramTopeMb), cpu: Number(ping.cpuTope) || Infinity };
     $('title').textContent = `Plan ${NOMBRE(p.nombre)}`;

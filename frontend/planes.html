@@ -461,6 +461,26 @@ async function sendEnterprise(e) {
   $('ent-send').disabled = false;
 }
 
+/* Precio especial de la cuenta logueada (/api/checkout/precios-cuenta, config/precios_cuenta.php): solo lo ve esa cuenta. */
+async function aplicarPreciosCuenta() {
+  await auth.authStateReady();
+  if (!auth.currentUser) return false;
+  const d = await fetch('/api/checkout/precios-cuenta', { headers: { Accept: 'application/json', Authorization: 'Bearer ' + await auth.currentUser.getIdToken() }, cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null).catch(() => null);
+  let cambio = false;
+  for (const [nombre, ciclos] of Object.entries(d?.precios || {})) {
+    const p = PLANS.find(x => x.nombre === nombre);
+    if (!p || p.cotizar) continue;
+    for (const [m, v] of Object.entries(ciclos)) {
+      if (!(Number(v?.usd) > 0)) continue;
+      p.precios = { ...p.precios, [m]: Number(v.usd) };
+      p.precios_ars = { ...(p.precios_ars || {}), [m]: Number(v.ars) > 0 ? Number(v.ars) : null };
+      cambio = true;
+    }
+  }
+  return cambio;
+}
+
 /* Catálogo en vivo: lo que se edita en Panel Admin se refleja acá. */
 async function loadPlans() {
   try {
@@ -480,6 +500,7 @@ async function loadPlans() {
       disk: n(p.almacenamiento_gb), players: n(p.max_jugadores), consultas: n(p.consultas_ia), funciones: p.funciones || {}, prueba: !!p.prueba,
     }));
     render();
+    if (await aplicarPreciosCuenta()) render();
     return true;
   } catch {
     if (!PLANS.length) $('bento').innerHTML = '<div class="state"><i data-feather="wifi-off"></i>No pudimos cargar el catálogo de planes.<button type="button" class="chip" id="retry">Reintentar</button></div>';
