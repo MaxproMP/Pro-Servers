@@ -22,4 +22,18 @@ function borrarServidor({ registro, serverId, enDeploy, quitarRecursos }) {
     });
 }
 
-module.exports = { borrarServidor };
+/**
+ * Datos del evento de auditoría 'server.deleted'. actor_id = quién borró (req.uid); dueno_uid = el dueño del servidor.
+ * Si no coinciden lo borró staff (ceo/admin): los miembros invitados no pueden borrar (soloDueno).
+ */
+function datosAuditoriaBorrado({ actorUid, duenoUid, srv }) {
+    return {
+        dueno_uid: duenoUid ?? null,
+        por_staff: Boolean(actorUid && duenoUid && actorUid !== duenoUid),
+        suscripcion_id: srv?.suscripcion_id ?? null,
+        host: srv?.host ?? null,
+        port: srv?.port ?? null,
+    };
+}
+
+module.exports = { borrarServidor, datosAuditoriaBorrado };
