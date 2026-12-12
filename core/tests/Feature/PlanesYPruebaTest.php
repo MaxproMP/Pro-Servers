@@ -30,7 +30,7 @@ beforeEach(function () {
 it('el catálogo público expone la escala v2 con jugadores máximos', function () {
     $planes = collect($this->getJson('/api/plans')->assertOk()->json('planes'))->keyBy('nombre');
 
-    expect((float) $planes['redstone']['precio_mensual'])->toBe(12.99)
+    expect((float) $planes['redstone']['precio_mensual'])->toBe(13.99)
         ->and((int) $planes['redstone']['memoria_mb'])->toBe(7168) // 7 GB de contenedor, heap de 6 GB
         ->and((int) $planes['redstone']['max_jugadores'])->toBe(4)
         ->and($planes['netherite']['max_jugadores'])->toBeNull() // a definir
