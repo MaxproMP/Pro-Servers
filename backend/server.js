@@ -7,7 +7,7 @@ const os = require('os');
 const path = require('path');
 const dns = require('dns').promises;
 const net = require('net');
-const { secretoValido, puedeOperar, accesoArchivos, crearLimitador, vistaCompartida, servidoresPropios } = require('./lib/acceso');
+const { secretoValido, ordenDelCerebro, puedeOperar, accesoArchivos, crearLimitador, vistaCompartida, servidoresPropios } = require('./lib/acceso');
 const permisos = require('./lib/permisos');
 const { crearAutorizacion } = require('./lib/autorizacion');
 const ajustes = require('./lib/ajustes');
@@ -130,8 +130,9 @@ function responderSoloLectura(res, e) {
 
 // === MIDDLEWARE DE SEGURIDAD (Para rutas internas Laravel→Node) ===
 const verificarCerebro = (req, res, next) => {
-    if (!secretoValido(req.headers['x-daemon-secret'], process.env.NODE_SECRET_KEY)) {
-        console.warn('⚠️ Intento de acceso no autorizado al Demonio.');
+    // Sin token de usuario: Laravel nunca lo manda a estas rutas (ver ordenDelCerebro en lib/acceso.js).
+    if (!ordenDelCerebro(req.headers, process.env.NODE_SECRET_KEY)) {
+        console.warn('⚠️ Intento de acceso no autorizado al Demonio.', { ruta: req.path, conBearer: Boolean(req.headers.authorization) });
         return res.status(403).json({ error: 'Acceso denegado. Solo Laravel puede dar órdenes.' });
     }
     next();

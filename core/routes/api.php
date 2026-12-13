@@ -129,8 +129,9 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
     Route::get('/admin/refunds', [RefundController::class, 'historial']);
 
     // === DELEGACIÓN A NODE.JS (Validado por Laravel) ===
+    // Comodines sin puntos ni caracteres raros: una ruta con ".." (o %2e%2e) llegaría a Node normalizada a /api/admin o /daemon.
     Route::post('/project/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', 'create|clone')->middleware('throttle:deploy');
-    Route::any('/project/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', '.*');
+    Route::any('/project/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', '[A-Za-z0-9_/-]+');
     // Acceso compartido: antes del comodín para que el invitado lo resuelva Laravel y no el navegador.
     // Acceso compartido (SQL Server): el dueño invita, cambia permisos y quita; un invitado ve su acceso y puede salir.
     Route::get('/server/members', [\App\Http\Controllers\Api\AccesoCompartidoController::class, 'listar']);
@@ -144,8 +145,8 @@ Route::middleware(['throttle:ip', 'firebase.auth'])->group(function () {
     Route::get('/mineai/saldo', [\App\Http\Controllers\Api\MineAiController::class, 'saldo']);
     // Zona de Hielo: ZIP de los archivos en streaming (solo el dueño; antes del proxy genérico, que arma la respuesta en memoria).
     Route::get('/server/descarga', [\App\Http\Controllers\Api\ZonaHieloController::class, 'descargar'])->middleware('throttle:5,1');
-    Route::any('/server/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', '.*');
-    Route::any('/curseforge/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', '.*');
+    Route::any('/server/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', '[A-Za-z0-9_/-]+');
+    Route::any('/curseforge/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', '[A-Za-z0-9_/-]+');
     Route::get('/modrinth/{path}', [NodeProxyController::class, 'proxyToNode'])->where('path', 'search|versions');
 
     // Gestor de archivos (plan Oro+): Laravel exige el plan y Node valida propiedad, plan y la jaula de rutas.

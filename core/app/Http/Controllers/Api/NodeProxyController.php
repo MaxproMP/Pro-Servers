@@ -66,6 +66,11 @@ class NodeProxyController extends Controller
         }
 
         $ruta = $request->path();
+        // Segunda barrera: el cliente HTTP colapsa "../" al reenviar, así que una ruta con ".." o con caracteres codificados
+        // ("%2e", "%2f") podría salir del prefijo pedido hacia /api/admin, /api/internal o /daemon de Node. Nunca se reenvía.
+        if (str_contains($ruta, '..') || str_contains($ruta, '%') || str_contains(rawurldecode($ruta), '..')) {
+            return response()->json(['error' => 'Ruta inválida.'], 400);
+        }
         $esStaff = in_array($user->role, ['ceo', 'admin', 'soporte'], true);
         $planNombre = $user->suscripcionActiva()->with('plan')->first()?->plan?->nombre;
 

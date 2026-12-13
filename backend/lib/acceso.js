@@ -13,6 +13,17 @@ function secretoValido(recibido, esperado) {
     return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+/**
+ * Orden de Laravel a una ruta de administración (/api/admin, /api/internal, /daemon): secret válido y SIN token de usuario.
+ * Laravel llama a estas rutas sin Authorization; el proxy de usuarios siempre manda el Bearer de Firebase. Si una petición de
+ * usuario llegara acá (p. ej. por una ruta con "..") trae ese Bearer y se rechaza aunque el secret sea correcto.
+ */
+function ordenDelCerebro(headers, esperado) {
+    const auth = headers && headers.authorization;
+    if (typeof auth === 'string' && /^\s*bearer\b/i.test(auth)) return false;
+    return secretoValido(headers && headers['x-daemon-secret'], esperado);
+}
+
 /** El dueño del servidor, o un ceo/admin, puede operarlo. */
 function puedeOperar(duenoUid, uid, rol) {
     return Boolean(duenoUid) && (duenoUid === uid || ROLES_DUENO.includes(rol));
@@ -53,4 +64,4 @@ function servidoresPropios(db, uid) {
 }
 
 module.exports = {
-    servidoresPropios, vistaCompartida, secretoValido, puedeOperar, accesoArchivos, crearLimitador, ROLES_STAFF };
+    servidoresPropios, vistaCompartida, secretoValido, ordenDelCerebro, puedeOperar, accesoArchivos, crearLimitador, ROLES_STAFF };

@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { secretoValido, puedeOperar, accesoArchivos, crearLimitador } = require('../lib/acceso');
+const { secretoValido, ordenDelCerebro, puedeOperar, accesoArchivos, crearLimitador } = require('../lib/acceso');
 
 test('el secret de Laravel se compara completo y falla cerrado', () => {
     assert.equal(secretoValido('abc123', 'abc123'), true);
@@ -44,4 +44,16 @@ test('servidoresPropios cuenta solo los servidores de los que la cuenta es dueñ
     assert.equal(servidoresPropios(db, ''), 0);
     assert.equal(servidoresPropios(db, '__proto__'), 0); // un uid raro no lee propiedades heredadas
     assert.equal(servidoresPropios(null, 'dueno'), 0);
+});
+
+test('rutas de administración: secret válido y sin token de usuario', () => {
+    const ok = { 'x-daemon-secret': 'abc123' };
+    assert.equal(ordenDelCerebro(ok, 'abc123'), true);                                           // Laravel (NodeClient)
+    assert.equal(ordenDelCerebro({ ...ok, authorization: 'Bearer tok-usuario' }, 'abc123'), false); // proxy de usuarios
+    assert.equal(ordenDelCerebro({ ...ok, authorization: 'bearer x' }, 'abc123'), false);
+    assert.equal(ordenDelCerebro({ ...ok, authorization: '  BEARER x' }, 'abc123'), false);
+    assert.equal(ordenDelCerebro({ 'x-daemon-secret': 'otro' }, 'abc123'), false);
+    assert.equal(ordenDelCerebro({}, 'abc123'), false);
+    assert.equal(ordenDelCerebro(ok, ''), false);                                                 // sin secret configurado
+    assert.equal(ordenDelCerebro(undefined, 'abc123'), false);
 });
