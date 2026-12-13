@@ -53,9 +53,12 @@ final class MercadoPagoWebhookController extends Controller
             $tipo = 'payment';
             $origen = 'ipn';
         } else {
-            $dataId = (string) ($request->input('data.id') ?? $request->query('data_id') ?? '');
+            // Como pide MP: el id sale primero de data.id de la URL (PHP lo recibe como data_id) y, si no está, del cuerpo.
+            $idUrl = (string) ($request->query('data_id') ?? '');
+            $dataId = $idUrl !== '' ? $idUrl : (string) ($request->input('data.id') ?? '');
+            $idDesde = $idUrl !== '' ? 'url' : ($dataId !== '' ? 'cuerpo' : 'ninguno');
             if (! $this->firmaValida($request, $dataId)) {
-                Log::warning('MP: notificación con firma inválida', ['ip' => $request->ip()]);
+                Log::warning('MP: notificación con firma inválida', ['ip' => $request->ip(), ...$this->diagnosticoFirma($request, $dataId, $idDesde)]);
 
                 return response()->json(['error' => 'Firma inválida.'], 401);
             }
@@ -137,17 +140,61 @@ final class MercadoPagoWebhookController extends Controller
         if ($secret === '' || $dataId === '') {
             return false;
         }
+        [$ts, $v1] = $this->leerFirma($request);
+        if ($v1 === '') {
+            return false;
+        }
+
+        return $this->coincide($this->manifiesto($dataId, (string) $request->header('x-request-id', ''), $ts), $v1, $secret);
+    }
+
+    /** ts y v1 del encabezado x-signature ("ts=...,v1=..."); vacíos si faltan. */
+    private function leerFirma(Request $request): array
+    {
         $partes = [];
         foreach (explode(',', (string) $request->header('x-signature')) as $kv) {
             [$k, $v] = array_pad(explode('=', trim($kv), 2), 2, '');
             $partes[$k] = $v;
         }
-        if (empty($partes['ts']) || empty($partes['v1'])) {
-            return false;
-        }
-        $id = ctype_alnum($dataId) ? strtolower($dataId) : $dataId;
-        $manifiesto = "id:{$id};request-id:".$request->header('x-request-id').";ts:{$partes['ts']};";
 
-        return hash_equals(hash_hmac('sha256', $manifiesto, $secret), $partes['v1']);
+        return [(string) ($partes['ts'] ?? ''), (string) ($partes['v1'] ?? '')];
+    }
+
+    /** Texto firmado según MP: id, request-id y ts, cada parte solo si tiene valor. */
+    private function manifiesto(string $dataId, string $requestId, string $ts): string
+    {
+        $id = ctype_alnum($dataId) ? strtolower($dataId) : $dataId;
+
+        return ($id !== '' ? "id:{$id};" : '')
+            .($requestId !== '' ? "request-id:{$requestId};" : '')
+            .($ts !== '' ? "ts:{$ts};" : '');
+    }
+
+    private function coincide(string $manifiesto, string $v1, string $secret): bool
+    {
+        return hash_equals(hash_hmac('sha256', $manifiesto, $secret), $v1);
+    }
+
+    /**
+     * TEMPORAL, para diagnosticar firmas rechazadas: solo dice qué llegó y de dónde salió el id.
+     * Nunca registra la clave, la firma ni el request-id.
+     */
+    private function diagnosticoFirma(Request $request, string $dataId, string $idDesde): array
+    {
+        [$ts, $v1] = $this->leerFirma($request);
+        $requestId = (string) $request->header('x-request-id', '');
+        $secret = (string) config('services.mercadopago.webhook_secret');
+        $sinRequestId = null; // null: no aplica (no llegó request-id, o falta id, v1 o clave)
+        if ($requestId !== '' && $v1 !== '' && $dataId !== '' && $secret !== '') {
+            $sinRequestId = $this->coincide($this->manifiesto($dataId, '', $ts), $v1, $secret);
+        }
+
+        return [
+            'ts' => $ts !== '',
+            'v1' => $v1 !== '',
+            'x_request_id' => $requestId !== '',
+            'id_desde' => $idDesde,
+            'coincidiria_sin_request_id' => $sinRequestId,
+        ];
     }
 }

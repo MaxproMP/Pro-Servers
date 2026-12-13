@@ -146,3 +146,56 @@ it('IPN con un id que no es numérico va por la firma y da 401', function () {
 
     sinCambios();
 });
+
+/** Firma un aviso con el texto que se le pase, como lo haría MP. */
+function firmaMp(string $manifiesto, string $ts = '1700000000', string $secret = 'mp-secret'): string
+{
+    return "ts={$ts},v1=".hash_hmac('sha256', $manifiesto, $secret);
+}
+
+it('firma sin x-request-id: el texto firmado omite request-id y el aviso se acepta', function () {
+    mpPago($this->mp, '610', ['external_reference' => $this->pago->transaccion_id, 'transaction_amount' => arsDe('oro', 1)]);
+    $this->postJson('/api/webhooks/mercadopago', ['type' => 'payment', 'data' => ['id' => '610']], ['x-signature' => firmaMp('id:610;ts:1700000000;')])
+        ->assertOk();
+
+    expect($this->pago->fresh()->estado)->toBe('completado')
+        ->and($this->resultados)->toBe([['mercadopago.notificacion', '610', 'firmado', 'activado']]);
+});
+
+it('sin x-request-id ya no vale la firma con "request-id:;" vacío', function () {
+    $this->postJson('/api/webhooks/mercadopago', ['type' => 'payment', 'data' => ['id' => '611']], ['x-signature' => firmaMp('id:611;request-id:;ts:1700000000;')])
+        ->assertStatus(401);
+
+    sinCambios();
+});
+
+it('id distinto en la URL y en el cuerpo: vale el de la URL, para la firma y para el pago', function () {
+    mpPago($this->mp, '620', ['external_reference' => $this->pago->transaccion_id, 'transaction_amount' => arsDe('oro', 1)]);
+    $h = ['x-signature' => firmaMp('id:620;request-id:req-9;ts:1700000000;'), 'x-request-id' => 'req-9'];
+    $this->postJson('/api/webhooks/mercadopago?data.id=620&type=payment', ['type' => 'payment', 'data' => ['id' => '999']], $h)->assertOk();
+
+    expect($this->pago->fresh()->estado)->toBe('completado')
+        ->and($this->resultados)->toBe([['mercadopago.notificacion', '620', 'firmado', 'activado']]);
+});
+
+it('id distinto en la URL y en el cuerpo: firmar con el id del cuerpo da 401', function () {
+    $h = ['x-signature' => firmaMp('id:999;request-id:req-9;ts:1700000000;'), 'x-request-id' => 'req-9'];
+    $this->postJson('/api/webhooks/mercadopago?data.id=620&type=payment', ['type' => 'payment', 'data' => ['id' => '999']], $h)->assertStatus(401);
+
+    sinCambios();
+});
+
+it('el registro de firma inválida dice qué llegó y de dónde salió el id, sin clave ni firma', function () {
+    $logs = [];
+    \Illuminate\Support\Facades\Log::listen(function ($e) use (&$logs) { $logs[] = [$e->message, $e->context]; });
+    $firmaSinReq = firmaMp('id:630;ts:1700000000;');
+    $this->postJson('/api/webhooks/mercadopago?data.id=630', ['type' => 'payment'], ['x-signature' => $firmaSinReq, 'x-request-id' => 'req-x'])->assertStatus(401);
+    $this->postJson('/api/webhooks/mercadopago', ['type' => 'test', 'data' => ['id' => '123456']])->assertStatus(401);
+
+    $ctx = array_values(array_filter($logs, fn ($l) => $l[0] === 'MP: notificación con firma inválida'));
+    expect($ctx)->toHaveCount(2)
+        ->and($ctx[0][1])->toMatchArray(['ts' => true, 'v1' => true, 'x_request_id' => true, 'id_desde' => 'url', 'coincidiria_sin_request_id' => true])
+        ->and($ctx[1][1])->toMatchArray(['ts' => false, 'v1' => false, 'x_request_id' => false, 'id_desde' => 'cuerpo', 'coincidiria_sin_request_id' => null]);
+    $texto = json_encode($ctx);
+    expect($texto)->not->toContain('mp-secret')->not->toContain(explode('v1=', $firmaSinReq)[1])->not->toContain('req-x');
+});
