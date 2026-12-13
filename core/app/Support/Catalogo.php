@@ -23,22 +23,44 @@ final class Catalogo
         return $p + ['nombre' => strtolower($nombre)];
     }
 
-    /** Se puede pagar: publicado y con precio mensual positivo (los demás ciclos salen de ese precio). */
+    /**
+     * Se puede pagar: publicado, con precio mensual positivo y, si trae precios fijos por ciclo, todos válidos
+     * (ciclo de CheckoutController::DESCUENTOS distinto de 1, monto numérico positivo). Uno inválido deja el plan sin vender.
+     */
     public static function comprable(string $nombre): bool
     {
         $p = self::plan($nombre);
+        if ($p === null || $p['estado'] !== 'publicado' || (float) ($p['precio_mensual'] ?? 0) <= 0) {
+            return false;
+        }
+        $fijos = $p['precios'] ?? [];
+        if (! is_array($fijos)) {
+            return false;
+        }
+        foreach ($fijos as $ciclo => $usd) {
+            if ($ciclo === 1 || ! isset(CheckoutController::DESCUENTOS[$ciclo]) || ! is_numeric($usd) || (float) $usd <= 0) {
+                return false;
+            }
+        }
 
-        return $p !== null && $p['estado'] === 'publicado' && (float) ($p['precio_mensual'] ?? 0) > 0;
+        return true;
     }
 
-    /** Total en USD del ciclo: precio mensual x meses con el descuento del ciclo (anual: 20 %). Null si no se vende. */
+    /**
+     * Total en USD del ciclo. Mensual: precio_mensual. Otro ciclo: el precio fijo de 'precios' si el plan lo trae;
+     * si no, precio mensual x meses con el descuento del ciclo (anual: 20 %). Null si no se vende.
+     */
     public static function precio(string $nombre, int $ciclo): ?float
     {
         if (! self::comprable($nombre) || ! isset(CheckoutController::DESCUENTOS[$ciclo])) {
             return null;
         }
+        $p = self::plan($nombre);
+        if ($ciclo !== 1 && isset($p['precios'][$ciclo])) {
+            return round((float) $p['precios'][$ciclo], 2);
+        }
 
-        return round((float) self::plan($nombre)['precio_mensual'] * $ciclo * (1 - CheckoutController::DESCUENTOS[$ciclo] / 100), 2);
+        return round((float) $p['precio_mensual'] * $ciclo * (1 - CheckoutController::DESCUENTOS[$ciclo] / 100), 2);
     }
 
     public const FUNCIONES = ['archivos', 'compartir', 'prueba'];

@@ -163,7 +163,7 @@ it('los planes se leen del catálogo y el Panel Admin no los edita', function ()
     $admin = $this->actingAs(cliente('admin'));
 
     $oro = collect($admin->getJson('/api/admin/plans')->assertOk()->json('planes'))->firstWhere('nombre', 'oro');
-    expect($oro['estado'])->toBe('publicado')->and($oro['precio_catalogo'])->toEqual(43.99)->and($oro['precio_anual'])->toEqual(422.3)->and($oro['consultas_ia'])->toBe(1500);
+    expect($oro['estado'])->toBe('publicado')->and($oro['precio_catalogo'])->toEqual(46.99)->and($oro['precio_anual'])->toEqual(454.99)->and($oro['consultas_ia'])->toBe(1500);
 
     $admin->patchJson("/api/admin/plans/{$plan->id}", ['precio_mensual' => 7.5, 'visible' => false])->assertStatus(409);
     expect((float) $plan->fresh()->precio_mensual)->toBe((float) $plan->precio_mensual)->and((bool) $plan->fresh()->visible)->toBeTrue();

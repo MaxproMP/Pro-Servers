@@ -171,17 +171,21 @@
   "Custom plan.",
   "定制套餐。"
  ],
- "Un pago cada 3 meses · ahorrás 10%.": [
-  "One payment every 3 months · you save 10%.",
-  "每 3 个月付款一次 · 立省 10%。"
+ "Un pago cada 3 meses · el ahorro de cada plan figura en su precio.": [
+  "One payment every 3 months · each plan shows its savings in its price.",
+  "每 3 个月付款一次 · 各方案的节省金额见其价格。"
  ],
- "Un pago cada 6 meses · ahorrás 15%.": [
-  "One payment every 6 months · you save 15%.",
-  "每 6 个月付款一次 · 立省 15%。"
+ "Un pago cada 6 meses · el ahorro de cada plan figura en su precio.": [
+  "One payment every 6 months · each plan shows its savings in its price.",
+  "每 6 个月付款一次 · 各方案的节省金额见其价格。"
  ],
- "Un pago anual · ahorrás 20%.": [
-  "One annual payment · you save 20%.",
-  "每年付款一次 · 立省 20%。"
+ "Un pago anual · el ahorro de cada plan figura en su precio.": [
+  "One annual payment · each plan shows its savings in its price.",
+  "每年付款一次 · 各方案的节省金额见其价格。"
+ ],
+ "Ahorrás {0}%": [
+  "You save {0}%",
+  "立省 {0}%"
  ],
  "No hay planes publicados en este momento.": [
   "There are no published plans right now.",

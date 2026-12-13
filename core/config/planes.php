@@ -9,8 +9,10 @@
  *   solo_cotizar se muestra sin precio, con "Solicitar presupuesto" (mismo flujo que Enterprise); no se puede pagar.
  *   oculto       no se muestra ni se vende (las suscripciones existentes siguen funcionando).
  *
- * Precios en USD. Solo se define precio_mensual: trimestral, semestral y anual salen de CheckoutController::DESCUENTOS
- * (anual = precio_mensual x 12 con 20 % de descuento; redstone 12,99 -> 124,70).
+ * Precios en USD. precio_mensual es el del ciclo de 1 mes. precios (opcional) fija el total de 3, 6 y 12 meses;
+ * el ciclo que no esté ahí sale de CheckoutController::DESCUENTOS (anual = precio_mensual x 12 con 20 % de descuento).
+ * Un precio fijo inválido (ciclo 1 o inexistente, monto <= 0) deja el plan sin vender.
+ * Precios 2026-12: anteriores x 1,077 redondeados al ,99 más cercano (redstone 12,99 -> 13,99).
  *
  * consultas_ia: cupo mensual de consultas a Mine AI (se renueva cada mes desde el inicio de la suscripción).
  * heap_mb:      (opcional) heap de la JVM del servidor. Lo manda NodeProxyController al demonio; sin él, el 80 % de la RAM.
@@ -28,33 +30,33 @@ return [
     'redstone' => [
         // 7 GB de contenedor con heap de 6 GB (heap_mb). Medido en la VPS con Paper sin jugadores: ~1,9 GB en uso, sin OOM.
         'titulo' => 'Redstone', 'memoria_mb' => 7168, 'heap_mb' => 6144, 'cpu_cores' => 2, 'almacenamiento_gb' => 20, 'max_jugadores' => 4,
-        'precio_mensual' => 12.99, 'estado' => 'publicado', 'consultas_ia' => 100,
+        'precio_mensual' => 13.99, 'precios' => [3 => 37.99, 6 => 70.99, 12 => 133.99], 'estado' => 'publicado', 'consultas_ia' => 100,
         'funciones' => ['archivos' => true, 'compartir' => false, 'prueba' => true],
     ],
     'hierro' => [
         'titulo' => 'Hierro', 'memoria_mb' => 12288, 'cpu_cores' => 6, 'almacenamiento_gb' => 40, 'max_jugadores' => 10,
-        'precio_mensual' => 16.49, 'estado' => 'publicado', 'consultas_ia' => 300,
+        'precio_mensual' => 17.99, 'precios' => [3 => 47.99, 6 => 90.99, 12 => 169.99], 'estado' => 'publicado', 'consultas_ia' => 300,
         'funciones' => ['archivos' => true, 'compartir' => true, 'prueba' => false],
     ],
     'cobre' => [
         'titulo' => 'Cobre', 'memoria_mb' => 24576, 'cpu_cores' => 8, 'almacenamiento_gb' => 60, 'max_jugadores' => 20,
-        'precio_mensual' => 26.49, 'estado' => 'publicado', 'consultas_ia' => 600,
+        'precio_mensual' => 28.99, 'precios' => [3 => 76.99, 6 => 145.99, 12 => 273.99], 'estado' => 'publicado', 'consultas_ia' => 600,
         'funciones' => ['archivos' => true, 'compartir' => true, 'prueba' => false],
     ],
     'oro' => [
         'titulo' => 'Oro', 'memoria_mb' => 49152, 'cpu_cores' => 12, 'almacenamiento_gb' => 80, 'max_jugadores' => 50,
-        'precio_mensual' => 43.99, 'estado' => 'publicado', 'consultas_ia' => 1500,
+        'precio_mensual' => 46.99, 'precios' => [3 => 127.99, 6 => 241.99, 12 => 454.99], 'estado' => 'publicado', 'consultas_ia' => 1500,
         'funciones' => ['archivos' => true, 'compartir' => true, 'prueba' => false],
     ],
     'diamante' => [
         'titulo' => 'Diamante', 'memoria_mb' => 65536, 'cpu_cores' => 16, 'almacenamiento_gb' => 120, 'max_jugadores' => 100,
-        'precio_mensual' => 80.00, 'estado' => 'publicado', 'consultas_ia' => 4000,
+        'precio_mensual' => 85.99, 'precios' => [3 => 232.99, 6 => 438.99, 12 => 826.99], 'estado' => 'publicado', 'consultas_ia' => 4000,
         'funciones' => ['archivos' => true, 'compartir' => true, 'prueba' => false],
     ],
     // Publicado y a la venta a 99,99. Jugadores: a definir.
     'netherite' => [
         'titulo' => 'Netherite', 'memoria_mb' => 98304, 'cpu_cores' => 18, 'almacenamiento_gb' => 150, 'max_jugadores' => null,
-        'precio_mensual' => 99.99, 'estado' => 'publicado', 'consultas_ia' => 15000,
+        'precio_mensual' => 107.99, 'precios' => [3 => 290.99, 6 => 548.99, 12 => 1033.99], 'estado' => 'publicado', 'consultas_ia' => 15000,
         'funciones' => ['archivos' => true, 'compartir' => true, 'prueba' => false],
     ],
     'ghost-warrior' => [

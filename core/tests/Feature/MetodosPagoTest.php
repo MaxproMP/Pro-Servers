@@ -14,7 +14,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     // Estos tests prueban la mecánica de cobro, no el catálogo: el precio de Oro queda fijo en 40 USD (40.000 ARS con tasa 1000).
-    config(['planes.oro.precio_mensual' => 40.00]);
+    config(['planes.oro.precio_mensual' => 40.00, 'planes.oro.precios' => []]); // ciclos con el descuento estándar
     $this->eventos = [];
     $this->mock(AuditLogService::class)->shouldReceive('record')->andReturnUsing(function (string $evento) {
         $this->eventos[] = $evento;

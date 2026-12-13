@@ -87,6 +87,7 @@ h1 em{font-style:normal;background:linear-gradient(90deg,#34d399,#a78bfa);-webki
 .price b{font:700 40px 'JetBrains Mono',monospace;letter-spacing:-.04em;line-height:1;transition:opacity .2s}
 .price span{font:500 12px 'JetBrains Mono',monospace;color:var(--mu)}
 .price i{flex-basis:100%;font:600 11.5px 'JetBrains Mono',monospace;color:var(--ok);font-style:normal;min-height:16px}
+.price i .ahorro{font-style:normal;margin-left:8px;padding:1px 6px;border-radius:6px;background:rgba(110,231,183,.12)}
 .ars-total{margin-top:-6px;font:600 13px 'JetBrains Mono',monospace;color:var(--tx)}
 .ars-ref{display:block;margin-top:2px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:11.5px;font-weight:500;line-height:1.45;color:var(--mu)}
 .paq .paq-p{display:grid;justify-items:end;gap:2px}
@@ -235,7 +236,8 @@ const LOOK = {
 };
 const lookOf = (p) => LOOK[p.nombre] || { title: p.nombre.replace(/[-_]/g, ' ').replace(/\b\w/g, l => l.toUpperCase()), c: '#10B981', tag: 'Plan personalizado.' };
 
-const NOTE = { 1: 'Facturación mensual, sin descuento.', 3: 'Un pago cada 3 meses · ahorrás 10%.', 6: 'Un pago cada 6 meses · ahorrás 15%.', 12: 'Un pago anual · ahorrás 20%.' };
+/* El ahorro de cada plan y ciclo se calcula de sus precios (ahorro()) y se muestra en su tarjeta, no acá. */
+const NOTE = { 1: 'Facturación mensual, sin descuento.', 3: 'Un pago cada 3 meses · el ahorro de cada plan figura en su precio.', 6: 'Un pago cada 6 meses · el ahorro de cada plan figura en su precio.', 12: 'Un pago anual · el ahorro de cada plan figura en su precio.' };
 const money = (n) => '$' + n.toFixed(2);
 /* Pesos: el total que cobra Mercado Pago. Lo calcula el servidor con la misma función del cobro (Cobro::montoArs). */
 const ars = (n) => '$ ' + Number(n).toLocaleString(window.PSI18N?.locale || 'es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -247,6 +249,12 @@ function arsPlan(p) {
 }
 /* Los totales de cada ciclo vienen calculados del servidor (config/planes.php): acá no hay precios ni descuentos. */
 const quote = (p, m) => { const total = Number(p.precios?.[m]); return { total, perMonth: total / m }; };
+/* Ahorro real del ciclo frente a pagar el mensual m veces, en % entero (misma cuenta que el checkout). 0 si no hay ahorro o faltan precios. */
+const ahorro = (p, m) => {
+  const mensual = Number(p.precios?.[1]), total = Number(p.precios?.[m]);
+  if (m === 1 || !(mensual > 0) || !(total > 0)) return 0;
+  return Math.max(0, Math.round((1 - total / (mensual * m)) * 100));
+};
 const gb = (mb) => Number((mb / 1024).toFixed(1));
 const num = (n) => Number(n).toLocaleString(window.PSI18N?.locale || 'es-AR');
 
@@ -282,7 +290,7 @@ function card(p, i) {
       ${p.prueba ? (TRIAL === false ? '<span class="badge badge-used">Prueba ya usada</span>' : `<span class="badge badge-trial">${TRIAL_DIAS} días gratis</span>`) : ''}
     </div>
     <p class="tag">${esc(L.tag)}</p>
-    <div class="price"><b data-price>${money(q.perMonth)}</b><span>USD / mes</span><i>${months > 1 ? `${money(q.total)} cada ${months} meses` : ''}</i></div>
+    <div class="price"><b data-price>${money(q.perMonth)}</b><span>USD / mes</span><i>${months > 1 ? `${money(q.total)} cada ${months} meses` : ''}${ahorro(p, months) > 0 ? `<em class="ahorro">Ahorrás ${ahorro(p, months)}%</em>` : ''}</i></div>
     ${arsPlan(p)}
     ${specs(p, 'A definir')}
     ${funciones(p)}
