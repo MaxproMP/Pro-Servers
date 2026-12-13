@@ -195,4 +195,67 @@ class MercadoPagoService
             'live_mode' => isset($p->live_mode) ? (bool) $p->live_mode : null,
         ];
     }
+
+    /**
+     * GET /v1/chargebacks/{id}. null si no existe; cualquier otro error se propaga (MP reintenta).
+     *
+     * @return array{id: string, pagos: list<string>, monto: ?float, moneda: ?string, coverage_applied: ?bool, documentacion_requerida: ?bool, vence_documentacion: ?string, live_mode: ?bool}|null
+     */
+    public function obtenerContracargo(string $id): ?array
+    {
+        $d = $this->getApi('/v1/chargebacks/'.rawurlencode($id));
+        if ($d === null) {
+            return null;
+        }
+
+        return [
+            'id' => (string) ($d['id'] ?? $id),
+            'pagos' => array_values(array_map('strval', array_filter((array) ($d['payments'] ?? []), fn ($x) => is_scalar($x) && ctype_digit((string) $x)))),
+            'monto' => isset($d['amount']) ? (float) $d['amount'] : null,
+            'moneda' => $d['currency'] ?? null,
+            'coverage_applied' => isset($d['coverage_applied']) ? (bool) $d['coverage_applied'] : null,
+            'documentacion_requerida' => isset($d['documentation_required']) ? (bool) $d['documentation_required'] : null,
+            'vence_documentacion' => isset($d['date_documentation_deadline']) ? (string) $d['date_documentation_deadline'] : null,
+            'live_mode' => isset($d['live_mode']) ? (bool) $d['live_mode'] : null,
+        ];
+    }
+
+    /**
+     * GET /post-purchase/v1/claims/{id}. null si no existe; cualquier otro error se propaga (MP reintenta).
+     *
+     * @return array{id: string, pago: ?string, recurso: ?string, tipo: ?string, etapa: ?string, estado: ?string, motivo: ?string}|null
+     */
+    public function obtenerReclamo(string $id): ?array
+    {
+        $d = $this->getApi('/post-purchase/v1/claims/'.rawurlencode($id));
+        if ($d === null) {
+            return null;
+        }
+        $recurso = isset($d['resource_id']) ? (string) $d['resource_id'] : null;
+
+        return [
+            'id' => (string) ($d['id'] ?? $id),
+            'pago' => ($d['resource'] ?? 'payment') === 'payment' && $recurso !== null && ctype_digit($recurso) ? $recurso : null,
+            'recurso' => isset($d['resource']) ? (string) $d['resource'] : null,
+            'tipo' => isset($d['type']) ? (string) $d['type'] : null,
+            'etapa' => isset($d['stage']) ? (string) $d['stage'] : null,
+            'estado' => isset($d['status']) ? (string) $d['status'] : null,
+            'motivo' => isset($d['reason_id']) ? (string) $d['reason_id'] : null,
+        ];
+    }
+
+    /** GET a la API de MP con el token del entorno (nunca se registra). null con 404; otro error lanza excepción. */
+    private function getApi(string $ruta): ?array
+    {
+        $r = Http::withToken(trim((string) config('services.mercadopago.access_token')))->acceptJson()->timeout(10)
+            ->get('https://api.mercadopago.com'.$ruta);
+        if ($r->status() === 404) {
+            return null;
+        }
+        if (! $r->successful() || ! is_array($r->json())) {
+            throw new \RuntimeException('MP respondió '.$r->status().' a '.$ruta);
+        }
+
+        return $r->json();
+    }
 }

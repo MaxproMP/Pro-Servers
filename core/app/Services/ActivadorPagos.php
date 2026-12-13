@@ -41,12 +41,28 @@ final class ActivadorPagos
      */
     public function reembolsar(Pago $pago): bool
     {
-        return DB::transaction(function () use ($pago): bool {
+        return $this->darDeBaja($pago, 'reembolsado');
+    }
+
+    /**
+     * Contracargo abierto (aviso de Mercado Pago validado contra su API): mismo efecto que un reembolso, con el pago en
+     * 'contracargo'. La suscripción queda 'reembolsada' con congelado pendiente y los servidores se congelan (motivo
+     * 'reembolso': si el cliente vuelve a pagar, se liberan como tras un reembolso). False si el pago no estaba completado.
+     */
+    public function contracargo(Pago $pago): bool
+    {
+        return $this->darDeBaja($pago, 'contracargo');
+    }
+
+    /** Reembolso y contracargo: pago completado -> $estadoPago, y baja de la suscripción (o de los créditos) con congelado. */
+    private function darDeBaja(Pago $pago, string $estadoPago): bool
+    {
+        return DB::transaction(function () use ($pago, $estadoPago): bool {
             $p = Pago::whereKey($pago->getKey())->lockForUpdate()->firstOrFail();
             if ($p->estado !== 'completado') {
                 return false;
             }
-            $p->update(['estado' => 'reembolsado']);
+            $p->update(['estado' => $estadoPago]);
 
             // Paquete de consultas: se quitan los créditos que queden de ese paquete; el plan no se toca.
             if ($p->concepto === 'creditos') {

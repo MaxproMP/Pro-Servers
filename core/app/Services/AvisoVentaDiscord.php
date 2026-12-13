@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Avisos al canal de ventas de Discord por webhook (services.discord.ventas_webhook = DISCORD_VENTAS_WEBHOOK_URL):
- * cada venta confirmada, cada pedido de presupuesto y cada cliente pago que no pudo crear su servidor por falta de lugar. Sin URL no hace nada. Un fallo nunca afecta al pago ni al pedido:
+ * cada venta confirmada, cada pedido de presupuesto, cada cliente pago que no pudo crear su servidor por falta de lugar
+ * y cada contracargo, reclamo o alerta de fraude de Mercado Pago. Sin URL no hace nada. Un fallo nunca afecta al pago ni al pedido:
  * solo se registra, sin la URL (es secreta) y sin reintentos.
  */
 final class AvisoVentaDiscord
@@ -57,6 +58,12 @@ final class AvisoVentaDiscord
         $this->enviar($texto, 'No se pudo enviar el aviso de falta de capacidad a Discord', ['cliente' => $cliente->id]);
 
         return true;
+    }
+
+    /** Contracargos, reclamos, alertas de fraude y avisos firmados rechazados de Mercado Pago (AvisosRiesgoMercadoPago). */
+    public function riesgo(string $texto, array $contexto = []): void
+    {
+        $this->enviar(mb_substr($texto, 0, 1900), 'No se pudo enviar el aviso de riesgo de pago a Discord', $contexto);
     }
 
     private function enviar(string $contenido, string $errorLog, array $contexto): void

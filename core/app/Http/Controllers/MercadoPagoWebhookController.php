@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\Pago;
 use App\Services\ActivadorPagos;
 use App\Services\AuditLogService;
+use App\Services\AvisosRiesgoMercadoPago;
 use App\Services\ConfiguracionMercadoPagoException;
 use App\Services\MercadoPagoService;
 use Illuminate\Http\JsonResponse;
@@ -23,6 +24,8 @@ use Illuminate\Support\Facades\Log;
  * Cada notificación válida queda en la auditoría; el plan se activa una sola vez aunque MP reintente.
  * Excepciones a la firma: merchant_order responde 200 sin hacer nada; el IPN viejo de pago (?topic=payment&id=X)
  * no trae firma, así que de él solo se toma el id y todo lo demás sale de la API de MP (pasos 2 a 4).
+ * Contracargos, reclamos y alertas de fraude (siempre firmados): los procesa AvisosRiesgoMercadoPago con la misma regla
+ * (del aviso solo el id, el resto de la API). Una firma inválida en estos tipos además queda auditada y avisada a Discord.
  */
 final class MercadoPagoWebhookController extends Controller
 {
@@ -56,6 +59,10 @@ final class MercadoPagoWebhookController extends Controller
             $dataId = (string) ($request->input('data.id') ?? $request->query('data_id') ?? '');
             if (! $this->firmaValida($request, $dataId)) {
                 Log::warning('MP: notificación con firma inválida', ['ip' => $request->ip()]);
+                if (in_array($tipo, AvisosRiesgoMercadoPago::TIPOS, true)) {
+                    $auditoria->record('mercadopago.notificacion', 'webhook', $dataId ?: null, null, ['tipo' => $tipo, 'origen' => 'firmado', 'resultado' => 'firma_invalida']);
+                    app(AvisosRiesgoMercadoPago::class)->firmaInvalida($tipo);
+                }
 
                 return response()->json(['error' => 'Firma inválida.'], 401);
             }
@@ -65,6 +72,10 @@ final class MercadoPagoWebhookController extends Controller
         $registrar = fn (string $resultado, array $extra = []) => $auditoria->record(
             'mercadopago.notificacion', 'webhook', $dataId, null, ['tipo' => $tipo, 'origen' => $origen, 'resultado' => $resultado, ...$extra],
         );
+
+        if (in_array($tipo, AvisosRiesgoMercadoPago::TIPOS, true)) {
+            return $this->riesgo($request, $tipo, $dataId, $registrar);
+        }
 
         if ($tipo !== 'payment' || ! ctype_digit($dataId)) {
             $registrar('ignorado');
@@ -129,6 +140,39 @@ final class MercadoPagoWebhookController extends Controller
         $registrar($activado ? 'activado' : 'repetido', ['pago' => $pago->id]);
 
         return response()->json(['status' => 'ok']);
+    }
+
+    /** Contracargo, reclamo o alerta de fraude ya con la firma verificada. La alerta de fraude responde siempre 200 (MP no la reenvía). */
+    private function riesgo(Request $request, string $tipo, string $dataId, \Closure $registrar): JsonResponse
+    {
+        $avisos = app(AvisosRiesgoMercadoPago::class);
+        try {
+            $mp = app(MercadoPagoService::class);
+        } catch (ConfiguracionMercadoPagoException $e) {
+            Log::error('MP: configuración de cobro inválida al procesar un aviso de riesgo', ['tipo' => $tipo, 'motivo' => $e->getMessage()]);
+            if ($tipo === 'stop_delivery_op_wh') {
+                [$http, $status, $resultado, $extra] = $avisos->fraude(null, (array) $request->all(), $dataId);
+                $registrar($resultado, $extra);
+
+                return response()->json(['status' => $status], $http);
+            }
+
+            return response()->json(['error' => 'Configuración de cobro inválida.'], 500);
+        }
+        try {
+            [$http, $status, $resultado, $extra] = match ($tipo) {
+                'topic_chargebacks_wh' => $avisos->contracargo($mp, $dataId),
+                'topic_claims_integration_wh' => $avisos->reclamo($mp, $dataId),
+                default => $avisos->fraude($mp, (array) $request->all(), $dataId),
+            };
+        } catch (\Throwable $e) {
+            Log::warning('MP: no se pudo procesar un aviso de riesgo', ['tipo' => $tipo, 'id' => $dataId, 'error' => $e->getMessage()]);
+
+            return response()->json(['error' => 'No se pudo consultar a Mercado Pago.'], 502); // MP reintenta
+        }
+        $registrar($resultado, $extra);
+
+        return response()->json(['status' => $status], $http);
     }
 
     private function firmaValida(Request $request, string $dataId): bool
