@@ -40,6 +40,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--em);outline-offset:
 .loader-bar{width:min(240px,64vw);height:4px;background:var(--edge);border-radius:2px;overflow:hidden}
 .loader-bar span{display:block;height:100%;width:0;background:var(--em);animation:carga 1.8s steps(4,end) forwards}
 @keyframes carga{to{width:100%}}
+@media (max-width:759px){.loader{display:none}}   /* celular: sin cargador, el poster y el logo se ven desde el inicio */
 
 /* Revelado por bloques: steps(4) con desfase de 120 ms (--d) */
 .js .rv{opacity:0;transform:translateY(16px);transition:opacity .48s steps(4,end),transform .48s steps(4,end);transition-delay:calc(var(--d,0) * 120ms)}

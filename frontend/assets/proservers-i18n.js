@@ -126,8 +126,9 @@
 
   if (lang !== 'es') {
     // Oculta la página hasta tener el diccionario (máx. 1,5 s) para no mostrar español un instante.
+    // visibility (no opacity): al mostrarse se pinta de nuevo y el navegador registra el primer pintado y el LCP.
     const st = document.createElement('style');
-    st.textContent = 'html.ps-i18n-espera body{opacity:0}html body{transition:opacity .12s ease}@media (prefers-reduced-motion:reduce){html body{transition:none}}';
+    st.textContent = 'html.ps-i18n-espera body{visibility:hidden}';
     document.head.appendChild(st);
     de.classList.add('ps-i18n-espera');
     const tope = setTimeout(terminar, 1500);
