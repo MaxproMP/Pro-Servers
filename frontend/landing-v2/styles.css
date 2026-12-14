@@ -195,6 +195,21 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--em);outline-offset:
   .price{font-size:40px}
 }
 
+/* Así se ve el panel e Infraestructura: secciones de confianza (sin alto de pantalla completa) */
+.capturas,.confianza{min-height:0}
+.capturas[hidden],.cap[hidden]{display:none}
+.cap-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:32px}
+.cap{margin:0;overflow:hidden;background:var(--surface);border:1px solid var(--edge);border-radius:var(--r-card)}
+.cap img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:var(--black)}
+.cap figcaption{padding:14px 18px;font:500 14px/1.5 var(--sans);color:var(--fog)}
+.conf-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:32px}
+.conf{border-left:2px solid var(--edge);padding:4px 0 4px 16px}
+.conf h3{font:600 20px/1.2 var(--sans);margin-bottom:8px}
+.conf p{color:var(--fog)}
+.conf code{display:inline-block;margin:10px 0;padding:6px 10px;border:1px solid var(--em);border-radius:var(--r-btn);font:600 14px/1.5 var(--mono);color:var(--em-soft);user-select:all}
+@media (max-width:1023px){.conf-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:759px){.cap-grid,.conf-grid{grid-template-columns:1fr}}
+
 /* Movimiento reducido: todo estático y visible */
 @media (prefers-reduced-motion:reduce){
   .cur{animation:none}
