@@ -1,7 +1,9 @@
 /* ProServers · idiomas: español (LatAm), English y 中文（简体）.
    El español es el texto original de cada página. Para en/zh se carga /assets/i18n/<lang>.json (clave = texto en español)
    y se traduce todo el DOM, incluido lo que el JavaScript de cada página inserta después (MutationObserver).
-   Se carga en <head> sin defer para empezar antes del primer pintado. Con español no hace nada. */
+   Se carga en <head> sin defer para empezar antes del primer pintado. Con español no hace nada.
+   El idioma por defecto es siempre español (también para buscadores): solo cambia si la persona lo elige
+   en el selector o entra con ?lang=. No se usa el idioma del navegador. */
 (() => {
   'use strict';
   const VERSION = '12';
@@ -27,10 +29,6 @@
     if (IDIOMAS[q]) { guardar(q); return q; }
     const g = guardado();
     if (IDIOMAS[g]) return g;
-    for (const l of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language])) {
-      const p = String(l || '').slice(0, 2).toLowerCase();
-      if (IDIOMAS[p]) return p;
-    }
     return 'es';
   };
 
