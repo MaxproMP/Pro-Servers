@@ -121,7 +121,7 @@ final class ClientController extends AdminController
             }
             $estabaVencida = $sub->estado === 'vencida';
             // Una fecha pasada (o ausente) se renueva: con la fecha vieja la suscripción quedaría activa pero sin vigencia.
-            $vigente = $sub->fecha_vencimiento?->isFuture() ? $sub->fecha_vencimiento : now()->addMonths($sub->ciclo_meses ?: 1);
+            $vigente = $sub->fecha_vencimiento?->isFuture() ? $sub->fecha_vencimiento : now()->addMonths(max(1, (int) $sub->ciclo_meses));
             $sub->update($campos + ['fecha_inicio' => $sub->fecha_inicio ?? now(), 'fecha_vencimiento' => $vigente]
                 + ($sub->trial_ends_at && ! $sub->trial_ends_at->isFuture() ? ['trial_ends_at' => null] : []));
 

@@ -260,6 +260,20 @@ it('el Panel Admin revive una suscripción vencida: fecha nueva, servidores ence
         ->and(freezesEnviados())->toBe([['uid-admin', true], ['uid-admin', false]]);
 });
 
+it('el Panel Admin asigna plan a una suscripción pendiente sin vencimiento aunque ciclo_meses llegue como texto (SQL Server)', function () {
+    [$c, $s] = clienteConSub('uid-pend', ['estado' => 'pendiente']);
+    // SQL Server devuelve los enteros como texto y el modelo no los convierte: se reproduce al leer.
+    Suscripcion::retrieved(fn (Suscripcion $m) => $m->setRawAttributes(['ciclo_meses' => (string) $m->getAttributes()['ciclo_meses']] + $m->getAttributes(), true));
+    $hceo = tokenFirebase('uid-ceo', config('services.ceo_email'));
+    $this->postJson('/api/login', [], $hceo)->assertOk();
+
+    $this->postJson("/api/admin/clients/{$c->id}/plan", ['plan_id' => Plan::where('nombre', 'oro')->value('id')], $hceo)->assertOk();
+
+    $s = $s->fresh();
+    expect($s->estado)->toBe('activa')->and($s->fecha_vencimiento->isFuture())->toBeTrue()
+        ->and($s->fecha_vencimiento->lte(now()->addMonth()->addMinute()))->toBeTrue();
+});
+
 it('compensar una prueba extiende también su fin de prueba, para que tenga efecto', function () {
     [$c, $s] = clienteConSub('uid-comp', ['trial_ends_at' => now()->addDay(), 'fecha_vencimiento' => now()->addDay()], 'cobre');
     $hceo = tokenFirebase('uid-ceo', config('services.ceo_email'));
