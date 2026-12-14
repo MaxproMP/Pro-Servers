@@ -186,6 +186,17 @@ test('varios hosts: la reserva elige el de más RAM libre, cada uno con su rango
     assert.deepEqual(ordenarPorLibre({ db: {}, hosts }).map(h => h.id), ['vps-1', 'vps-2']);
 });
 
+test('sin recorte con varios hosts: el plan que no entra en la RAM vendible de un host va al otro; si no entra en ninguno, sin_capacidad', async () => {
+    const { r } = await registroConMongo();
+    const k = { n: 0 };
+    // vps-chica tiene más RAM libre (se prueba primero) pero no le entran 11264 enteros
+    const a = await pedido(r, { hosts: [HOST('vps-chica', 10917), HOST('vps-12', 11264)], k, mem: 11264, uid: 'a' });
+    assert.equal(a.record.host, 'vps-12');
+    const b = await pedido(r, { hosts: [HOST('vps-chica', 10917)], k, mem: 11264, uid: 'b' });
+    assert.equal(b.rechazo.codigo, 'sin_capacidad');
+    assert.equal(b.rechazo.status, 503);
+});
+
 // --- Conexión directa y entorno ---
 
 test('host con IP pública: red directa, bind a esa IP; sin IP pública, playit. Servidores viejos sin red: playit', () => {

@@ -127,3 +127,18 @@ test('guardia estructural: crearServidor reserva capacidad, puerto y alta solo a
     const dentro = reserva.slice(reserva.indexOf('registro.conCandado('));
     for (const paso of ['evaluarDespliegue', 'puertoLibre', 'registro.insertar']) assert.ok(dentro.includes(paso), `${paso} tiene que estar dentro del candado`);
 });
+
+test('sin recorte: si el plan pide más RAM que la vendible del host, sin_capacidad (503) en vez de crearlo achicado', () => {
+    const hierro = { nombre: 'hierro', memoria_mb: 11264, heap_mb: 10240, cpu_cores: 6, servidores_max: 1 };
+    const doce = capacidadDelNodo({ NODE_RAM_MB: '12288', NODE_CPU: '6' }, { ramMb: 1, cpu: 1 }); // 11264 vendibles
+    const justo = evaluarDespliegue({ db: {}, uid: 'u1', plan: hierro, limites: { memoryMb: 11264, cpuCores: 6 }, nodo: doce });
+    assert.equal(justo, null);
+    // la VPS de 12 GB reporta menos que 12288 (p. ej. 11941): con la reserva por defecto quedan 10917 vendibles
+    const real = capacidadDelNodo({}, { ramMb: 11941, cpu: 6 });
+    const r = evaluarDespliegue({ db: {}, uid: 'u1', plan: hierro, limites: { memoryMb: real.utilMb, cpuCores: 6 }, nodo: real });
+    assert.deepEqual([r?.status, r?.codigo], [503, 'sin_capacidad']);
+    // un host vacío de 8 GB tampoco lo acepta, aunque los límites ya vinieran recortados
+    assert.equal(evaluar({}, 'u1', hierro, { memoryMb: 7168, cpuCores: 1 })?.codigo, 'sin_capacidad');
+    // el plan y el cupo se siguen evaluando antes
+    assert.equal(evaluar({ u1: { servers: [servidor('s1')] } }, 'u1', hierro, { memoryMb: 7168, cpuCores: 1 })?.codigo, 'cupo_agotado');
+});
