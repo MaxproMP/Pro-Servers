@@ -29,8 +29,8 @@ it('el catálogo público sale de config/planes.php con la escalera nueva y los 
         ->toEqual(['redstone' => 13.99, 'hierro' => 17.99, 'cobre' => 28.99, 'oro' => 46.99, 'diamante' => 85.99, 'netherite' => 107.99])
         ->and($planes['redstone']['precios'])->toEqual([1 => 13.99, 3 => 37.99, 6 => 70.99, 12 => 133.99])
         ->and($planes->map(fn ($p) => [$p['memoria_mb'], $p['cpu_cores'], $p['almacenamiento_gb'], $p['max_jugadores'], $p['consultas_ia']])->all())->toEqual([
-            'redstone' => [7168, 2, 20, 4, 100], 'hierro' => [12288, 6, 40, 10, 300], 'cobre' => [24576, 8, 60, 20, 600],
-            'oro' => [49152, 12, 80, 50, 1500], 'diamante' => [65536, 16, 120, 100, 4000], 'netherite' => [98304, 18, 150, null, 15000],
+            'redstone' => [7168, 2, 20, 4, 100], 'hierro' => [11264, 6, 40, 10, 300], 'cobre' => [23552, 8, 60, 20, 600],
+            'oro' => [48128, 12, 80, 50, 1500], 'diamante' => [64512, 16, 120, 100, 4000], 'netherite' => [97280, 18, 150, null, 15000],
             'ghost-warrior' => [131072, 12, 400, null, null], 'enterprise' => [null, null, null, null, null],
         ])
         ->and($planes['oro']['estado'])->toBe('publicado');
@@ -166,7 +166,7 @@ it('planes:sincronizar copia el catálogo a la tabla planes; el simulacro no cam
     $this->artisan('planes:sincronizar')->assertSuccessful();
     $oro = Plan::where('nombre', 'oro')->firstOrFail();
     $nether = Plan::where('nombre', 'netherite')->firstOrFail();
-    expect((float) $oro->precio_mensual)->toBe(46.99)->and((int) $oro->memoria_mb)->toBe(49152)->and((int) $oro->cpu_cores)->toBe(12)
+    expect((float) $oro->precio_mensual)->toBe(46.99)->and((int) $oro->memoria_mb)->toBe(48128)->and((int) $oro->cpu_cores)->toBe(12)
         ->and((float) $nether->precio_mensual)->toBe(107.99)->and($nether->max_jugadores)->toBeNull()->and((bool) $nether->visible)->toBeTrue()
         ->and((int) Plan::where('nombre', 'ghost-warrior')->value('memoria_mb'))->toBe(131072) // 128 GB
         ->and(Plan::where('nombre', 'enterprise')->exists())->toBeFalse(); // a cotizar sin specs: sin fila
@@ -305,4 +305,11 @@ it('Google Pay no existe: no aparece con ninguna combinación de flags y no se p
     $this->postJson('/api/checkout/googlepay', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 46990], $this->h)->assertStatus(422);
     $this->postJson('/api/checkout/asistido', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'medio' => 'googlepay'], $this->h)->assertStatus(422);
     expect(Pago::count())->toBe(0);
+});
+
+it('de Hierro a Netherite el heap de la JVM es la RAM publicada menos 1 GB', function () {
+    foreach (['hierro' => 11264, 'cobre' => 23552, 'oro' => 48128, 'diamante' => 64512, 'netherite' => 97280] as $nombre => $ram) {
+        $p = App\Support\Catalogo::plan($nombre);
+        expect($p['memoria_mb'])->toBe($ram)->and($p['heap_mb'])->toBe($ram - 1024);
+    }
 });
