@@ -65,6 +65,16 @@ function evaluarDespliegue({ db, uid, plan, limites, nodo, ramPorDefectoMb = 204
         };
     }
 
+    // El plan entero tiene que entrar en la RAM vendible del host: si no, se rechaza en vez de crear el servidor achicado
+    // (limitesDePlan recortaría memoryMb a utilMb y el cliente tendría menos RAM que la contratada). Por host: reserva.js
+    // prueba el siguiente.
+    if (Number(plan.memoria_mb) > nodo.utilMb) {
+        return {
+            status: 503, codigo: 'sin_capacidad',
+            message: 'Sin capacidad disponible en el nodo en este momento. Probá más tarde o contactá a soporte.',
+        };
+    }
+
     const usado = asignado(db, ramPorDefectoMb, enHost);
     if (usado.ramMb + limites.memoryMb > nodo.utilMb || usado.cpu + limites.cpuCores > nodo.cpu + 1e-9) {
         return {
