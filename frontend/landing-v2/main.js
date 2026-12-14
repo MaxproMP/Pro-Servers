@@ -230,6 +230,11 @@ function aurora(cv) {
   document.addEventListener('visibilitychange', actualizar);
 }
 $$('.aurora').forEach(aurora);
+// Capturas del panel (assets/panel/): la que todavía no existe no se muestra; sin ninguna, se oculta la sección.
+$$('.cap img').forEach((img) => {
+  const ocultar = () => { const fig = img.closest('.cap'); if (fig) fig.hidden = true; const sec = $('#panel'); if (sec && !sec.querySelector('.cap:not([hidden])')) sec.hidden = true; };
+  if (img.complete && img.naturalWidth === 0) ocultar(); else img.addEventListener('error', ocultar, { once: true });
+});
 
 /* ================= Loader de bloque (1,8 s) y arranque ================= */
 const loader = $('#loader');

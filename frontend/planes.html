@@ -2,18 +2,18 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<script src="/assets/proservers-i18n.js?v=14"></script>
+<script src="/assets/proservers-i18n.js?v=15"></script>
 <link rel="stylesheet" href="/assets/proservers-consent.css?v=2">
 <script src="/assets/proservers-consent.js?v=2" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Planes de hosting de Minecraft | ProServers</title>
-<meta name="description" content="Planes Redstone, Oro y Netherite para servidores de Minecraft Java y Bedrock: RAM, CPU y almacenamiento dedicados, y un límite de jugadores claro en cada plan.">
+<meta name="description" content="Planes Redstone, Oro y Netherite para servidores de Minecraft Java y Bedrock: RAM, CPU y almacenamiento asignados a cada plan, y un límite de jugadores claro.">
 <link rel="canonical" href="https://www.professional-servers.com.ar/planes.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ProServers">
 <meta property="og:locale" content="es_AR">
 <meta property="og:title" content="Planes de hosting de Minecraft | ProServers">
-<meta property="og:description" content="Planes Redstone, Oro y Netherite para servidores de Minecraft Java y Bedrock: RAM, CPU y almacenamiento dedicados, y un límite de jugadores claro en cada plan.">
+<meta property="og:description" content="Planes Redstone, Oro y Netherite para servidores de Minecraft Java y Bedrock: RAM, CPU y almacenamiento asignados a cada plan, y un límite de jugadores claro.">
 <meta property="og:url" content="https://www.professional-servers.com.ar/planes.html">
 <meta property="og:image" content="https://www.professional-servers.com.ar/assets/og/proservers-og.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -165,6 +165,13 @@ select.inp{width:100%;background:var(--sf2);border:1px solid var(--bd);border-ra
 select.inp:focus{border-color:rgba(245,158,11,.55);box-shadow:0 0 0 3px rgba(245,158,11,.12)}
 textarea.inp:focus{border-color:rgba(245,158,11,.55);box-shadow:0 0 0 3px rgba(245,158,11,.12)}
 .fine{font-size:11.5px;color:var(--mu)}
+.infra{border-top:1px solid var(--bd);padding:40px 0 64px}
+.infra h2{font-size:clamp(24px,3.4vw,32px);letter-spacing:-.02em;font-weight:800}
+.infra-list{list-style:none;display:grid;gap:14px;margin-top:20px}
+@media(min-width:900px){.infra-list{grid-template-columns:repeat(4,1fr)}}
+.infra-list li{border:1px solid var(--bd);border-radius:14px;padding:16px;background:rgba(255,255,255,.02);color:var(--mu);font-size:14px;display:grid;gap:6px;align-content:start}
+.infra-list b{color:var(--tx);font-size:14.5px}
+.infra-list code{justify-self:start;padding:4px 9px;border:1px solid rgba(16,185,129,.45);border-radius:10px;font:600 13px 'JetBrains Mono',monospace;color:#a7f3d0;user-select:all}
 .disclaimer{font-size:12px;color:var(--mu);max-width:80ch;margin:-40px 0 56px}
 .disclaimer:empty{display:none}
 
@@ -195,7 +202,7 @@ textarea.inp:focus{border-color:rgba(245,158,11,.55);box-shadow:0 0 0 3px rgba(2
     <div>
       <div class="eyebrow"><span class="dot pulse"></span>Escala de rendimiento</div>
       <h1>Un plan para cada mundo.<br><em>Escalá cuando quieras.</em></h1>
-      <p class="lead">Servidores aislados con RAM, CPU y almacenamiento dedicados, y un límite de jugadores claro en cada plan.</p>
+      <p class="lead">Servidores aislados con RAM, CPU y almacenamiento asignados a cada plan, y un límite de jugadores claro.</p>
       <div class="trial-banner" id="trial-banner"><i data-feather="gift"></i><span>15 días de prueba gratis en el plan Redstone, con sus mismas funciones · sin tarjeta</span></div>
     </div>
     <div>
@@ -214,6 +221,15 @@ textarea.inp:focus{border-color:rgba(245,158,11,.55);box-shadow:0 0 0 3px rgba(2
     <div class="skel"></div><div class="skel"></div><div class="skel"></div>
   </section>
   <p class="disclaimer" id="disclaimer"><span>Los precios están sujetos a cambios. Precios en dólares estadounidenses; se cobran en pesos al tipo de cambio del checkout.</span> <span>Las consultas de Mine AI se descuentan del cupo del dueño del servidor, también cuando las usa un miembro invitado.</span></p>
+  <section class="infra" aria-labelledby="infra-h">
+    <h2 id="infra-h">Dónde corre tu servidor</h2>
+    <ul class="infra-list">
+      <li><b>Datacenter</b><span>Nuestros servidores están en el datacenter de Contabo en St. Louis, Misuri, Estados Unidos.</span></li>
+      <li><b>Hardware</b><span>Cloud VPS de Contabo con almacenamiento SSD.</span></li>
+      <li><b>Protección DDoS</b><span>Incluida por Contabo en su red: siempre activa, a nivel de red y automática.</span></li>
+      <li><b>Medí tu ping</b><code translate="no">ping 212.28.178.127</code><span>En Windows, abrí el Símbolo del sistema; en Mac o Linux, la Terminal. El número en ms es tu ping: cuanto más bajo, mejor.</span></li>
+    </ul>
+  </section>
 </main>
 
 <footer data-ps-footer></footer>

@@ -6,7 +6,7 @@
    en el selector o entra con ?lang=. No se usa el idioma del navegador. */
 (() => {
   'use strict';
-  const VERSION = '12';
+  const VERSION = '13';
   const IDIOMAS = {
     es: { locale: 'es-AR', html: 'es-419', nombre: 'Español (LatAm)' },
     en: { locale: 'en-US', html: 'en', nombre: 'English' },
