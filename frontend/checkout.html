@@ -331,6 +331,8 @@ async function pagar() {
     if (d.transferencia) { mostrarTransferencia(d.transferencia); return; }
     location.href = d.redirect_url;
   } catch (e) {
+    // Sin lugar en los nodos para este plan: no se creó ningún cobro; aviso ámbar en vez de error.
+    if (e.status === 409 && e.data?.codigo === 'sin_capacidad') { mostrarEstado('am', e.message); $('estado-pago').scrollIntoView({ behavior: 'smooth', block: 'center' }); pintarResumen(); return; }
     $('pay-err').textContent = e.message;
     if (e.status === 409 && e.data?.monto_ars) { S.cot = { ...S.cot, monto_ars: e.data.monto_ars }; cotizar(); }
     pintarResumen();

@@ -22,7 +22,8 @@ final class NodeClient
     /** @return array{ok: bool, status: int, data: array<string, mixed>} */
     public function get(string $path, array $query = [], int $timeout = 20): array
     {
-        return $this->send(fn (PendingRequest $h) => $h->timeout($timeout)->get(self::base() . $path, $query));
+        // connectTimeout: con un timeout corto (checkout), tampoco se espera más para conectar (por defecto, 10 s).
+        return $this->send(fn (PendingRequest $h) => $h->connectTimeout(min($timeout, 10))->timeout($timeout)->get(self::base() . $path, $query));
     }
 
     /** @return array{ok: bool, status: int, data: array<string, mixed>} */
