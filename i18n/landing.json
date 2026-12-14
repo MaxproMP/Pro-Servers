@@ -1,8 +1,4 @@
 {
- "Professional Servers | Potencia Bruta para Tu Comunidad de Minecraft": [
-  "Professional Servers | Raw Power for Your Minecraft Community",
-  "Professional Servers | 为您的 Minecraft 社区提供强劲动力"
- ],
  "Planes": [
   "Plans",
   "套餐"
@@ -39,9 +35,9 @@
   "View plans",
   "查看套餐"
  ],
- "Iniciando Professional Servers... Cargando panel de control. Creando servidor Minecraft Java... Preparando el mundo. Instalando modpack desde CurseForge... Configurando consola y archivos del servidor. Abriendo túnel seguro con Playit.gg... Conectando con Pro Server Bot en Discord. Activando Mine AI para diagnóstico de logs. Servidor listo. Compartí la dirección con tus amigos. Listo. Bienvenido a Professional Servers.": [
-  "Starting Professional Servers... Loading control panel. Creating Minecraft Java server... Preparing the world. Installing modpack from CurseForge... Setting up the server console and files. Opening secure tunnel with Playit.gg... Connecting with Pro Server Bot on Discord. Enabling Mine AI for log diagnostics. Server ready. Share the address with your friends. Done. Welcome to Professional Servers.",
-  "正在启动 Professional Servers... 正在加载控制面板。正在创建 Minecraft Java 服务器... 正在准备世界。正在从 CurseForge 安装整合包... 正在配置服务器控制台和文件。正在通过 Playit.gg 建立安全隧道... 正在连接 Discord 上的 Pro Server Bot。正在启用 Mine AI 日志诊断。服务器已就绪。把地址分享给你的朋友吧。完成。欢迎使用 Professional Servers。"
+ "Iniciando Professional Servers... Cargando panel de control. Creando servidor Minecraft Java... Preparando el mundo. Instalando modpack desde CurseForge... Configurando consola y archivos del servidor. Asignando la dirección del servidor (IP y puerto)... Conectando con Pro Server Bot en Discord. Activando Mine AI para diagnóstico de logs. Servidor listo. Compartí la dirección con tus amigos. Listo. Bienvenido a Professional Servers.": [
+  "Starting Professional Servers... Loading control panel. Creating Minecraft Java server... Preparing the world. Installing modpack from CurseForge... Setting up the server console and files. Assigning the server address (IP and port)... Connecting with Pro Server Bot on Discord. Enabling Mine AI for log diagnostics. Server ready. Share the address with your friends. Done. Welcome to Professional Servers.",
+  "正在启动 Professional Servers... 正在加载控制面板。正在创建 Minecraft Java 服务器... 正在准备世界。正在从 CurseForge 安装整合包... 正在配置服务器控制台和文件。正在分配服务器地址（IP 和端口）... 正在连接 Discord 上的 Pro Server Bot。正在启用 Mine AI 日志诊断。服务器已就绪。把地址分享给你的朋友吧。完成。欢迎使用 Professional Servers。"
  ],
  "Todo para jugar, en un solo panel.": [
   "Everything you need to play, in a single panel.",
@@ -63,9 +59,17 @@
   "Discord bot to manage your server from your community.",
   "通过 Discord 机器人，在社区里直接管理服务器。"
  ],
- "Tu servidor se conecta mediante un túnel de Playit.gg para que tus amigos entren.": [
-  "Your server connects through a Playit.gg tunnel so your friends can join.",
-  "您的服务器通过 Playit.gg 隧道连接，朋友们即可加入。"
+ "Cada servidor tiene su propia dirección (IP y puerto) para compartir con tus amigos: entran directo.": [
+  "Every server has its own address (IP and port) to share with your friends: they join directly.",
+  "每台服务器都有自己的地址（IP 和端口），分享给朋友，他们即可直接加入。"
+ ],
+ "Dirección propia": [
+  "Dedicated address",
+  "专属地址"
+ ],
+ "IP propia": [
+  "Dedicated IP",
+  "专属 IP"
  ],
  "Cuatro pasos y a jugar.": [
   "Four steps and you're playing.",
@@ -95,9 +99,9 @@
   "Connect",
   "连接"
  ],
- "Entrá por el túnel de Playit.gg y compartí la dirección.": [
-  "Join through the Playit.gg tunnel and share the address.",
-  "通过 Playit.gg 隧道进入，并分享服务器地址。"
+ "Copiá la dirección de tu servidor (IP y puerto) y compartila: tus amigos entran directo.": [
+  "Copy your server address (IP and port) and share it: your friends join directly.",
+  "复制服务器地址（IP 和端口）并分享，朋友们即可直接加入。"
  ],
  "Principal": [
   "Main",
@@ -127,9 +131,9 @@
   "Two floating Minecraft islands joined by a tunnel of green light between two portals.",
   "两座漂浮的 Minecraft 小岛，由两个传送门之间的绿色光隧道相连。"
  ],
- "Servidores de Minecraft Java y Bedrock con panel propio, consola en vivo y túnel Playit.gg. Mine AI para diagnóstico de logs incluida en todos los planes.": [
-  "Minecraft Java and Bedrock servers with a dedicated panel, live console and Playit.gg tunnel. Mine AI for log diagnostics included in every plan.",
-  "自带专属面板、实时控制台和 Playit.gg 隧道的 Minecraft Java 版与基岩版服务器。所有套餐均提供 Mine AI 日志诊断。"
+ "Servidores de Minecraft Java y Bedrock con panel propio, consola en vivo y una dirección propia (IP y puerto) para cada servidor. Mine AI para diagnóstico de logs incluida en todos los planes.": [
+  "Minecraft Java and Bedrock servers with a dedicated panel, live console and a dedicated address (IP and port) for every server. Mine AI for log diagnostics included in every plan.",
+  "自带专属面板、实时控制台，且每台服务器都有专属地址（IP 和端口）的 Minecraft Java 版与基岩版服务器。所有套餐均提供 Mine AI 日志诊断。"
  ],
  "Potencia Bruta para Tu Comunidad de Minecraft": [
   "Raw Power for Your Minecraft Community",
@@ -187,9 +191,9 @@
   "> Setting up the server console and files",
   "> 正在配置服务器控制台和文件"
  ],
- "> Abriendo túnel seguro con Playit.gg...": [
-  "> Opening secure tunnel with Playit.gg...",
-  "> 正在通过 Playit.gg 建立安全隧道..."
+ "> Asignando la dirección del servidor (IP y puerto)...": [
+  "> Assigning the server address (IP and port)...",
+  "> 正在分配服务器地址（IP 和端口）..."
  ],
  "> Conectando con Pro Server Bot en Discord": [
   "> Connecting with Pro Server Bot on Discord",
@@ -222,5 +226,9 @@
  "Redstone, Oro o Netherite, según el tamaño de tu comunidad.": [
   "Redstone, Oro or Netherite, depending on the size of your community.",
   "Redstone、Oro 或 Netherite，取决于您社区的规模。"
+ ],
+ "Hosting de servidores de Minecraft para Argentina | ProServers": [
+  "Minecraft server hosting for Argentina | ProServers",
+  "面向阿根廷的 Minecraft 服务器托管 | ProServers"
  ]
 }

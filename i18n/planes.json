@@ -1,8 +1,4 @@
 {
- "Planes · ProServers": [
-  "Plans · ProServers",
-  "套餐 · ProServers"
- ],
  "PLANES": [
   "PLANS",
   "套餐"
@@ -366,5 +362,13 @@
  "Los precios están sujetos a cambios. Los precios en USD son referencia en dólares: se cobra el total en pesos que ves en cada plan, el mismo que muestra Mercado Pago.": [
   "Prices are subject to change. USD prices are a dollar reference: you are charged the total in pesos shown on each plan, the same amount Mercado Pago shows.",
   "价格可能变动。美元价格仅作参考：实际按每个套餐显示的比索总额收费，与 Mercado Pago 显示的金额一致。"
+ ],
+ "Planes de hosting de Minecraft | ProServers": [
+  "Minecraft hosting plans | ProServers",
+  "Minecraft 服务器托管套餐 | ProServers"
+ ],
+ "Planes Redstone, Oro y Netherite para servidores de Minecraft Java y Bedrock: RAM, CPU y almacenamiento dedicados, y un límite de jugadores claro en cada plan.": [
+  "Redstone, Oro and Netherite plans for Minecraft Java and Bedrock servers: dedicated RAM, CPU and storage, and a clear player limit on every plan.",
+  "适用于 Minecraft Java 版与基岩版服务器的 Redstone、Oro 和 Netherite 套餐：专属内存、CPU 和存储空间，每个套餐都有明确的玩家人数上限。"
  ]
 }

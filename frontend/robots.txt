@@ -1,0 +1,10 @@
+# ProServers: las páginas privadas llevan noindex (no se bloquean acá para que Google lo lea).
+User-agent: *
+Disallow: /api/
+Disallow: /socket.io/
+Disallow: /email-assets/
+Disallow: /landing-v2/index.html
+Disallow: /landing-v2/$
+Allow: /
+
+Sitemap: https://www.professional-servers.com.ar/sitemap.xml

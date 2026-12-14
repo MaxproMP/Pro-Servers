@@ -1,8 +1,4 @@
 {
- "Legal · ProServers": [
-  "Legal · ProServers",
-  "法律信息 · ProServers"
- ],
  "Ir al panel": [
   "Go to the panel",
   "前往面板"
@@ -87,9 +83,9 @@
   "2.1. Nature of the service",
   "2.1. 服务性质"
  ],
- "ProServers provee servidores en la nube, automatizados y aislados entre sí, para el alojamiento de servidores de videojuegos. El rendimiento de la red y la creación de túneles dinámicos dependen de proveedores externos (como Playit.gg), por lo que ProServers no se responsabiliza por interrupciones globales ajenas a su control.": [
-  "ProServers provides automated cloud servers, isolated from one another, for hosting video game servers. Network performance and the creation of dynamic tunnels depend on external providers (such as Playit.gg), so ProServers is not responsible for global outages beyond its control.",
-  "ProServers 提供相互隔离的自动化云服务器，用于托管游戏服务器。网络性能和动态隧道的创建依赖外部服务商（例如 Playit.gg），因此对于超出其控制范围的全球性中断，ProServers 不承担责任。"
+ "ProServers provee servidores en la nube, automatizados y aislados entre sí, para el alojamiento de servidores de videojuegos. El rendimiento de la red depende en parte de proveedores externos, por lo que ProServers no se responsabiliza por interrupciones globales ajenas a su control.": [
+  "ProServers provides automated cloud servers, isolated from one another, for hosting video game servers. Network performance depends in part on external providers, so ProServers is not responsible for global outages beyond its control.",
+  "ProServers 提供相互隔离的自动化云服务器，用于托管游戏服务器。网络性能部分依赖外部服务商，因此对于超出其控制范围的全球性中断，ProServers 不承担责任。"
  ],
  "2.2. Uso aceptable y tolerancia cero al abuso": [
   "2.2. Acceptable use and zero tolerance for abuse",
@@ -334,5 +330,9 @@
  "Cada plan incluye un cupo mensual de consultas a Mine AI que se renueva cada mes desde la fecha de inicio de la suscripción. Las consultas del cupo que no se usan no se acumulan para el mes siguiente.": [
   "Each plan includes a monthly Mine AI query allowance that renews every month from the subscription start date. Unused queries from the allowance do not roll over to the next month.",
   "每个套餐都包含每月的 Mine AI 查询额度，从订阅开始日期起每月续期。未使用的额度不会累积到下个月。"
+ ],
+ "Términos, privacidad y licencia | ProServers": [
+  "Terms, privacy and license | ProServers",
+  "条款、隐私与许可 | ProServers"
  ]
 }

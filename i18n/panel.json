@@ -23,13 +23,9 @@
   "Real-time logs and instant commands.",
   "实时日志，指令即时执行。"
  ],
- "Red Playit.gg": [
-  "Playit.gg network",
-  "Playit.gg 网络"
- ],
- "Una dirección pública sin tocar el router.": [
-  "A public address without touching the router.",
-  "无需改动路由器即可获得公网地址。"
+ "Cada servidor tiene su IP y puerto para compartir con tus amigos: entran directo.": [
+  "Every server has its own IP and port to share with your friends: they join directly.",
+  "每台服务器都有自己的 IP 和端口，分享给朋友，他们即可直接加入。"
  ],
  "Lee el log, explica el error y propone la solución.": [
   "Reads the log, explains the error and suggests the fix.",
@@ -555,9 +551,9 @@
   "Code",
   "验证码"
  ],
- "Panel de control de ProServers: consola en vivo, red Playit.gg, configuración, archivos y Mine AI para tu servidor de Minecraft.": [
-  "ProServers control panel: live console, Playit.gg network, settings, files and Mine AI for your Minecraft server.",
-  "ProServers 控制面板：为您的 Minecraft 服务器提供实时控制台、Playit.gg 网络、设置、文件管理和 Mine AI。"
+ "Panel de control de ProServers: consola en vivo, dirección propia (IP y puerto), configuración, archivos y Mine AI para tu servidor de Minecraft.": [
+  "ProServers control panel: live console, dedicated address (IP and port), settings, files and Mine AI for your Minecraft server.",
+  "ProServers 控制面板：为您的 Minecraft 服务器提供实时控制台、专属地址（IP 和端口）、设置、文件管理和 Mine AI。"
  ],
  "Entraste con un código de respaldo. Te quedan {0}; generá nuevos desde Ajustes si te quedan pocos.": [
   "You signed in with a backup code. You have {0} left; generate new ones from Settings if you're running low.",

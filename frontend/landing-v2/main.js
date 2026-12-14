@@ -37,9 +37,9 @@ document.addEventListener('click', (e) => {
 
 /* ================= Planes: imagen y orden fijos; precio, specs y estado salen de /api/plans (config/planes.php) ================= */
 const PLANES = [
-  { id: 'redstone', img: 'assets/planes/redstone-cofre.jpg' },
-  { id: 'oro', img: 'assets/planes/oro-cofre.jpg' },
-  { id: 'netherite', img: 'assets/planes/netherite-cofre.jpg' },
+  { id: 'redstone', img: 'assets/planes/redstone-cofre.webp' },
+  { id: 'oro', img: 'assets/planes/oro-cofre.webp' },
+  { id: 'netherite', img: 'assets/planes/netherite-cofre.webp' },
 ];
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const list = $('#plan-list');
@@ -76,7 +76,7 @@ fetch('/api/plans', { headers: { Accept: 'application/json' } }).then(r => (r.ok
   .then(d => { if (Array.isArray(d?.planes)) pintarPlanes(Object.fromEntries(d.planes.map(x => [x.nombre, x]))); }).catch(() => {});
 
 /* ================= Consola: texto real, letra por letra, barra sincronizada ================= */
-const LINEAS = ['> Iniciando Professional Servers...', '> Cargando panel de control', '> Creando servidor Minecraft Java...', '> Preparando el mundo', '> Instalando modpack desde CurseForge...', '> Configurando consola y archivos del servidor', '> Abriendo túnel seguro con Playit.gg...', '> Conectando con Pro Server Bot en Discord', '> Activando Mine AI para diagnóstico de logs', '> Servidor listo. Compartí la dirección con tus amigos.', '> Listo. Bienvenido a Professional Servers.'].map(tr);   // flujo de ejemplo: sin estados reales ni datos de sesión
+const LINEAS = ['> Iniciando Professional Servers...', '> Cargando panel de control', '> Creando servidor Minecraft Java...', '> Preparando el mundo', '> Instalando modpack desde CurseForge...', '> Configurando consola y archivos del servidor', '> Asignando la dirección del servidor (IP y puerto)...', '> Conectando con Pro Server Bot en Discord', '> Activando Mine AI para diagnóstico de logs', '> Servidor listo. Compartí la dirección con tus amigos.', '> Listo. Bienvenido a Professional Servers.'].map(tr);   // flujo de ejemplo: sin estados reales ni datos de sesión
 const term = $('#term'), termBar = $('#termBar');
 const CHAR_MS = 25, LINEA_MS = 400;                  // ritmo del tipeado
 /* Pinta las líneas completas hasta n y, si hay línea activa, su texto parcial; el cursor va al final de la última línea pintada. Texto fijo, sin datos de sesión ni del backend. */
@@ -139,7 +139,8 @@ function ubicarLogo() {
 }
 ubicarLogo(); addEventListener('resize', ubicarLogo);
 (function hero() {
-  if (reduce) { heroSec.classList.add('estatico'); ubicarLogo(); return; }       // poster, logo y texto estáticos: no se descarga el video
+  // Movimiento reducido o pantalla chica (mismo corte que styles.css): poster, logo y texto estáticos; el video no se descarga
+  if (reduce || matchMedia('(max-width: 759px)').matches) { heroSec.classList.add('estatico'); ubicarLogo(); return; }
   let listo = false, rafId = 0, visible = true;
   const caer = () => { heroSec.classList.add('no-video'); };       // sin video: queda poster.jpg de fondo
   vid.addEventListener('error', caer, true);
