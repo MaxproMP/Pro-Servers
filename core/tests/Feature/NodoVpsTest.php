@@ -62,7 +62,7 @@ it('el despliegue de Redstone manda al demonio el heap de 6 GB del catálogo', f
     // heap_mb sale de config/planes.php, nunca del navegador; un plan sin heap_mb manda null (Node usa el 80 %).
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/api/project/create') && $r['plan']['heap_mb'] === 6144);
     expect(config('planes.redstone.memoria_mb'))->toBe(7168)
-        ->and(config('planes.oro.heap_mb'))->toBeNull();
+        ->and(config('planes.ghost-warrior.heap_mb'))->toBeNull();
 });
 
 it('ServerProvisionController ya no existe (creaba contenedores por fuera del demonio)', function () {
