@@ -18,6 +18,7 @@ const capacidad = require('./lib/capacidad');
 const { crearManejadorBot, crearListadorBot } = require('./lib/botservidor');
 const { crearRegistro, SoloLectura } = require('./lib/registro');
 const { reservarServidor } = require('./lib/reserva');
+const { hayLugar } = require('./lib/lugar');
 const { borrarServidor, datosAuditoriaBorrado } = require('./lib/borrado');
 const auditoriaServidor = require('./lib/auditoriaServidor');
 const hosts = require('./lib/hosts');
@@ -366,6 +367,19 @@ async function estadosDocker() {
     }
     return mapa;
 }
+
+// Capacidad para el checkout (solo Laravel): ¿entra un servidor de este plan? Laravel la consulta antes de crear el cobro
+// (lib/lugar.js). uid (opcional): el cliente que paga; sus servidores se reemplazan, no se suman.
+app.get('/api/capacidad', verificarCerebro, (req, res) => {
+    const memoria = Number(req.query.memoria_mb);
+    const cpu = Number(req.query.cpu_cores);
+    if (!Number.isInteger(memoria) || memoria < 512 || memoria > 1048576 || !Number.isFinite(cpu) || cpu <= 0 || cpu > 256) {
+        return res.status(422).json({ success: false, error: 'memoria_mb y cpu_cores inválidos.' });
+    }
+    const uid = typeof req.query.uid === 'string' && req.query.uid.length <= 128 ? req.query.uid : null;
+    const entra = hayLugar({ db: registro.comoDB(), uid, plan: { memoria_mb: memoria, cpu_cores: cpu }, hosts: HOSTS, ramPorDefectoMb: RAM_FALLBACK_MB });
+    res.json({ success: true, entra });
+});
 
 app.get('/api/admin/all-servers', verificarCerebro, async (req, res) => {
     const estados = await estadosDocker();

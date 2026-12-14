@@ -315,6 +315,7 @@ it('Ualá rechaza montos fuera de su rango sin llamar a la API', function () {
     config(['services.mercadopago.tasa_ars' => 1]); // oro = 40 ARS, menos que el mínimo de 100
     Http::fake();
     $this->postJson('/api/checkout/uala', ['plan_nombre' => 'oro', 'ciclo_meses' => 1, 'monto_ars' => 40], $this->h)->assertStatus(422);
-    Http::assertNothingSent();
+    // solo la consulta de capacidad a Node (antes de cobrar); a Ualá no se le pide nada
+    Http::assertNotSent(fn (HttpRequest $r) => ! str_contains($r->url(), '/api/capacidad'));
     expect(Pago::count())->toBe(0);
 });

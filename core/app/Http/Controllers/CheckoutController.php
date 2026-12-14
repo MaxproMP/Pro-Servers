@@ -11,6 +11,7 @@ use App\Models\Suscripcion;
 use App\Models\TicketSoporte;
 use App\Services\ConfiguracionMercadoPagoException;
 use App\Services\MercadoPagoService;
+use App\Services\NodeClient;
 use App\Services\UalaService;
 use App\Support\Catalogo;
 use App\Support\Cobro;
@@ -86,6 +87,33 @@ class CheckoutController extends Controller
         $plan = Catalogo::comprable($nombre) ? Plan::where('nombre', $nombre)->first() : null;
 
         return $plan ?? response()->json(['success' => false, 'error' => 'Ese plan no está disponible.'], 422);
+    }
+
+    /** Segundos que se espera a Node antes de cobrar: si no contesta a tiempo, el cobro sigue igual. */
+    private const ESPERA_CAPACIDAD_S = 3;
+
+    /**
+     * Antes de crear el cobro se le pregunta a Node si entra un servidor del plan (GET /api/capacidad): si no entra, 409
+     * sin_capacidad y no se crea nada. Si Node no responde o contesta otra cosa, se deja pasar: no se frenan ventas por una
+     * caída, y si después no hay lugar sigue el aviso al equipo (NodeProxyController::siNoHayLugar).
+     */
+    private function sinLugar($cliente, Plan $plan): ?JsonResponse
+    {
+        $r = app(NodeClient::class)->get('/api/capacidad', array_filter([
+            'memoria_mb' => (int) $plan->memoria_mb,
+            'cpu_cores' => (int) $plan->cpu_cores,
+            'uid' => (string) ($cliente->firebase_uid ?? ''),
+        ], fn ($v) => $v !== ''), self::ESPERA_CAPACIDAD_S);
+        if (! $r['ok'] || ($r['data']['entra'] ?? null) !== false) {
+            return null;
+        }
+        Log::info('Checkout: sin lugar para el plan, no se crea el cobro', ['cliente' => $cliente->id, 'plan' => $plan->nombre]);
+
+        return response()->json([
+            'success' => false,
+            'codigo' => 'sin_capacidad',
+            'error' => 'En este momento no tenemos lugar para el plan '.(Catalogo::plan($plan->nombre)['titulo'] ?? ucfirst($plan->nombre)).'. No se te cobró nada: probá más tarde o escribinos desde Soporte.',
+        ], 409);
     }
 
     private static function clienteId(Request $request): ?int
@@ -169,6 +197,10 @@ class CheckoutController extends Controller
                 'error' => 'El monto en pesos cambió. Revisá el nuevo total y confirmá de nuevo.',
                 'monto_ars' => $montoArs,
             ], 409);
+        }
+
+        if ($sinLugar = $this->sinLugar($cliente, $plan)) {
+            return $sinLugar;
         }
 
         return match ($pasarela) {
@@ -413,6 +445,9 @@ class CheckoutController extends Controller
         $plan = self::planComprable($data['plan_nombre']);
         if ($plan instanceof JsonResponse) {
             return $plan;
+        }
+        if ($sinLugar = $this->sinLugar($cliente, $plan)) {
+            return $sinLugar;
         }
         $ciclo = (int) $data['ciclo_meses'];
         $monto = Cobro::montoUsd($plan, $ciclo, self::clienteId($request));
